@@ -13,6 +13,7 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
   const [left, setLeft] = useState(0)
   const [copied, setCopied] = useState(false)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [limited, setLimited] = useState(false)
 
   async function load() {
     setErr("")
@@ -20,7 +21,9 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
       const res = await fetchPairDevices()
       setDevices(res.devices)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      const msg = e instanceof Error ? e.message : String(e)
+      setErr(msg)
+      if (msg.includes("remote devices")) setLimited(true)
     }
   }
 
@@ -44,7 +47,9 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
       const res = await createPairCode()
       setPair({ code: res.code, expires_at: res.expires_at })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      const msg = e instanceof Error ? e.message : String(e)
+      setErr(msg)
+      if (msg.includes("remote devices")) setLimited(true)
     } finally {
       setBusy(false)
     }
@@ -121,6 +126,16 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
                 在手机浏览器打开直达链接即可自动配对；也可以手动输入六位配对码。配对码只可使用一次。
               </p>
             </div>
+          ) : limited ? (
+            <div className="space-y-2.5">
+              <p className="text-[12px] leading-relaxed text-ink3">
+                配对码属于服务器本机权限，公网页面不能生成。请在服务器上执行：
+              </p>
+              <div className="rounded-lg border border-line bg-panel2 px-3 py-2 font-mono text-[12.5px] text-ink">spark pair</div>
+              <p className="text-[11px] leading-relaxed text-ink3">
+                复制输出的六位码，在手机登录页输入即可。配对码 5 分钟内有效、仅可使用一次。
+              </p>
+            </div>
           ) : (
             <div className="space-y-3">
               <p className="text-[12px] leading-relaxed text-ink3">
@@ -137,8 +152,8 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
         <Card className="p-4">
           <SectionTitle>访问状态</SectionTitle>
           <div className="space-y-2 text-[12px]">
-            <InfoRow label="在线设备" value={`${online.length} 台`} />
-            <InfoRow label="已授权设备" value={`${devices?.length ?? 0} 台`} />
+            <InfoRow label="在线设备" value={limited ? "—" : `${online.length} 台`} />
+            <InfoRow label="已授权设备" value={limited ? "—" : `${devices?.length ?? 0} 台`} />
             <InfoRow label="鉴权方式" value="设备令牌（7 天有效）" />
           </div>
           <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-ink3">
@@ -147,7 +162,7 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
         </Card>
       </div>
 
-      {err && <p className="rounded-lg border border-err/30 bg-err/5 px-3 py-2 text-[11.5px] text-err">{err}</p>}
+      {err && !limited && <p className="rounded-lg border border-err/30 bg-err/5 px-3 py-2 text-[11.5px] text-err">{err}</p>}
 
       <section>
         <SectionTitle
@@ -160,7 +175,15 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
         >
           已授权设备
         </SectionTitle>
-        {devices === null ? (
+        {limited ? (
+          <Card className="px-4 py-4">
+            <p className="text-[12px] text-ink2">公网页面无法读取或吊销设备。</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-ink3">
+              在服务器执行 <span className="font-mono text-ink">spark devices</span> 查看已授权设备；
+              吊销请使用设置里的本机入口或直接编辑设备存储。
+            </p>
+          </Card>
+        ) : devices === null ? (
           <div className="flex items-center gap-2 rounded-xl border border-line bg-panel px-4 py-5 text-[12px] text-ink3">
             <Spinner size={13} />
             正在读取设备列表…
