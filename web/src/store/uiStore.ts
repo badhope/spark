@@ -4,7 +4,7 @@ import type { Palette, Theme } from "../theme"
 import { applyPalette, applyTheme, getStoredPalette, getStoredTheme, initTheme } from "../theme"
 import type { CheckpointRow } from "../api"
 
-export type WorkbenchTab = "files" | "changes" | "run" | "web" | "trace" | "tasks"
+export type WorkbenchTab = "files" | "changes"
 
 /** Conversation-first surfaces. There is no separate overview/projects/sessions page. */
 export type PlatformPage = "chat" | "profile"
@@ -12,21 +12,10 @@ export type PlatformPage = "chat" | "profile"
 export type SettingsTab =
   | "model"
   | "agent"
-  | "security"
   | "display"
-  | "memory"
-  | "mcp"
-  | "skills"
-  | "prompts"
-  | "plugins"
   | "shortcuts"
-  | "knowledge"
-  | "project"
-  | "automations"
-  | "wiki"
-  | "debug"
+  | "security"
   | "advanced"
-  | "remote"
 
 export interface ToastItem {
   id: number
@@ -57,8 +46,6 @@ interface UiState {
   workbenchTab: WorkbenchTab
   paletteOpen: boolean
   checkpointsOpen: boolean
-  terminalOpen: boolean
-  graphOpen: boolean
   replayOpen: boolean
   helpOpen: boolean
   checkpoints: CheckpointRow[]
@@ -83,10 +70,6 @@ interface UiState {
   setPaletteOpen: (open: boolean) => void
   openCheckpoints: () => void
   closeCheckpoints: () => void
-  openTerminal: () => void
-  closeTerminal: () => void
-  openGraph: () => void
-  closeGraph: () => void
   openReplay: () => void
   closeReplay: () => void
   openHelp: () => void
@@ -118,8 +101,6 @@ export const useUiStore = create<UiState>((set) => ({
   workbenchTab: "files",
   paletteOpen: false,
   checkpointsOpen: false,
-  terminalOpen: false,
-  graphOpen: false,
   replayOpen: false,
   helpOpen: false,
   checkpoints: [],
@@ -144,8 +125,8 @@ export const useUiStore = create<UiState>((set) => ({
     set({ theme: next })
   },
 
-  openSettings: () => set({ settingsOpen: true, settingsTab: null, checkpointsOpen: false, replayOpen: false, graphOpen: false, terminalOpen: false }),
-  openSettingsAt: (tab) => set({ settingsOpen: true, settingsTab: tab, checkpointsOpen: false, replayOpen: false, graphOpen: false, terminalOpen: false }),
+  openSettings: () => set({ settingsOpen: true, settingsTab: null, checkpointsOpen: false, replayOpen: false }),
+  openSettingsAt: (tab) => set({ settingsOpen: true, settingsTab: tab, checkpointsOpen: false, replayOpen: false }),
   closeSettings: () => set({ settingsOpen: false }),
   settingsTab: null,
   setSettingsTab: (tab) => set({ settingsTab: tab }),
@@ -159,16 +140,12 @@ export const useUiStore = create<UiState>((set) => ({
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
   setRightPanelOpen: (open) => set({ rightPanelOpen: open }),
   setWorkbenchTab: (tab) => set({ workbenchTab: tab }),
-  openWorkbench: (tab) => set({ rightPanelOpen: true, workbenchTab: tab, settingsOpen: false, terminalOpen: false, graphOpen: false }),
+  openWorkbench: (tab) => set({ rightPanelOpen: true, workbenchTab: tab, settingsOpen: false }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
 
-  openCheckpoints: () => set({ settingsOpen: false, checkpointsOpen: true, graphOpen: false, replayOpen: false, terminalOpen: false }),
+  openCheckpoints: () => set({ settingsOpen: false, checkpointsOpen: true, replayOpen: false }),
   closeCheckpoints: () => set({ checkpointsOpen: false }),
-  openTerminal: () => set({ settingsOpen: false, checkpointsOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "run" }),
-  closeTerminal: () => set({ terminalOpen: false }),
-  openGraph: () => set({ settingsOpen: false, checkpointsOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "trace" }),
-  closeGraph: () => set({ graphOpen: false }),
-  openReplay: () => set({ settingsOpen: false, checkpointsOpen: false, graphOpen: false, replayOpen: true, terminalOpen: false }),
+  openReplay: () => set({ settingsOpen: false, checkpointsOpen: false, replayOpen: true }),
   closeReplay: () => set({ replayOpen: false }),
   openHelp: () => set({ helpOpen: true }),
   closeHelp: () => set({ helpOpen: false }),

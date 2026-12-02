@@ -169,7 +169,7 @@ export default function App() {
         const ui = useUiStore.getState()
         const overlayOpen =
           ui.paletteOpen || ui.settingsOpen || ui.checkpointsOpen ||
-          ui.graphOpen || ui.replayOpen || ui.helpOpen
+          ui.replayOpen || ui.helpOpen
         if (overlayOpen) return
         if (useSessionStore.getState().approval) return
         if (useChatStore.getState().streaming) {

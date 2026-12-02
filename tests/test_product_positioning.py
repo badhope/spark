@@ -66,3 +66,12 @@ def test_mvp_settings_surface_stays_core_only() -> None:
         assert f'tab === "{tab}"' not in text
     for field in ("queue_daily_limit", "queue_workers", "goal_auto_turns"):
         assert field not in text
+
+
+def test_mvp_workbench_surface_stays_files_and_changes() -> None:
+    text = (ROOT / "web/src/components/RightPanel.tsx").read_text(encoding="utf-8")
+    assert "Terminal" not in text
+    assert "ExecutionGraph" not in text
+    assert "WorkbenchPanel" not in text
+    for name in ("Terminal", "ExecutionGraph", "WorkbenchPanel"):
+        assert not (ROOT / f"web/src/components/{name}.tsx").exists()

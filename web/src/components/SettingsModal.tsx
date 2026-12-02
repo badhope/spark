@@ -407,6 +407,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           ...(cfg.agent.network_access !== undefined ? { network_access: cfg.agent.network_access } : {}),
           ...(cfg.agent.format_on_write !== undefined ? { format_on_write: cfg.agent.format_on_write } : {}),
         },
+        ...(dirtyRef.current.advanced && cfg.replay ? { replay: { enabled: cfg.replay.enabled } } : {}),
+        ...(dirtyRef.current.advanced && cfg.updater ? { updater: { mode: cfg.updater.mode } } : {}),
         hooks: hookRows,
       }
       const data = await saveSettings(payload)

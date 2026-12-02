@@ -59,12 +59,12 @@ def test_share_command_is_in_the_palette() -> None:
     assert "void downloadShareHtml()" in src
 
 
-def test_settings_save_refreshes_redacted_mcp_rows() -> None:
+def test_mvp_settings_save_does_not_resend_removed_surfaces() -> None:
+    """Hidden 0.x settings must not be silently written back by the MVP save."""
     src = _read("components/SettingsModal.tsx")
     save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
-    assert "env_replace: true" in save
-    assert "setMcpRows(data.config.mcp_servers" in save
-    assert 'disabled={busy === "save"}' in src[src.index('{tab === "mcp"'):src.index('{tab === "project"')]
+    for key in ("mcp_servers", "queue_daily_limit", "goal_auto_turns", "embedding_api_key", "agents_md"):
+        assert key not in save
 
 
 def test_resilience_fields_allow_explicit_empty_values() -> None:
@@ -94,28 +94,21 @@ def test_profile_form_explicitly_binds_environment_variable() -> None:
     assert 'api_key_env: ""' in src
 
 
-def test_advanced_settings_controls_reach_the_payload() -> None:
-    """Every advanced control must be wired into SettingsPayload, not just drawn."""
+def test_mvp_settings_controls_reach_the_payload() -> None:
+    """Only controls still visible in the six MVP pages may reach the payload."""
     src = _read("components/SettingsModal.tsx")
     save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
     for key in (
-        "repo_map_max_chars",
-        "knowledge_enabled",
-        "knowledge_top_k",
-        "knowledge_max_chars",
-        "agents_md",
-        "embedding_enabled",
-        "embedding_base_url",
-        "embedding_api_key",
-        "rerank_model",
         "api_key_env",
         "replay",
         "updater",
+        "auto_review",
+        "network_access",
+        "format_on_write",
+        "protected_paths",
+        "max_tool_rounds",
     ):
         assert f"{key}:" in save, f"{key} missing from the settings save payload"
-    # The embedding key must follow the same "blank = keep stored" contract as
-    # provider.api_key; sending an empty string would clear it server-side.
-    assert "embeddingKeyInput.trim() ? { embedding_api_key:" in save
 
 
 def test_zh_and_en_dictionaries_stay_key_identical() -> None:

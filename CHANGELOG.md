@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.2] - 2026-12-03
+
+### Removed
+
+- 右侧工作台删除 run/web/trace/tasks 四个隐藏分支；只保留“文件 / 变更”。
+- 删除 14 个无引用旧组件：Terminal、ExecutionGraph、WorkbenchPanel、MemorySection、SkillsSection、PromptsSection、PluginsSection、KnowledgeSection、WikiSection、AutomationsSection、DebugSection、RemoteSection、QueueSection、McpRegistryModal。
+- 工作台类型收窄为 `files | changes`；删除 `terminalOpen`、`graphOpen`、`openTerminal`、`openGraph` 及对应残留。
+- 构建产物不再输出 Terminal / ExecutionGraph 的 JS/CSS chunk。
+
+### Changed
+
+- 参与构建模块从 552 降到 386；主包从 375.69KB 降到 348.37KB（gzip 108.01KB）。
+- 手机 390×844 与桌面 1440×900 均验证文件树、文件预览、变更 diff 正常。
+
 ## [1.0.1] - 2026-12-03
 
 ### Removed
