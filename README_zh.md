@@ -1,11 +1,11 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.8"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.0.9"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.8-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.9-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -31,6 +31,15 @@ uv run spark web --provider mock --model mock --workdir .
 # 输入：create file report.md
 # 默认全局自动通过：文件直接写入，不弹审批
 # 想看审批卡：设置 → Agent 关闭“全局自动通过”，再输入一次
+```
+
+## 开发与测试
+
+全量测试需要控制面、办公导出与平台依赖：
+
+```bash
+uv sync --python 3.12 --extra dev --extra enterprise --extra office --extra platform
+uv run pytest -q
 ```
 
 ## 1.0 能做什么
@@ -69,7 +78,7 @@ uv run spark web --provider mock --model mock --workdir .
 
 当前空白：
 
-- 仓库内没有验证真实 Provider；演示使用 Mock。
+- 外部真实 Provider 仍未接 Key；仓库内已用本地回环 OpenAI 兼容端点验证 Provider 适配器路径，但这不等于外部服务验收。
 - 自动通过 E2E 在桌面和 390×844 视口验证，未上真机。
 - 本版本不部署服务器。
 
@@ -79,7 +88,7 @@ uv run spark web --provider mock --model mock --workdir .
 - `1.1.0` — minor：接回一个完整能力切片（先做真实 Provider E2E）。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.8.md`](docs/mvp/VERIFICATION-1.0.8.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.9.md`](docs/mvp/VERIFICATION-1.0.9.md)。
 
 ## 安全与许可证
 

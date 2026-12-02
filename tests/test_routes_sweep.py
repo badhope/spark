@@ -362,11 +362,12 @@ def test_post_messages_truncate_validation(web) -> None:
 
 
 def test_post_approval_without_pending(web) -> None:
-    """No approver in full-auto: the endpoint must say so instead of hanging."""
+    """No approver in full-auto: report disabled instead of hanging or erroring."""
     base, _, _ = web
     status, body = _request(base, "/api/approval", {"decision": "allow"})
-    assert status == 400
-    assert "approval" in body["error"]
+    assert status == 200
+    assert body["handled"] is False
+    assert body["note"] == "approval_disabled"
 
 
 def test_post_question_answer_without_pending(web) -> None:

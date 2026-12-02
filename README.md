@@ -1,11 +1,11 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.8"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.0.9"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.8-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.9-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -31,6 +31,15 @@ uv run spark web --provider mock --model mock --workdir .
 # type: create file report.md
 # global auto-approve is on: the file is written without an approval card
 # want the card? Settings -> Agent -> turn off “Global auto-approve”, then try again
+```
+
+## Development and tests
+
+The full test suite needs the control-plane, office-export and platform extras:
+
+```bash
+uv sync --python 3.12 --extra dev --extra enterprise --extra office --extra platform
+uv run pytest -q
 ```
 
 ## What 1.0 does
@@ -69,7 +78,7 @@ The real boundaries remain: deny rules, protected paths, and the sandbox. Auto-a
 
 Current gaps:
 
-- Real provider connection is not verified in this repo; the shipped demo uses Mock.
+- No external provider key has been connected yet. The provider adapter path is verified against a loopback OpenAI-compatible endpoint, which is not a substitute for an external-service acceptance run.
 - The auto-approve flow is verified on desktop and 390×844 viewport, not on physical phones.
 - No server deployment in this release.
 
@@ -79,7 +88,7 @@ Current gaps:
 - `1.1.0` — minor: one complete capability slice returns (real provider E2E first).
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.0.8.md`](docs/mvp/VERIFICATION-1.0.8.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.0.9.md`](docs/mvp/VERIFICATION-1.0.9.md).
 
 ## Safety and license
 

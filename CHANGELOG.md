@@ -3,6 +3,25 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.9] - 2026-12-03
+
+### Changed
+
+- 首次引导的审批说明同步为默认 `full-auto`：写文件、跑命令直接执行，可在 Agent 页关闭后回到逐项审批。
+- 新增本地 OpenAI 兼容端点契约测试，覆盖流式文本、usage 尾帧、工具调用参数聚合与真实 LiteLLM 请求格式。
+
+### Fixed
+
+- POSIX 上 `run_bounded` 让子进程以独立会话启动。此前缺少可选 `psutil` 时，超时清理会走 `killpg` 并误杀调用方进程组，导致全量测试在 `tests/test_proc.py` 处无输出终止；现在超时只清理子进程树。
+- `tests/test_routes_sweep.py` 的无待审批契约改为当前行为：`full-auto` 下 `POST /api/approval` 返回 `200 {"handled": false, "note": "approval_disabled"}`，不再断言旧的 400。
+- `tests/test_p1_fixes.py` 的本地 overlay 测试改为设置 `approval = "suggest"`，并断言仓库本地配置仍不能覆盖用户的 `full-auto` 选择。
+
+### Verified
+
+- Provider 契约测试 2 项通过；核心回归 65 项通过；进程工具测试 9 项通过。
+- 本地回环 OpenAI 兼容端点跑通 Spark Web 真实 Provider 路径：`provider=openai_compat`、`demo_mode=false`，流式回复正常。
+- 全量测试：1,954 项收集，1,941 passed、13 skipped、0 failed；结果见 `docs/mvp/VERIFICATION-1.0.9.md`。
+
 ## [1.0.8] - 2026-12-03
 
 ### Changed

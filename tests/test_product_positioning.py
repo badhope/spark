@@ -70,6 +70,14 @@ def test_mvp_settings_surface_stays_core_only() -> None:
     assert "advanced.approvalProfiles" not in text
 
 
+def test_onboarding_copy_matches_default_auto_approve() -> None:
+    text = (ROOT / "web/src/i18n.ts").read_text(encoding="utf-8")
+    assert "默认 suggest" not in text
+    assert "Default suggest" not in text
+    assert "默认全局自动通过" in text
+    assert "Global auto-approve is on by default" in text
+
+
 def test_mvp_workbench_surface_stays_files_and_changes() -> None:
     text = (ROOT / "web/src/components/RightPanel.tsx").read_text(encoding="utf-8")
     assert "Terminal" not in text

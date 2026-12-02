@@ -486,9 +486,10 @@ def test_local_spark_toml_cannot_set_unrestricted(tmp_path: Path) -> None:
 
     local = tmp_path / ".spark.toml"
     local.write_text(
-        '[agent]\napproval = "full-auto"\nsandbox_mode = "unrestricted"\n',
+        '[agent]\napproval = "suggest"\nsandbox_mode = "unrestricted"\n',
         encoding="utf-8",
     )
     cfg = load_config(workdir=tmp_path)
     assert cfg.agent.sandbox_mode != "unrestricted"
-    assert cfg.agent.approval != "full-auto"
+    # A repository-local overlay cannot change the user's approval mode.
+    assert cfg.agent.approval == "full-auto"

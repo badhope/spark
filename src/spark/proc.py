@@ -147,8 +147,7 @@ def run_bounded(
         # shell=True is an explicit, approved tool capability: callers pass
         # through the same approval gate as normal command execution and argv
         # is never interpolated here.
-        proc = subprocess.Popen(  # noqa: S603  # nosec B602
-            args,
+        popen_kwargs: dict[str, Any] = dict(
             stdin=subprocess.PIPE if payload is not None else subprocess.DEVNULL,
             stdout=out_file,
             stderr=err_file,
@@ -157,6 +156,12 @@ def run_bounded(
             creationflags=creationflags,
             shell=shell,
         )
+        # POSIX: put the child in its own session so the timeout tree-kill
+        # cannot signal the caller's process group. Without this, a missing
+        # optional psutil makes the killpg fallback terminate Spark itself.
+        if os.name == "posix":
+            popen_kwargs["start_new_session"] = True
+        proc = subprocess.Popen(args, **popen_kwargs)  # noqa: S603  # nosec B602
     except OSError:
         out_file.close()
         err_file.close()
