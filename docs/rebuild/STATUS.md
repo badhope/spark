@@ -1,6 +1,33 @@
 # 当前状态（2026-12-03）
 
-## 1. 已完成
+## 0. 当前发布线：1.0.0 MVP
+
+`mvp/1.0` 分支已把版本抬到 `1.0.0`，旧 0.x 不再作为发布线。
+
+| 项 | 状态 |
+|---|---|
+| 对话第一界面 | 通过；Mock 流式回复、会话新建/切换/刷新恢复均可用 |
+| Agent 工具调用 | 通过；`list files` 实际发起 `list_dir .` 并回填结果 |
+| 审批与检查点后端 | 通过；`test_web_sse` 审批等待 + `test_checkpoints` 共 12 项回归 |
+| 手机布局 | 通过；390×844 首屏与输入区正常 |
+| 桌面布局 | 通过；1440×900 会话侧栏 + 对话主区 + 文件/变更工作台 |
+| 设置面 | 收敛为模型/外观/系统三组六页；Agent 去掉 Goal 续跑、队列、浏览器面板 |
+| 平台面 | `chat | profile`；设备页删除，侧栏入口改为“我的/设置” |
+| 顶部工具 | 只留文件、Fork、导出、分享；浏览器/执行图/终端入口移除 |
+| 构建 | `npm run build` 通过；i18n 1,144 key / 916 `t()` |
+| 版本测试 | 1.0.0；6 项版本/定位测试通过 |
+
+验收详情见 `docs/mvp/VERIFICATION-1.0.0.md`。
+
+### 1.0.0 仍保留但无入口的旧实现
+
+- `SettingsModal` 的 memory/skills/prompts/plugins/knowledge/wiki/automations/mcp/remote/queue/debug 分支。
+- `RightPanel` 的 run/web/trace/tasks 分支与 Terminal/ExecutionGraph chunk。
+- `App` 的 Replay/RemoteUnlock 等高级面。
+
+这些不是 1.0.0 的功能承诺，按 `docs/rebuild/VERSIONING.md` 在后续 patch/minor 中逐块删除或重接。
+
+## 1. 已完成的前序清理
 
 | 项 | 结果 | 证据 |
 |---|---|---|
@@ -12,21 +39,20 @@
 | GPL 依赖 | `extract-msg` 从默认 `office` extra、代码路径、测试、spec、lock 移除 | commit `d37caa3` |
 | Go 网关 | `spike/gateway` → `services/gateway`；`go test ./...` 通过 | commit `d2ee830` |
 | 分层文档 | L0-L9、逐模块映射、语言矩阵、积木重建顺序、严格评审 | commit `c51599c` |
-| 前端构建 | 312 包安装；i18n 1,144 key / 943 `t()` 通过；主包 390.22KB / gzip 117.11KB | 本地构建 |
 
 ## 2. 没有做、也不假装做
 
 - **没有部署**。服务器已下线，不存在“线上验证通过”。
 - **没有切 nginx**。Go 网关只是代码候选；没有 `X-Spark-Token` 透传验证前不能切。
-- **没有写 Rust**。当前无 `cargo`、无 `Cargo.toml`、Rust 0 行；先装工具链、先做影子对比，不能把计划写成已迁移。
-- **没有硬拆巨型文件**。`SettingsModal.tsx` 2,649 行、`cli.py` 3,905 行、`store.py` 1,952 行、`web/` 11,473 行，先冻结契约再拆；按行数硬切只会把耦合搬进更多文件。
+- **没有写 Rust**。当前无 `cargo`、无 `Cargo.toml`、Rust 0 行；先装工具链、先做影子对比。
+- **没有硬拆巨型文件**。`SettingsModal.tsx` 与 `cli.py`/`store.py` 仍大；先冻结契约再拆。
 - **没有恢复自动部署/自动合并/镜像**。
 
 ## 3. 保留的边界
 
-- **核心测试保留**：删的是 VSCode/旧表面测试与发布流水线，不是核心回归测试；重构不能拆安全带。
-- **产品内置定时任务保留**：它是产品功能，不是 GitHub/发布自动化。若要把产品功能一起删，需要单独确认。
-- **桌面壳保留为可选**：`pywebview[qt]` 会拉 PyQt6（GPL），不进入默认商业发行物；商业发行前必须替换或取得 Qt 商业授权。
+- **核心测试保留**：删的是 VSCode/旧表面测试与发布流水线，不是核心回归测试。
+- **产品内置定时任务保留**：它是产品功能，不是 GitHub/发布自动化。
+- **桌面壳保留为可选**：`pywebview[qt]` 会拉 PyQt6（GPL），不进入默认商业发行物。
 
 ## 4. 语言结论
 
@@ -36,24 +62,26 @@
 | HTTP 边缘 / SSE / 鉴权 / 限流 / 静态 | **Go**，先在 `services/gateway` 做影子 |
 | 会话 / 队列 / 租约 / 设备 / 配额 / 审计 | **Go + Postgres**，第二阶段 |
 | PTY / 沙箱执行 / diff / 原子写 | **Rust 候选**，先工具链与等价测试 |
-| 代码索引 / 符号图 | **Rust 候选**，先 profile，不能凭感觉 |
+| 代码索引 / 符号图 | **Rust 候选**，先 profile |
 | 前端 | **TypeScript 保留**，换成熟组件库/表单/i18n，不换框架 |
-| 数据库 | 本地 SQLite、平台 Postgres；统一 SQLAlchemy/Alembic，不手写迁移 |
+| 数据库 | 本地 SQLite、平台 Postgres；统一 SQLAlchemy/Alembic |
 
 迁移判据：p95/内存/并发/安全边界至少一项 ≥30%，且有一键回退；否则留 Python。
 
-## 5. 下一步（L0）
+## 5. 下一步
 
-1. 建 `src/spark/domain/`：Session、Turn、Message、Approval、ToolCall、Checkpoint、Lease、Device、Tenant。
-2. 建 `src/spark/ports/`：`LLM`、`Tool`、`Storage`、`ExecSandbox`、`EventSink`、`IndexService`，每个带 fake 与契约测试。
-3. 建 `contracts/`：HTTP/SSE 事件、工具参数 JSON Schema、错误码；前端类型由契约生成。
-4. 冻结后再做 L1 配置拆分与 L2 Repository，不先动 UI/Agent 行为。
+1. **1.0.1（patch）**：删除 `SettingsModal` 中已无入口的旧分支与 import，只保留六页。
+2. **1.0.2（patch）**：删除 `RightPanel` 的 run/web/trace/tasks 分支，移除 Terminal/ExecutionGraph chunk。
+3. **1.0.3（patch）**：清点 `App` 的 Replay/RemoteUnlock，保留 Checkpoint；决定退役或后移。
+4. **1.1.0（minor）**：接真实 Provider + 写文件/审批 E2E；再接回一个完整高级切片。
 
 ## 6. 关键文件
 
+- `docs/mvp/SCOPE.md` — MVP P0 范围
+- `docs/mvp/VERIFICATION-1.0.0.md` — 1.0.0 验收
+- `docs/rebuild/VERSIONING.md` — 三档版本规则
 - `docs/architecture/LAYERS.md` — L0-L9 分层
 - `docs/architecture/MODULE_MAP.md` — 逐模块落点
 - `docs/architecture/LANGUAGE_MATRIX.md` — 迁移判据
-- `docs/architecture/STRICT_REVIEW.md` — 严格质疑
 - `docs/rebuild/BUILD_ORDER.md` — 积木顺序
 - `docs/legal/THIRD_PARTY_LICENSES.md` — 依赖许可证
