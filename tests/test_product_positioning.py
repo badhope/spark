@@ -66,6 +66,8 @@ def test_mvp_settings_surface_stays_core_only() -> None:
         assert f'tab === "{tab}"' not in text
     for field in ("queue_daily_limit", "queue_workers", "goal_auto_turns"):
         assert field not in text
+    assert "agent.globalAuto" in text
+    assert "advanced.approvalProfiles" not in text
 
 
 def test_mvp_workbench_surface_stays_files_and_changes() -> None:

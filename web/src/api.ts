@@ -1223,43 +1223,6 @@ export async function deletePermissionRule(index: number): Promise<{ ok: boolean
   )
 }
 
-export async function saveApprovalProfile(payload: {
-  id?: string
-  name: string
-  approval: string
-  tools?: string[]
-  system_prompt?: string
-  model_profile_id?: string
-}): Promise<{ ok: boolean; id: string }> {
-  return readJson(
-    await fetchWithTimeout("/api/approval_profiles/save", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }),
-  )
-}
-
-export async function deleteApprovalProfile(id: string): Promise<{ ok: boolean }> {
-  return readJson(
-    await fetchWithTimeout("/api/approval_profiles/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    }),
-  )
-}
-
-export async function activateApprovalProfile(id: string): Promise<{ ok: boolean; status: Status }> {
-  return readJson(
-    await fetchWithTimeout("/api/approval_profiles/activate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    }),
-  )
-}
-
 /* ------------------------------------------------------------------ */
 /* 只读工具：文件查看 / 网页阅读（与 agent 工具共用同一套安全边界）      */
 /* ------------------------------------------------------------------ */

@@ -1,18 +1,20 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.6"><img src="brand/hero-zh.webp" alt="Spark — 一个可审批、可停止、可回滚的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.0.7"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.6-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.7-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
-<p align="center"><strong>对话为第一界面。文件、变更与审批留在需要的地方。一个本地智能体闭环。</strong></p>
+<p align="center"><strong>对话为第一界面。默认全局自动通过，安全边界仍然生效。</strong></p>
 
-Spark 1.0 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、写文件前弹审批、能看到 diff、能回滚一轮、手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
+Spark 1.0 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、默认让工具调用直接执行、能看到 diff、能回滚一轮、手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
+
+“自动通过”不等于没有边界：deny 规则、保护路径和沙箱仍会拦截危险动作；需要人工确认时，关掉“全局自动通过”即可回到逐项审批。
 
 ## 快速开始
 
@@ -27,35 +29,38 @@ uv run spark web           # 本地打开 127.0.0.1
 ```bash
 uv run spark web --provider mock --model mock --workdir .
 # 输入：create file report.md
-# 出现审批卡，允许本次，文件真的写入
+# 默认全局自动通过：文件直接写入，不弹审批
+# 想看审批卡：设置 → Agent 关闭“全局自动通过”，再输入一次
 ```
 
 ## 1.0 能做什么
 
 - **对话是唯一的第一界面。** 新建、切换、刷新恢复会话。
 - **工作台只有文件 / 变更。** 浏览工作区、预览文件、读 diff。
-- **写入必须过审批。** 风险调用展示目标、影响范围与 diff，可允许本次、始终允许或拒绝。
+- **默认全局自动通过。** 写文件、跑命令直接执行；deny 规则、保护路径与沙箱仍然生效。设置里一个开关就能切回逐项审批。
 - **每轮都能回滚。** 检查点同时恢复文件与对话。
 - **手机和桌面共享一个 loop。** 390×844 与 1440×900 都是正式布局。
 - **单端点模型配置。** Provider 预设、Base URL、模型、API Key / 环境变量、推理强度、测试连接。
 - **上下文可调。** 自动压缩阈值、上下文预算、保留消息、历史与片段上限。
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-chat.png" alt="桌面会话与工作台" width="76%">
+  <img src="docs/mvp/screenshots/desktop-auto-pass-1.0.7.png" alt="默认全局自动通过：write_file 直接完成" width="76%">
 </p>
 
-<p align="center"><sub>桌面：会话侧栏、一条时间线、文件/变更工作台。</sub></p>
+<p align="center"><sub>桌面：输入写文件任务后直接执行，不再弹审批；工作台仍能看到变更。</sub></p>
 
-## 审批是产品的边界
+## 默认自动，不等于没有边界
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-approval-1.0.5.png" alt="写文件审批卡：风险、路径与 diff" width="76%">
+  <img src="docs/mvp/screenshots/desktop-agent-1.0.7.png" alt="Agent 设置里的全局自动通过开关" width="76%">
 </p>
 
-写文件不是模型说写就写。审批卡先展示目标与 diff，人允许后才落盘。手机上同一张卡变成底部弹层。
+“全局自动通过”是 Agent 页唯一的执行权限开关。开启后所有工具调用直接执行；关闭后写文件与命令逐项审批。审批卡没有消失，只是不再挡在默认路径上。
+
+真正的安全边界留在下面三层：deny 规则、保护路径、沙箱。自动通过不会绕过它们。
 
 <p align="center">
-  <img src="docs/mvp/screenshots/mobile-approval-1.0.5.png" alt="手机审批底部弹层" width="32%">
+  <img src="docs/mvp/screenshots/mobile-chat-1.0.7.png" alt="手机会话：自动执行后的工具结果" width="30%">
 </p>
 
 ## 1.0 暂不包含
@@ -65,17 +70,17 @@ uv run spark web --provider mock --model mock --workdir .
 当前空白：
 
 - 仓库内没有验证真实 Provider；演示使用 Mock。
-- 审批链路在桌面和 390×844 视口验证，未上真机。
+- 自动通过 E2E 在桌面和 390×844 视口验证，未上真机。
 - 本版本不部署服务器。
 
 ## 版本节奏
 
 - `1.0.x` — patch：删死面、收紧 MVP、修行为。
-- `1.1.0` — minor：接回一个完整能力切片（先做真实 Provider + 写文件/审批 E2E）。
+- `1.1.0` — minor：接回一个完整能力切片（先做真实 Provider E2E）。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.5.md`](docs/mvp/VERIFICATION-1.0.5.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.7.md`](docs/mvp/VERIFICATION-1.0.7.md)。
 
 ## 安全与许可证
 
-写操作走沙箱，风险调用要审批，保护路径保持保护，失败回合可回滚。源码按 **PolyForm Noncommercial License 1.0.0** 提供；商用需单独授权，见 [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+写操作走沙箱，保护路径保持保护，失败回合可回滚；默认自动通过仍受 deny 规则约束。源码按 **PolyForm Noncommercial License 1.0.0** 提供；商用需单独授权，见 [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

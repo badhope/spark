@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { FullConfig, HookEntry, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
-import { fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, saveApprovalProfile, deleteApprovalProfile, activateApprovalProfile, setDemoMode, type HealthRow } from "../api"
+import { fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
@@ -267,7 +267,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   // 不塞进 /api/settings 的统一保存——它们是安全边界变更，需要独立反馈。
   const [ruleBusy, setRuleBusy] = useState(false)
   const [ruleDraft, setRuleDraft] = useState<{ action: "allow" | "prompt" | "deny"; resource: string; tool: string }>({ action: "deny", resource: "", tool: "" })
-  const [profileDraft, setProfileDraft] = useState({ name: "", approval: "suggest", tools: "" })
   // Single source of truth is the UI store: a local copy left the command
   // palette computing "next theme" from a stale value.
   const theme = useUiStore((s) => s.theme)
@@ -433,7 +432,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
 
   async function refreshGovernance() {
     const data = await fetchConfig()
-    setCfg((c) => (c ? { ...c, permission_rules: data.permission_rules, approval_profiles: data.approval_profiles, active_approval_profile_id: data.active_approval_profile_id } : c))
+    setCfg((c) => (c ? { ...c, permission_rules: data.permission_rules } : c))
   }
 
   async function addRule() {
@@ -472,60 +471,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       await refreshGovernance()
     } catch (e) {
       setNotice(t("settings.saveFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setRuleBusy(false)
-    }
-  }
-
-  async function addProfile() {
-    setRuleBusy(true)
-    try {
-      await saveApprovalProfile({
-        name: profileDraft.name.trim(),
-        approval: profileDraft.approval,
-        tools: profileDraft.tools.split(/\s+/).filter(Boolean),
-      })
-      await refreshGovernance()
-      setProfileDraft({ name: "", approval: "suggest", tools: "" })
-      setNotice(t("advanced.profileSaved", lang))
-    } catch (e) {
-      setNotice(t("settings.saveFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setRuleBusy(false)
-    }
-  }
-
-  function removeProfile(id: string) {
-    requestConfirm({
-      title: t("advanced.confirmDeleteProfileTitle", lang),
-      message: t("advanced.confirmDeleteProfileMessage", lang),
-      confirmLabel: t("common.delete", lang),
-      danger: true,
-      onConfirm: () => void deleteApprovalProfileNow(id),
-    })
-  }
-
-  async function deleteApprovalProfileNow(id: string) {
-    setRuleBusy(true)
-    try {
-      await deleteApprovalProfile(id)
-      await refreshGovernance()
-    } catch (e) {
-      setNotice(t("settings.saveFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setRuleBusy(false)
-    }
-  }
-
-  async function activateProfile(id: string) {
-    setRuleBusy(true)
-    try {
-      const act = await activateApprovalProfile(id)
-      onSaved(act.status)
-      await refreshGovernance()
-      setNotice(t("advanced.profileActivated", lang))
-    } catch (e) {
-      setNotice(t("settings.switchFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
     } finally {
       setRuleBusy(false)
     }
@@ -831,36 +776,14 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
             <div className="flex flex-col gap-4">
               <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
                 <h3 className="text-sm font-semibold text-ink">{t("agent.approval", lang)}</h3>
-                {(["full-auto", "approve-plan", "auto-edit", "suggest", "plan-only", "manual"] as const).map((m) => (
-                  <label key={m} className="flex cursor-pointer items-center gap-2.5">
-                    <input type="radio" name="approval" className="accent-accent" checked={cfg.agent.approval === m} onChange={() => patchAgent({ approval: m })} />
-                    <span className="text-[13px] text-ink2">
-                      {m === "full-auto" ? t("agent.fullAuto", lang) :
-                       m === "approve-plan" ? t("agent.approvePlan", lang) :
-                       m === "auto-edit" ? t("agent.autoEdit", lang) :
-                       m === "suggest" ? t("agent.suggest", lang) :
-                       m === "plan-only" ? t("agent.planOnly", lang) :
-                       t("agent.manual", lang)}
-                    </span>
-                  </label>
-                ))}
-                <label className="flex items-center justify-between gap-2 rounded-lg bg-panel2 px-3 py-2.5">
-                  <span className="flex flex-col">
-                    <span className="text-[13px] text-ink2">{t("agent.workdirOnly", lang)}</span>
-                    <span className="text-[10.5px] text-ink3">{t("agent.workdirOnlyHint", lang)}</span>
+                <label className="flex items-start justify-between gap-3 rounded-lg bg-panel2 px-3 py-2.5">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[13px] font-medium text-ink">{t("agent.globalAuto", lang)}</span>
+                    <span className="text-[10.5px] leading-snug text-ink3">{t("agent.globalAutoHint", lang)}</span>
                   </span>
-                  {/* The legacy workdir_only flag was never read by the sandbox,
-                      so this switch wrote a value nothing obeyed. It now drives
-                      sandbox_mode directly — the one field enforcement reads. */}
                   <Toggle
-                    checked={cfg.agent.sandbox_mode === "workspace" || cfg.agent.sandbox_mode === "sandbox-only"}
-                    onChange={(v) =>
-                      patchAgent({
-                        workdir_only: v,
-                        sandbox_mode: v ? "workspace" : "full-access",
-                        ...(v ? {} : { approval: cfg.agent.approval === "full-auto" ? "full-auto" : cfg.agent.approval }),
-                      })
-                    }
+                    checked={cfg.agent.approval === "full-auto"}
+                    onChange={(v) => patchAgent({ approval: v ? "full-auto" : "suggest" })}
                   />
                 </label>
               </section>
@@ -1295,56 +1218,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 </section>
               )}
 
-              {cfg.approval_profiles !== undefined && (
-                <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                  <h3 className="text-sm font-semibold text-ink">{t("advanced.approvalProfiles", lang)}</h3>
-                  <p className="text-xs leading-relaxed text-ink3">{t("advanced.approvalProfilesDesc", lang)}</p>
-                  {cfg.approval_profiles.length === 0 ? (
-                    <p className="text-xs text-ink3">{t("advanced.approvalEmpty", lang)}</p>
-                  ) : (
-                    <div className="flex flex-col gap-1.5">
-                      {cfg.approval_profiles.map((p) => (
-                        <div key={p.id} className="flex flex-col gap-1 rounded-lg border border-line bg-panel2 px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-ink">{p.name || p.id}</span>
-                            {cfg.active_approval_profile_id === p.id && <Badge tone="ok">{t("advanced.profileActive", lang)}</Badge>}
-                            <Badge tone="accent">{p.approval}</Badge>
-                          </div>
-                          <p className="truncate font-mono text-[10.5px] text-ink3">
-                            {t("advanced.profileTools", lang)}: {p.tools && p.tools.length > 0 ? p.tools.join(" ") : "*"}
-                            {p.model_profile_id ? ` · ${t("advanced.profileModel", lang)}: ${p.model_profile_id}` : ""}
-                          </p>
-                          <div className="flex gap-2 pt-0.5">
-                            <Button size="sm" variant="ghost" disabled={ruleBusy || cfg.active_approval_profile_id === p.id} onClick={() => void activateProfile(p.id)}>
-                              {t("advanced.profileActivate", lang)}
-                            </Button>
-                            <Button size="sm" variant="ghost" disabled={ruleBusy} onClick={() => void removeProfile(p.id)}>
-                              {t("common.remove", lang)}
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex flex-col gap-2 rounded-lg border border-line bg-panel2 p-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <TextInput value={profileDraft.name} onChange={(e) => setProfileDraft((d) => ({ ...d, name: e.target.value }))} placeholder={t("advanced.profileNewNamePh", lang)} />
-                      <Select value={profileDraft.approval} onChange={(e) => setProfileDraft((d) => ({ ...d, approval: e.target.value }))}>
-                        <option value="suggest">suggest</option>
-                        <option value="auto-edit">auto-edit</option>
-                        <option value="full-auto">full-auto</option>
-                        <option value="plan-only">plan-only</option>
-                        <option value="approve-plan">approve-plan</option>
-                        <option value="manual">manual</option>
-                      </Select>
-                    </div>
-                    <TextInput value={profileDraft.tools} onChange={(e) => setProfileDraft((d) => ({ ...d, tools: e.target.value }))} placeholder={t("advanced.profileToolsPh", lang)} className="font-mono" />
-                    <Button size="sm" variant="soft" disabled={ruleBusy || !profileDraft.name.trim()} onClick={() => void addProfile()}>
-                      <IconPlus size={12} /> {t("advanced.profileCreate", lang)}
-                    </Button>
-                  </div>
-                </section>
-              )}
               <HealthSection lang={lang} />
             </div>
           )}

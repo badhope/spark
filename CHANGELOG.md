@@ -3,6 +3,28 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.7] - 2026-12-03
+
+### Changed
+
+- 默认审批从 `suggest` 改为 `full-auto`：所有工具调用直接执行；deny 规则、保护路径与沙箱仍拦截。
+- Agent 页六档审批模式收成一个“全局自动通过”开关（开=`full-auto`，关=`suggest`）。
+- CLI 帮助文案同步为“默认 full-auto，全局自动通过”。
+- 本地 `~/.spark/config.toml` 切到 `full-auto`。
+
+### Removed
+
+- 高级页审批档案入口，以及前端 `saveApprovalProfile` / `deleteApprovalProfile` / `activateApprovalProfile` API。
+- 审批档案与旧六档模式的未引用 i18n key；未使用的 `MVP_SETTINGS_GROUP_KEYS`。
+- 后端审批档案能力保留给 CLI/ACP，不再在前端暴露重复入口。
+
+### Verified
+
+- 默认 `full-auto` 下 Mock `create file` 直接写入、不弹审批；关闭开关后审批卡重新出现。
+- 61 项配置/策略/版本/前端不变量/Mock 写文件测试通过。
+- 桌面 1440×900 与手机 390×844 浏览器 E2E；截图见 `docs/mvp/screenshots/*-1.0.7.png`。
+- 验收记录：`docs/mvp/VERIFICATION-1.0.7.md`。
+
 ## [1.0.6] - 2026-12-03
 
 ### Docs

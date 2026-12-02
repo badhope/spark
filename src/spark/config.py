@@ -128,7 +128,7 @@ class ProviderConfig(BaseModel):
 
 
 class AgentConfig(BaseModel):
-    approval: ApprovalMode = "suggest"
+    approval: ApprovalMode = "full-auto"
     workdir_only: bool = True
     sandbox_mode: SandboxMode = "workspace"
     #: Protect repo internals and credential files by default.  These are
@@ -378,7 +378,7 @@ class ApprovalProfile(BaseModel):
 
     id: str = ""
     name: str = ""
-    approval: ApprovalMode = "suggest"
+    approval: ApprovalMode = "full-auto"
     tools: list[str] = Field(default_factory=list)
     system_prompt: str = ""
     model_profile_id: str = ""
@@ -505,7 +505,7 @@ model = "deepseek-chat"
 api_key_env = "SPARK_API_KEY"
 
 [agent]
-approval = "suggest"
+approval = "full-auto"
 workdir_only = true
 sandbox_mode = "workspace"
 protected_paths = [".git", ".spark", ".env"]

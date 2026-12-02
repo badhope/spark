@@ -30,7 +30,7 @@ def test_repo_dotenv_cannot_relax_security_keys(tmp_path: Path, monkeypatch) -> 
     cfg = load_config(workdir=repo)
 
     assert cfg.agent.sandbox_mode == "workspace"
-    assert cfg.agent.approval == "suggest"
+    assert cfg.agent.approval == "full-auto"
     assert cfg.hooks == []
     assert cfg.mcp_servers == []
     assert cfg.permission_rules == []
@@ -67,7 +67,7 @@ def test_repo_toml_cannot_widen_protection(tmp_path: Path) -> None:
 
     assert cfg.agent.workdir_only is True
     assert cfg.agent.sandbox_mode == "workspace"
-    assert cfg.agent.approval == "suggest"
+    assert cfg.agent.approval == "full-auto"
     assert cfg.permission_rules == []
     assert cfg.hooks == []
     assert cfg.mcp_servers == []
@@ -103,4 +103,4 @@ def test_sparkconfig_does_not_read_the_working_directory(tmp_path: Path, monkeyp
     monkeypatch.chdir(repo)
 
     assert SparkConfig().agent.sandbox_mode == "workspace"
-    assert SparkConfig().agent.approval == "suggest"
+    assert SparkConfig().agent.approval == "full-auto"

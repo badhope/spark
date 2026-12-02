@@ -1368,7 +1368,7 @@ def web_cmd(
     approval: str | None = typer.Option(
         None,
         "--approval",
-        help="full-auto | auto-edit | approve-plan | suggest | plan-only | manual（默认逐项询问，确认后再执行）",
+        help="full-auto | auto-edit | approve-plan | suggest | plan-only | manual（默认 full-auto，全局自动通过）",
     ),
     model: str | None = typer.Option(None, "--model"),
     provider: str | None = typer.Option(None, "--provider"),
@@ -1499,7 +1499,7 @@ def mcp_serve_cmd(
     approval: str | None = typer.Option(
         None,
         "--approval",
-        help="full-auto | auto-edit | approve-plan | suggest | plan-only | manual（默认逐项询问，确认后再执行）",
+        help="full-auto | auto-edit | approve-plan | suggest | plan-only | manual（默认 full-auto，全局自动通过）",
     ),
     model: str | None = typer.Option(None, "--model"),
     provider: str | None = typer.Option(None, "--provider"),
@@ -1671,7 +1671,7 @@ def desktop_cmd(
     approval: str | None = typer.Option(
         None,
         "--approval",
-        help="full-auto | auto-edit | approve-plan | suggest | plan-only | manual（默认逐项询问，确认后再执行）",
+        help="full-auto | auto-edit | approve-plan | suggest | plan-only | manual（默认 full-auto，全局自动通过）",
     ),
     model: str | None = typer.Option(None, "--model"),
     provider: str | None = typer.Option(None, "--provider"),
