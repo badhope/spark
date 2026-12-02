@@ -34,7 +34,7 @@ export function PageHeader({ title, desc, actions }: { title: string; desc?: str
 
 export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   const base = cls(
-    "rounded-xl border border-line bg-panel",
+    "min-w-0 rounded-xl border border-line bg-panel",
     onClick && "cursor-pointer transition-colors hover:border-line2 hover:bg-panel2",
     className,
   )

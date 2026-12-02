@@ -99,7 +99,7 @@ export function OverviewPage({
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <section>
+        <section className="min-w-0">
           <SectionTitle
             action={
               <button type="button" className="text-[11.5px] text-ink3 hover:text-ink" onClick={() => setPage("sessions")}>
@@ -120,7 +120,7 @@ export function OverviewPage({
           )}
         </section>
 
-        <section>
+        <section className="min-w-0">
           <SectionTitle
             action={
               <button type="button" className="text-[11.5px] text-ink3 hover:text-ink" onClick={() => setPage("projects")}>
