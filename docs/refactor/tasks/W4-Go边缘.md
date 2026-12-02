@@ -10,7 +10,7 @@ Go 接管 HTTPS 之后的第一跳：鉴权、限流、SSE 扇出、静态资源
 go version          # 已装 go1.27.4（/usr/local/go，软链 /usr/local/bin/go）
 ```
 
-起点代码：`spike/gateway/`（已有 5 个测试、3,000 请求/300 并发 0 失败、6,530 rps、p50 41ms/p99 105ms、RSS 45MB）。先读它的 `README.md`。
+起点代码：`services/gateway/`（已有 5 个测试、3,000 请求/300 并发 0 失败、6,530 rps、p50 41ms/p99 105ms、RSS 45MB）。先读它的 `README.md`。
 
 ## 步骤
 
@@ -27,7 +27,7 @@ go version          # 已装 go1.27.4（/usr/local/go，软链 /usr/local/bin/go
 ## 验收
 
 ```bash
-cd spike/gateway && go test ./... && go build -o bin/sparkd .
+cd services/gateway && go test ./... && go build -o bin/sparkd .
 PYTHONPATH=/root/spark-dev/src /opt/spark/venv/bin/python scripts/replay_golden.py --all --via http://127.0.0.1:8088
 ```
 
@@ -52,7 +52,7 @@ PYTHONPATH=/root/spark-dev/src /opt/spark/venv/bin/python scripts/replay_golden.
 ## 证据（2026-12-02 影子切片）
 
 ```text
-cd spike/gateway && go test -v ./...   # 12 passed
+cd services/gateway && go test -v ./...   # 12 passed
 go vet ./... && go build -o bin/sparkd .
 ```
 

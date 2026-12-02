@@ -1,6 +1,6 @@
-# sparkd — Phase 0 网关骨架（可行性验证）
+# sparkd — Go 边缘网关（生产候选）
 
-这是迁移方案的 Phase 0 切片：**Go 接管平台外壳，Python worker 一行不改**。
+这是 Go 边缘切片：**Go 接管平台外壳，Python worker 一行不改**。已经通过本地测试，但尚未切 nginx、尚未进入生产。
 
 ```
 client ──▶ sparkd(Go) ──HTTP/SSE──▶ spark web (Python, :8080)

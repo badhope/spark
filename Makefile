@@ -66,3 +66,9 @@ doctor:             ## 环境自检（依赖/配置/工作目录）
 clean:              ## 删除构建与缓存产物
 	rm -rf build dist *.egg-info .pytest_cache .ruff_cache
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+
+## Go 边缘网关（手动验证，不自动触发）
+gateway-test:
+	cd services/gateway && go test ./...
+gateway-build:
+	cd services/gateway && go build -o bin/sparkd .
