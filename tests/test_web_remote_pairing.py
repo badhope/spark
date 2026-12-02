@@ -41,3 +41,48 @@ def test_expired_code_is_rejected() -> None:
     now[0] += 61
     with pytest.raises(PairingError, match="expired"):
         pairing.claim(code, "late")
+
+
+def test_devices_survive_process_restart(tmp_path) -> None:
+    """A deploy restarts the process; the phone must not have to re-pair."""
+    now = [1000.0]
+    path = tmp_path / "devices.json"
+    first = DevicePairing(clock=lambda: now[0], device_ttl=7 * 24 * 3600, path=path)
+    token = first.claim(first.new_code()["code"], "phone")["token"]
+
+    restarted = DevicePairing(clock=lambda: now[0], device_ttl=7 * 24 * 3600, path=path)
+    assert restarted.verify(token) is not None
+    assert path.exists()
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert token not in path.read_text(encoding="utf-8")
+
+
+def test_persisted_admin_grant_is_single_use(tmp_path) -> None:
+    import pytest
+
+    now = [1000.0]
+    path = tmp_path / "devices.json"
+    first = DevicePairing(clock=lambda: now[0], path=path)
+    token = first.claim(first.new_code()["code"], "phone")["token"]
+    device_id = first.device_for_token(token)["id"]
+    first.grant_admin(device_id)
+
+    restarted = DevicePairing(clock=lambda: now[0], path=path)
+    restarted.verify(token)
+    scope = restarted.admin_scope(token)
+    assert scope is not None and scope["scope"] == "device"
+    assert scope["admin_used"] is True
+    with pytest.raises(PairingError):
+        restarted.grant_admin(device_id)
+
+
+def test_expired_devices_are_pruned_on_load(tmp_path) -> None:
+    now = [1000.0]
+    path = tmp_path / "devices.json"
+    first = DevicePairing(clock=lambda: now[0], device_ttl=600, path=path)
+    token = first.claim(first.new_code()["code"], "old")["token"]
+    now[0] += 601
+
+    restarted = DevicePairing(clock=lambda: now[0], device_ttl=600, path=path)
+    assert restarted.verify(token) is None
+    assert restarted.devices() == []

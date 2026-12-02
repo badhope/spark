@@ -448,7 +448,7 @@ class SparkWebState:
         self.control_token = secrets.token_urlsafe(32)
         from spark.web.remote import DevicePairing, RemoteAuditLog
 
-        self.pairing = DevicePairing()
+        self.pairing = DevicePairing(path=Path(default_home()) / "devices.json")
         self.audit = RemoteAuditLog(Path(default_home()) / "remote-audit.jsonl")
         self.pairing.set_admin_expiry_listener(self._audit_admin_expiry)
         from spark.web.remote_access import RemoteAccessManager

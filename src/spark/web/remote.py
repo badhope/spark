@@ -3,8 +3,9 @@
 The control token printed by ``spark web --host 0.0.0.0`` is a break-glass
 credential: long-lived, all-powerful and awkward to type on a phone.  This
 module adds a one-time 6-digit pairing code, exchanged for a per-device token
-with its own expiry.  Only the SHA-256 digest of a device token is kept in
-memory; the plaintext token is returned once at claim time.
+with its own expiry.  Only the SHA-256 digest of a device token is kept — in memory and, when
+a state path is configured, on disk so a restart does not unpair every
+device; the plaintext token is returned once at claim time.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import os
 import secrets
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable
 
@@ -85,6 +86,7 @@ class DevicePairing:
         device_ttl: int = DEVICE_TTL_SEC,
         admin_ttl: int = ADMIN_TTL_SEC,
         clock: Callable[[], float] = time.time,
+        path: Path | None = None,
     ) -> None:
         self.code_ttl = max(30, int(code_ttl))
         self.device_ttl = max(60, int(device_ttl))
@@ -95,6 +97,69 @@ class DevicePairing:
         self._attempts: dict[str, list[float]] = {}
         self._lock = threading.Lock()
         self._admin_expiry_listener: Callable[[dict[str, Any]], None] | None = None
+        #: Paired devices outlive the process: without this, every restart
+        #: (including a routine deploy) invalidates every phone token at once.
+        self._path = path
+        if path is not None:
+            self._load()
+
+    # -- persistence ---------------------------------------------------
+    def _load(self) -> None:
+        """Restore paired devices from disk, dropping expired entries.
+
+        Only the SHA-256 digest is stored — never the plaintext token. The
+        ``device_admin`` scope is deliberately not restored: it is a one-shot
+        30-minute grant, so a restart must not silently extend it. The
+        ``admin_granted_at`` marker *is* kept, so a device that already spent
+        its grant cannot claim another one.
+        """
+        if self._path is None or not self._path.exists():
+            return
+        try:
+            raw = json.loads(self._path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 - a corrupt file must not block startup
+            logger.debug("could not load paired devices", exc_info=True)
+            return
+        entries = raw.get("devices") if isinstance(raw, dict) else None
+        if not isinstance(entries, list):
+            return
+        now = self._clock()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            try:
+                device = _Device(
+                    id=str(entry["id"]),
+                    name=str(entry.get("name") or "remote device")[:48],
+                    token_hash=str(entry["token_hash"]),
+                    created_at=float(entry["created_at"]),
+                    expires_at=float(entry["expires_at"]),
+                    last_seen_at=float(entry.get("last_seen_at") or 0.0),
+                    last_path=str(entry.get("last_path") or "")[:160],
+                    last_session_id=str(entry.get("last_session_id") or "")[:80],
+                    user_agent=str(entry.get("user_agent") or "")[:200],
+                    admin_granted_at=float(entry.get("admin_granted_at") or 0.0),
+                )
+            except Exception:  # noqa: BLE001 - skip malformed records
+                continue
+            if device.expires_at <= now or len(self._devices) >= MAX_DEVICES:
+                continue
+            self._devices[device.id] = device
+        self._save()
+
+    def _save(self) -> None:
+        """Atomically rewrite the device file with 0600 permissions."""
+        if self._path is None:
+            return
+        payload = {"devices": [asdict(device) for device in self._devices.values()]}
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self._path.with_name(self._path.name + ".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, self._path)
+        except Exception:  # noqa: BLE001 - persistence failure must not break pairing
+            logger.debug("could not persist paired devices", exc_info=True)
 
     # -- pairing codes -------------------------------------------------
     def new_code(self, *, rotate: bool = False) -> dict[str, Any]:
@@ -168,6 +233,7 @@ class DevicePairing:
                 expires_at=now + self.device_ttl,
             )
             self._devices[device_id] = device
+            self._save()
             return {
                 "token": token,
                 "device": device.public(now),
@@ -291,6 +357,9 @@ class DevicePairing:
             device.admin_expires_at = now + (
                 self.admin_ttl if ttl is None else min(max(60, int(ttl)), ADMIN_TTL_SEC)
             )
+            # Persist the one-shot marker even though the scope itself is not
+            # restored: a restart must not hand the device a second grant.
+            self._save()
             return device.public(now)
 
     def revoke_admin(self, device_id: str) -> dict[str, Any] | None:
@@ -330,13 +399,17 @@ class DevicePairing:
 
     def revoke(self, device_id: str) -> bool:
         with self._lock:
-            return self._devices.pop((device_id or "").strip(), None) is not None
+            removed = self._devices.pop((device_id or "").strip(), None) is not None
+            if removed:
+                self._save()
+            return removed
 
     def revoke_all(self) -> int:
         """Revoke every paired device (the big red "stop remote access" button)."""
         with self._lock:
             count = len(self._devices)
             self._devices.clear()
+            self._save()
             return count
 
 
