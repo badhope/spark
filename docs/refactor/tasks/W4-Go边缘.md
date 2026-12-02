@@ -1,0 +1,50 @@
+# W4 · Go 边缘（3 周）
+
+## 目标
+
+Go 接管 HTTPS 之后的第一跳：鉴权、限流、SSE 扇出、静态资源、健康检查。Python 继续实现 `/api/*`，**业务逻辑一行不改**。
+
+## 前置
+
+```bash
+go version          # 需 ≥1.22；未安装则 apt install golang 或用官方 tarball
+```
+
+起点代码：`spike/gateway/`（已有 5 个测试、3,000 请求/300 并发 0 失败、6,530 rps、p50 41ms/p99 105ms、RSS 45MB）。先读它的 `README.md`。
+
+## 步骤
+
+1. **补齐能力**
+   - 设备令牌校验（读 `devices.json` 的 SHA-256 摘要，与 Python 同规则）
+   - 限流（按 IP + 令牌双维度，令牌桶）
+   - SSE 透传与扇出：`Last-Event-ID` 续传、事件顺序严格保持、心跳
+   - 静态资源（`web/dist`）直接由 Go 提供，压缩与缓存头
+   - `/healthz`（进程级）与 `/readyz`（上游可达）
+2. **影子模式**：nginx 把 1% 流量复制到 Go，Go 只记录不返回；对比状态码、首帧延迟、帧数。
+3. **灰度**：按设备令牌白名单 5% → 50% → 100%，每次观察 24 小时。
+4. **回退开关**：nginx upstream 一键指回 `127.0.0.1:8080`，配置变更单独成文件。
+
+## 验收
+
+```bash
+cd spike/gateway && go test ./... && go build -o bin/sparkd .
+PYTHONPATH=/root/spark-dev/src /opt/spark/venv/bin/python scripts/replay_golden.py --all --via http://127.0.0.1:8088
+```
+
+- 网关自身开销 p99 <20ms
+- 20 条黄金回放 0 帧差异（事件顺序、载荷、结束标记）
+- 1,000 次并发回放 0 失败
+- RSS <60MB；连续 7 天 5xx 增量 ≤0.1%
+- 回退演练：切回 Python <1 分钟
+
+## 禁止
+
+- 不在 Go 里实现任何业务规则（审批、会话、工具）
+- 不改 Python 的 `/api/*` 契约
+- 不让 Go 直接读写 `.spark` 下的数据库
+
+## 证据
+
+```text
+（待填：压测数据、回放差异数、内存曲线、回退演练记录）
+```
