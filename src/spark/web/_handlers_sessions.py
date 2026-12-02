@@ -187,6 +187,24 @@ def _handle_sessions_archive(handler: HandlerBase, body: dict) -> None:
     handler._json(200, {"ok": True, "session": updated, "status": state.status()})
 
 
+def _handle_sessions_pin(handler: HandlerBase, body: dict) -> None:
+    """Pin/unpin a session. Pinning only changes list order, never content."""
+    state = _route_state(handler)
+    session_id = str(body.get("session_id") or "").strip()
+    if not session_id:
+        handler._json(400, {"error": "session_id required"})
+        return
+    row = state.store.get_session(session_id)
+    if not row or row.get("workdir") != str(state.workdir):
+        handler._json(404, {"error": "unknown session"})
+        return
+    updated = state.store.pin_session(session_id, pinned=bool(body.get("pinned", True)))
+    if updated is None:
+        handler._json(404, {"error": "unknown session"})
+        return
+    handler._json(200, {"ok": True, "session": updated})
+
+
 def _handle_sessions_switch(handler: HandlerBase, body: dict) -> None:
     state = _route_state(handler)
     session_id = str(body.get("session_id") or "").strip()

@@ -64,7 +64,8 @@ class SessionStore:
                     updated_at INTEGER NOT NULL,
                     title TEXT NOT NULL,
                     last_error TEXT NOT NULL DEFAULT '',
-                    archived_at INTEGER NOT NULL DEFAULT 0
+                    archived_at INTEGER NOT NULL DEFAULT 0,
+                    pinned_at INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -206,6 +207,13 @@ class SessionStore:
                 INSERT OR IGNORE INTO agent_queue_state (id, paused) VALUES (1, 0);
                 """
             )
+            # 已有库迁移：会话置顶时间。0 表示未置顶。
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(sessions)")}
+            if "pinned_at" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE sessions ADD COLUMN pinned_at INTEGER NOT NULL DEFAULT 0"
+                )
+                self._conn.commit()
             # FTS5 trigram 全文索引（中文子串检索；短查询回退 LIKE）
             # 注意：FTS5 rowid 必须是整数，sessions.id 为 TEXT，故用 UNINDEXED 列承载。
             try:
@@ -476,12 +484,12 @@ class SessionStore:
     def list_sessions(self, *, include_archived: bool = False) -> list[dict]:
         """Return active sessions (or all) ordered by most-recently-updated first."""
         sql = (
-            "SELECT id, workdir, model, created_at, updated_at, title, keywords, archived_at "
+            "SELECT id, workdir, model, created_at, updated_at, title, keywords, archived_at, pinned_at "
             "FROM sessions"
         )
         if not include_archived:
             sql += " WHERE archived_at = 0"
-        sql += " ORDER BY updated_at DESC"
+        sql += " ORDER BY pinned_at DESC, updated_at DESC"
         with self._lock:
             rows = self._conn.execute(sql).fetchall()
             return [dict(r) for r in rows]
@@ -498,6 +506,16 @@ class SessionStore:
                 "SELECT * FROM sessions WHERE id = ?", (session_id,)
             ).fetchone()
             return dict(row) if row else None
+
+    def pin_session(self, session_id: str, pinned: bool = True) -> dict | None:
+        """Pin/unpin a session without changing its activity time."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE sessions SET pinned_at = ? WHERE id = ?",
+                (int(time.time()) if pinned else 0, session_id),
+            )
+            self._conn.commit()
+        return self.get_session(session_id)
 
     def get_session(self, session_id: str) -> dict | None:
         """Fetch a single session dict, or None if the id is unknown."""

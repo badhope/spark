@@ -609,6 +609,16 @@ export async function listSessions(includeArchived = false): Promise<{ sessions:
   return readJson(await fetchWithTimeout(`/api/sessions${qs}`))
 }
 
+export async function pinSession(sessionId: string, pinned = true): Promise<SessionRow> {
+  const res = await fetchWithTimeout("/api/sessions/pin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, pinned }),
+  })
+  const body = await readJson<{ session: SessionRow }>(res)
+  return body.session
+}
+
 export async function archiveSession(sessionId: string, archived = true): Promise<void> {
   await fetchWithTimeout("/api/sessions/archive", {
     method: "POST",

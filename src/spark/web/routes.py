@@ -91,6 +91,7 @@ from spark.web._handlers import (
     _handle_question_answer,
     _handle_session_lease,
     _handle_sessions_archive,
+    _handle_sessions_pin,
     _handle_sessions_delete,
     _handle_sessions_fork,
     _handle_sessions_new,
@@ -435,6 +436,7 @@ def build_handler_class(html: str):
                 "/api/sessions/rename",
                 "/api/sessions/fork",
                 "/api/sessions/archive",
+                "/api/sessions/pin",
                 "/api/queue",
                 "/api/deliveries",
                 "/api/deliveries/update",
@@ -819,17 +821,24 @@ def build_handler_class(html: str):
                 rows = state.store.list_sessions(include_archived=include_archived)
                 sessions = [
                     {
-                        k: row.get(k)
-                        for k in (
-                            "id",
-                            "title",
-                            "keywords",
-                            "workdir",
-                            "model",
-                            "created_at",
-                            "updated_at",
-                            "archived_at",
-                        )
+                        **{
+                            k: row.get(k)
+                            for k in (
+                                "id",
+                                "title",
+                                "keywords",
+                                "workdir",
+                                "model",
+                                "created_at",
+                                "updated_at",
+                                "archived_at",
+                                "pinned_at",
+                            )
+                        },
+                        "busy": bool(
+                            any(rt.busy for rt in [state.runtime_for(row["id"])] if rt is not None)
+                            or (row["id"] == state.session_id and state.busy)
+                        ),
                     }
                     for row in rows
                     if row["workdir"] == str(state.workdir)
@@ -1123,6 +1132,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/sessions/rename": _handle_sessions_rename,
     "/api/sessions/fork": _handle_sessions_fork,
     "/api/sessions/archive": _handle_sessions_archive,
+    "/api/sessions/pin": _handle_sessions_pin,
     "/api/selfheal": _handle_selfheal,
     "/api/sessions/export": _handle_session_export,
     "/api/sessions/import": _handle_session_import,

@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import type { ApprovalInfo, GoalState, PlanStep, SessionRow, Status, ToolCall } from "../types"
-import { listSessions, newSession, switchSession, deleteSession, archiveSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending } from "../api"
+import { listSessions, newSession, switchSession, deleteSession, archiveSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending } from "../api"
 import { useChatStore, historyToItems, attachReplayDurations, setDraftSession, type ChatMsg } from "./chatStore"
 import { useSessionRuntimeStore } from "./sessionRuntime"
 import { useUiStore } from "./uiStore"
@@ -37,6 +37,7 @@ interface SessionState {
   handleSwitch: (id: string) => Promise<void>
   handleDelete: (id: string) => Promise<void>
   handleArchive: (id: string, archived?: boolean) => Promise<void>
+  handlePin: (id: string, pinned: boolean) => Promise<void>
   handleFork: (id?: string) => Promise<void>
   handleCancel: () => Promise<void>
   handleApproval: (decision: "allow" | "allow_always" | "deny") => Promise<void>
@@ -242,6 +243,22 @@ export const useSessionStore = create<SessionState>((set, get) => {
         useUiStore.getState().pushToast(archived ? "toast.sessionArchived" : "toast.sessionRestored", "success")
       } catch {
         useUiStore.getState().pushToast("toast.archiveFailed", "error")
+      }
+    },
+
+    handlePin: async (id, pinned) => {
+      const before = get().sessions
+      set({ sessions: before.map((s) => (s.id === id ? { ...s, pinned_at: pinned ? Date.now() / 1000 : 0 } : s)) })
+      try {
+        const updated = await pinSession(id, pinned)
+        set({
+          sessions: get().sessions.map((s) =>
+            s.id === id ? { ...s, pinned_at: updated.pinned_at ?? (pinned ? Date.now() / 1000 : 0) } : s,
+          ),
+        })
+      } catch {
+        set({ sessions: before })
+        useUiStore.getState().pushToast("toast.pinFailed", "error")
       }
     },
 

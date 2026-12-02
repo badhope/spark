@@ -2,7 +2,7 @@
 import type { ReactNode } from "react"
 import type { SessionRow } from "../types"
 import { cls } from "../components/ui"
-import { IconChevronRight, IconFolder, IconChat } from "../components/icons"
+import { IconChevronRight, IconFolder, IconChat, IconPin } from "../components/icons"
 
 export function baseName(path: string): string {
   const clean = (path || "").replace(/\/+$/, "")
@@ -90,42 +90,78 @@ export function SessionRowItem({
   active,
   running,
   onOpen,
+  onPin,
   dense,
+  unread,
 }: {
   row: SessionRow
   active?: boolean
   running?: boolean
   onOpen: (id: string) => void
+  onPin?: (id: string, pinned: boolean) => void
   dense?: boolean
+  unread?: boolean
 }) {
+  const pinned = Boolean(row.pinned_at)
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(row.id)}
+    <div
       className={cls(
-        "group flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg px-2.5 text-left transition-colors hover:bg-hover",
-        dense ? "py-2" : "py-2.5",
+        "group flex w-full min-w-0 items-center gap-1 rounded-lg transition-colors hover:bg-hover",
         active && "bg-selected/60",
       )}
     >
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-panel2 text-ink3">
-        <IconChat size={14} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{row.title && row.title !== "untitled" ? row.title : "未命名会话"}</span>
-          {running && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ok breathe" />}
+      <button
+        type="button"
+        onClick={() => onOpen(row.id)}
+        className={cls(
+          "flex min-w-0 flex-1 items-center gap-3 overflow-hidden px-2.5 text-left",
+          dense ? "py-2" : "py-2.5",
+        )}
+      >
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-panel2 text-ink3">
+          <IconChat size={14} />
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-ink3">
-          <IconFolder size={11} />
-          <span className="truncate">{baseName(row.workdir)}</span>
-          <span className="text-line2">·</span>
-          <span className="truncate">{row.model}</span>
-          <span className="text-line2">·</span>
-          <span className="shrink-0">{timeAgo(row.updated_at)}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+              {row.title && row.title !== "untitled" ? row.title : "未命名会话"}
+            </span>
+            {unread && (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="未读" />
+            )}
+            {running && (
+              <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium text-ok">
+                <span className="h-1.5 w-1.5 rounded-full bg-ok breathe" />
+                运行中
+              </span>
+            )}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-ink3">
+            <IconFolder size={11} />
+            <span className="truncate">{baseName(row.workdir)}</span>
+            <span className="text-line2">·</span>
+            <span className="truncate">{row.model}</span>
+            <span className="text-line2">·</span>
+            <span className="shrink-0">{timeAgo(row.updated_at)}</span>
+          </span>
         </span>
-      </span>
-      <IconChevronRight size={14} className="shrink-0 text-ink3 opacity-0 transition-opacity group-hover:opacity-100" />
-    </button>
+        <IconChevronRight size={14} className="shrink-0 text-ink3 opacity-0 transition-opacity group-hover:opacity-100" />
+      </button>
+      {onPin && (
+        <button
+          type="button"
+          onClick={() => onPin(row.id, !pinned)}
+          aria-label={pinned ? "取消置顶" : "置顶会话"}
+          title={pinned ? "取消置顶" : "置顶会话"}
+          className={cls(
+            "mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-all",
+            pinned ? "text-accent hover:bg-hover" : "text-ink3 hover:bg-hover hover:text-ink",
+            pinned ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100",
+          )}
+        >
+          <IconPin size={13} />
+        </button>
+      )}
+    </div>
   )
 }

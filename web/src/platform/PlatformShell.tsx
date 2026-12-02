@@ -2,6 +2,7 @@
 import { memo, useEffect } from "react"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
+import { markSessionRead } from "../lib/sessionRead"
 import { useUiStore } from "../store/uiStore"
 import type { PlatformPage } from "../store/uiStore"
 import { ChatView } from "../components/ChatView"
@@ -61,7 +62,12 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
     if (page === "chat") setRightPanelOpen(false)
   }, [page, setRightPanelOpen])
 
+  useEffect(() => {
+    if (page === "chat" && status?.session_id && !streaming) markSessionRead(status.session_id)
+  }, [page, status?.session_id, streaming])
+
   async function openSession(id: string) {
+    markSessionRead(id)
     if (id === status?.session_id) {
       setPage("chat")
       return
