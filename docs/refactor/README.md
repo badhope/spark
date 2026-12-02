@@ -50,8 +50,22 @@
 | `02-模块化.md` | 目标目录树、依赖方向、5 个环与 6 个巨型文件的拆法 |
 | `03-治理.md` | 分支、评审、门禁、版本、发布、ADR、依赖预算、SLO |
 | `04-语言迁移.md` | Go/Rust 迁移矩阵、端口契约、切换与回退 |
+| `05-提示词规范.md` | 面向 GPT 系模型的指令写法、口语转规格、反模式 |
+| `templates/` | 需求卡模板 |
 | `tasks/` | W0~W6 任务卡 |
 | `QUEUE.md` | 任务状态、负责人、证据链接、途中发现 |
+
+## 指令与技能（`.opencode/`）
+
+| 类型 | 位置 | 用途 |
+|---|---|---|
+| 常驻指令 | `AGENTS.md` | 边界、命令、持续执行、停止条件 |
+| 技能 | `.opencode/skills/` | 任务工作流、Python 验证、前端验证、提交交付、代码地图、Go、Rust |
+| 主 Agent | `.opencode/agents/refactor-runner.md` | 按任务卡执行 |
+| 子 Agent | `spec-writer` / `verifier` / `reviewer` | 转规格、跑验收、审改动 |
+| 命令 | `.opencode/commands/` | `/next` `/verify` `/spec` `/status` `/done` |
+
+写新任务卡前先读 `05-提示词规范.md`：口语必须转成“目标可判定、范围写死、验收可执行”的规格，否则 GPT 会停住或跑偏。
 
 ## 度量口径（每波结束都要复测）
 

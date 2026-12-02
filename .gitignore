@@ -19,7 +19,10 @@ Desktop.ini
 .claude/*
 !.claude/agents/
 .gemini/
-.opencode/
+.opencode/*
+!.opencode/agents/
+!.opencode/commands/
+!.opencode/skills/
 .monkeycode/
 .aqg/
 .workbuddy/

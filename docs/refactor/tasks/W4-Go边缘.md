@@ -7,7 +7,7 @@ Go 接管 HTTPS 之后的第一跳：鉴权、限流、SSE 扇出、静态资源
 ## 前置
 
 ```bash
-go version          # 需 ≥1.22；未安装则 apt install golang 或用官方 tarball
+go version          # 已装 go1.27.4（/usr/local/go，软链 /usr/local/bin/go）
 ```
 
 起点代码：`spike/gateway/`（已有 5 个测试、3,000 请求/300 并发 0 失败、6,530 rps、p50 41ms/p99 105ms、RSS 45MB）。先读它的 `README.md`。

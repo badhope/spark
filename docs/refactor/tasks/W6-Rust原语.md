@@ -7,7 +7,8 @@
 ## 前置
 
 ```bash
-rustc --version     # 未安装：curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+. /root/.cargo/env
+rustc --version     # 已装 1.100.1，含 clippy / rustfmt
 ```
 
 Linux 内核 6.12，`landlock` 与 `seccomp` 均可用。
