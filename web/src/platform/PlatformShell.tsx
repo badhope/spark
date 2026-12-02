@@ -46,6 +46,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   const handleCancel = useSessionStore((s) => s.handleCancel)
   const streaming = useChatStore((s) => s.streaming)
   const pushToast = useUiStore((s) => s.pushToast)
+  const setRightPanelOpen = useUiStore((s) => s.setRightPanelOpen)
 
   const currentTitle = (() => {
     const id = status?.session_id
@@ -53,6 +54,12 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
     const row = sessions.find((s) => s.id === id)
     return row?.title && row.title !== "untitled" ? row.title : "新会话"
   })()
+
+  // A conversation opens focused: the workbench only appears when the user
+  // explicitly asks for files/changes/terminal.
+  useEffect(() => {
+    if (page === "chat") setRightPanelOpen(false)
+  }, [page, setRightPanelOpen])
 
   async function openSession(id: string) {
     if (id === status?.session_id) {
@@ -174,13 +181,15 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
           </>
         )}
 
-        <MobilePlatformBar page={page} onPage={setPage} onNew={() => void newSession()} hasApproval={Boolean(useSessionStore.getState().approval)} />
+        {page !== "chat" && (
+          <MobilePlatformBar page={page} onPage={setPage} onNew={() => void newSession()} hasApproval={Boolean(useSessionStore.getState().approval)} />
+        )}
       </div>
     )
   }
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-canvas text-ink">
+    <div className="flex h-full min-h-0 w-full flex-1 overflow-hidden bg-canvas text-ink">
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-line bg-panel">
         <div className="px-4 pb-3 pt-4">
           <div className="flex items-center gap-2">

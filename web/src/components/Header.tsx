@@ -18,12 +18,21 @@ export const Header = memo(function Header() {
   const openHelp = useUiStore((s) => s.openHelp)
   const toggleRightPanel = useUiStore((s) => s.toggleRightPanel)
   const openSettingsAt = useUiStore((s) => s.openSettingsAt)
+  const setPlatformPage = useUiStore((s) => s.setPlatformPage)
 
   const sessions = useSessionStore((s) => s.sessions)
   const title = (status && status.session_id && sessionTitle(lang, sessions, status.session_id)) || t("common.newChat", lang)
 
   return (
     <header className="app-header glass flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 sm:px-3">
+      <button
+        type="button"
+        title={t("header.backOverview", lang)}
+        onClick={() => setPlatformPage("overview")}
+        className="mr-1 hidden h-8 w-8 items-center justify-center rounded-lg text-[16px] text-ink3 transition-colors hover:bg-hover hover:text-ink md:flex"
+      >
+        ←
+      </button>
       <IconButton title={t("header.toggleSidebar", lang)} onClick={toggleSidebar} className="lg:hidden">
         <IconMenu size={17} />
       </IconButton>

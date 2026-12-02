@@ -583,7 +583,7 @@ export const Composer = memo(function Composer() {
           <span className="rounded-lg bg-panel px-4 py-2 text-sm font-medium text-accent shadow-lg">{t("composer.dropImage", lang)}</span>
         </div>
       )}
-      <div className="mx-auto max-w-[780px]">
+      <div className="mx-auto max-w-[860px]">
         {files.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {files.map((file, i) => (
