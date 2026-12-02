@@ -7,7 +7,7 @@ import type { CheckpointRow } from "../api"
 export type WorkbenchTab = "files" | "changes" | "run" | "web" | "trace" | "tasks"
 
 /** Conversation-first surfaces. There is no separate overview/projects/sessions page. */
-export type PlatformPage = "chat" | "profile" | "devices"
+export type PlatformPage = "chat" | "profile"
 
 export type SettingsTab =
   | "model"
@@ -109,7 +109,7 @@ export const useUiStore = create<UiState>((set) => ({
   platformPage: (() => {
     try {
       const v = localStorage.getItem("spark-page")
-      if (v === "profile" || v === "devices") return v as PlatformPage
+      if (v === "profile") return v as PlatformPage
     } catch { /* ignore */ }
     return "chat" as PlatformPage
   })(),

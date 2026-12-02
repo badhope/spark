@@ -12,7 +12,7 @@ import {
 } from "../api"
 import { ChangesPanel } from "./ChangesPanel"
 import { WorkbenchPanel } from "./WorkbenchPanel"
-import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconExternal, IconFile, IconFileDiff, IconFolder, IconGlobe, IconLayers, IconRefresh, IconSearch, IconSpark, IconTerminal, IconX } from "./icons"
+import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconExternal, IconFile, IconFileDiff, IconFolder, IconGlobe, IconRefresh, IconSearch, IconX } from "./icons"
 import { cls, Spinner } from "./ui"
 import { t } from "../i18n"
 import { CodePreview } from "./CodePreview"
@@ -280,10 +280,6 @@ export const RightPanel = () => {
             [
               ["files", "workbench.files", <IconFolder key="f" size={12} />],
               ["changes", "workbench.changes", <IconFileDiff key="c" size={12} />],
-              ["run", "workbench.run", <IconTerminal key="r" size={12} />],
-              ["web", "workbench.web", <IconGlobe key="w" size={12} />],
-              ["trace", "workbench.trace", <IconSpark key="t" size={12} />],
-              ["tasks", "workbench2.title", <IconLayers key="k" size={12} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button

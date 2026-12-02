@@ -1,8 +1,7 @@
 // i18n-exempt: 平台新页面中文首发；F2 拆 i18n 命名空间时统一迁移
-import type { ReactNode } from "react"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
-import { IconGlobe, IconKey, IconLayers, IconMonitor, IconMoon, IconSmartphone, IconSun } from "../components/icons"
+import { IconGlobe, IconMonitor, IconMoon, IconSun } from "../components/icons"
 import { Card, PageHeader, SectionTitle } from "./shared"
 import type { Theme } from "../theme"
 
@@ -13,7 +12,6 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const lang = useUiStore((s) => s.lang)
   const setLang = useUiStore((s) => s.setLang)
   const openSettingsAt = useUiStore((s) => s.openSettingsAt)
-  const setPage = useUiStore((s) => s.setPlatformPage)
 
   return (
     <div className="space-y-6">
@@ -76,37 +74,6 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
       </section>
 
       <section>
-        <SectionTitle>访问与安全</SectionTitle>
-        <div className="space-y-2">
-          <Row
-            icon={<IconSmartphone size={16} />}
-            title="手机访问"
-            desc="生成一次性配对码，在手机上打开同一个工作区。"
-            action="管理设备"
-            onClick={() => setPage("devices")}
-          />
-          <Row
-            icon={<IconKey size={16} />}
-            title="设备与令牌"
-            desc="当前浏览器通过设备令牌鉴权，可随时吊销。"
-            action="查看设备"
-            onClick={() => setPage("devices")}
-          />
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle>平台能力</SectionTitle>
-        <Row
-          icon={<IconLayers size={16} />}
-          title="智能体、技能与 MCP"
-          desc="查看平台当前可调用的能力。"
-          action="查看"
-          onClick={() => openSettingsAt("agent")}
-        />
-      </section>
-
-      <section>
         <SectionTitle>运行信息</SectionTitle>
         <Card className="divide-y divide-line">
           <Info label="模型" value={status?.model || "未配置"} />
@@ -121,23 +88,6 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
         全部设置 →
       </button>
     </div>
-  )
-}
-
-function Row({ icon, title, desc, action, onClick }: { icon: ReactNode; title: string; desc: string; action: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-left transition-colors hover:bg-panel2"
-    >
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-panel2 text-ink3">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium text-ink">{title}</span>
-        <span className="block truncate text-[11px] text-ink3">{desc}</span>
-      </span>
-      <span className="shrink-0 text-[11.5px] text-accent">{action}</span>
-    </button>
   )
 }
 

@@ -19,7 +19,8 @@ import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
 import { RingGauge, StatCard } from "./Visuals"
-import { IconBrain, IconBug, IconCheck, IconClock, IconCommand, IconFile, IconFolder, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconSpark, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
+import { IconCheck, IconCommand, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconSpark, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
+import { MVP_SETTINGS_TABS } from "../mvp"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
@@ -302,37 +303,11 @@ const TAB_GROUPS: {
     ],
   },
   {
-    key: "workspace",
-    labelKey: "settings.page.workspace",
-    icon: <IconFolder size={15} />,
-    tabs: [
-      { key: "project", labelKey: "tab.project", icon: <IconSettings size={14} /> },
-      { key: "memory", labelKey: "tab.memory", icon: <IconBrain size={14} /> },
-      { key: "knowledge", labelKey: "tab.knowledge", icon: <IconBrain size={14} /> },
-      { key: "wiki", labelKey: "tab.wiki", icon: <IconFile size={14} /> },
-      { key: "automations", labelKey: "tab.automations", icon: <IconClock size={14} /> },
-    ],
-  },
-  {
-    key: "extensions",
-    labelKey: "settings.page.extensions",
-    icon: <IconSpark size={15} />,
-    tabs: [
-      { key: "mcp", labelKey: "tab.mcp", icon: <IconGlobe size={14} /> },
-      { key: "skills", labelKey: "tab.skills", icon: <IconSpark size={14} /> },
-      { key: "prompts", labelKey: "tab.prompts", icon: <IconFile size={14} /> },
-      { key: "plugins", labelKey: "tab.plugins", icon: <IconFolder size={14} /> },
-    ],
-  },
-  {
     key: "system",
     labelKey: "settings.page.system",
     icon: <IconSettings size={15} />,
     tabs: [
       { key: "security", labelKey: "tab.security", icon: <IconKey size={14} /> },
-      { key: "remote", labelKey: "tab.remote", icon: <IconKey size={14} /> },
-      { key: "queue", labelKey: "tab.queue", icon: <IconClock size={14} /> },
-      { key: "debug", labelKey: "tab.debug", icon: <IconBug size={14} /> },
       { key: "advanced", labelKey: "tab.advanced", icon: <IconStethoscope size={14} /> },
     ],
   },
@@ -454,6 +429,11 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [tab, setTab] = useState<Tab>((requestedTab as Tab) || "model")
   const [settingsQuery, setSettingsQuery] = useState("")
   const activeGroup = TAB_GROUPS.find((group) => group.tabs.some((item) => item.key === tab)) ?? TAB_GROUPS[0]
+  // MVP 1.0: hidden tabs must not remain reachable through deep links or stale localStorage.
+  useEffect(() => {
+    const visible = new Set<string>(MVP_SETTINGS_TABS)
+    if (!visible.has(tab)) setTab("model")
+  }, [tab, setTab])
   const settingsGroups = useMemo(() => {
     const q = settingsQuery.trim().toLowerCase()
     if (!q) return TAB_GROUPS
@@ -1584,50 +1564,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 <Field label={t("agent.maxToolRounds", lang)}>
                   <TextInput type="number" value={cfg.agent.max_tool_rounds} onChange={(e) => patchAgent({ max_tool_rounds: Number(e.target.value) || 0 })} />
                 </Field>
-                <Field label={t("agent.goalAutoTurns", lang)} hint={t("agent.goalAutoTurnsHint", lang)}>
-                  <TextInput
-                    type="number"
-                    min={0}
-                    max={20}
-                    value={cfg.agent.goal_auto_turns ?? 2}
-                    onChange={(e) => patchAgent({ goal_auto_turns: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })}
-                  />
-                </Field>
-                <Field label={t("agent.queueDailyLimit", lang)} hint={t("agent.queueDailyLimitHint", lang)}>
-                  <TextInput
-                    type="number"
-                    min={0}
-                    value={cfg.agent.queue_daily_limit ?? 0}
-                    onChange={(e) => patchAgent({ queue_daily_limit: Math.max(0, Number(e.target.value) || 0) })}
-                  />
-                </Field>
-                <Field label={t("agent.queueDailyCost", lang)} hint={t("agent.queueDailyCostHint", lang)}>
-                  <TextInput
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={cfg.agent.queue_daily_cost_usd ?? 0}
-                    onChange={(e) => patchAgent({ queue_daily_cost_usd: Math.max(0, Number(e.target.value) || 0) })}
-                  />
-                </Field>
-                <Field label={t("agent.queueTaskTimeout", lang)} hint={t("agent.queueTaskTimeoutHint", lang)}>
-                  <TextInput
-                    type="number"
-                    min={0}
-                    max={86400}
-                    value={cfg.agent.queue_task_timeout_sec ?? 0}
-                    onChange={(e) => patchAgent({ queue_task_timeout_sec: Math.max(0, Math.min(86400, Number(e.target.value) || 0)) })}
-                  />
-                </Field>
-                <Field label={t("agent.queueWorkers", lang)} hint={t("agent.queueWorkersHint", lang)}>
-                  <TextInput
-                    type="number"
-                    min={1}
-                    max={4}
-                    value={cfg.agent.queue_workers ?? 1}
-                    onChange={(e) => patchAgent({ queue_workers: Math.max(1, Math.min(4, Number(e.target.value) || 1)) })}
-                  />
-                </Field>
                 <Field label={t("agent.toolPreset", lang)}>
                   <Select value={cfg.agent.tool_preset ?? "full"} onChange={(e) => patchAgent({ tool_preset: e.target.value as "full" | "coding" })}>
                     <option value="full">{t("agent.toolPresetFull", lang)}</option>
@@ -1639,67 +1575,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 </Field>
                 <Field label={t("agent.maxOutput", lang)}>
                   <TextInput type="number" value={cfg.agent.max_output_chars} onChange={(e) => patchAgent({ max_output_chars: Number(e.target.value) || 0 })} />
-                </Field>
-              </section>
-
-              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">{t("agent.browserSurface", lang)}</h3>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-ink3">{t("agent.browserSurfaceHint", lang)}</p>
-                </div>
-                <Field label={t("agent.browserEngine", lang)} hint={t("agent.browserEngineHint", lang)}>
-                  <Select
-                    value={cfg.agent.browser_engine ?? "chromium"}
-                    onChange={(e) =>
-                      patchAgent({
-                        browser_engine: e.target.value as SettingsPayload["agent"]["browser_engine"],
-                      })
-                    }
-                  >
-                    <option value="chromium">Chromium</option>
-                    <option value="chrome">Chrome</option>
-                    <option value="msedge">Edge</option>
-                    <option value="firefox">Firefox</option>
-                    <option value="webkit">WebKit</option>
-                  </Select>
-                </Field>
-                <Field label={t("agent.browserProfile", lang)} hint={t("agent.browserProfileHint", lang)}>
-                  <TextInput
-                    value={cfg.agent.browser_profile ?? ""}
-                    placeholder="personal"
-                    onChange={(e) => patchAgent({ browser_profile: e.target.value })}
-                  />
-                </Field>
-                <Field label={t("agent.browserCdp", lang)} hint={t("agent.browserCdpHint", lang)}>
-                  <TextInput
-                    value={cfg.agent.browser_cdp_endpoint ?? ""}
-                    placeholder="http://127.0.0.1:9222"
-                    onChange={(e) => patchAgent({ browser_cdp_endpoint: e.target.value })}
-                  />
-                </Field>
-                <label className="flex items-start justify-between gap-3">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-[12.5px] text-ink">{t("agent.browserHeadless", lang)}</span>
-                    <span className="text-[10.5px] leading-snug text-ink3">{t("agent.browserHeadlessHint", lang)}</span>
-                  </span>
-                  <Toggle
-                    checked={cfg.agent.browser_headless ?? true}
-                    onChange={(v) => patchAgent({ browser_headless: v })}
-                  />
-                </label>
-                <Field label={t("agent.browserSiteRules", lang)} hint={t("agent.browserSiteRulesHint", lang)}>
-                  <TextArea
-                    value={(cfg.agent.browser_site_rules ?? []).join("\n")}
-                    placeholder={"*.bank.com=deny\nmail.example.com=prompt\ndocs.example.com=read"}
-                    onChange={(e) =>
-                      patchAgent({
-                        browser_site_rules: e.target.value
-                          .split("\n")
-                          .map((line) => line.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                  />
                 </Field>
               </section>
 

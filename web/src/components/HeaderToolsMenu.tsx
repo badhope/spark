@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
-import { IconChevronDown, IconDownload, IconExternal, IconFile, IconFork, IconGlobe, IconSpark, IconTerminal } from "./icons"
+import { IconChevronDown, IconDownload, IconExternal, IconFile, IconFork } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
 import { downloadShareHtml, downloadTranscript } from "../sessionExport"
@@ -17,8 +17,6 @@ import { downloadShareHtml, downloadTranscript } from "../sessionExport"
 export function HeaderToolsMenu() {
   const lang = useUiStore((s) => s.lang)
   const openWorkbench = useUiStore((s) => s.openWorkbench)
-  const openGraph = useUiStore((s) => s.openGraph)
-  const openTerminal = useUiStore((s) => s.openTerminal)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -62,8 +60,6 @@ export function HeaderToolsMenu() {
 
   const items: { label: string; hint?: string; icon: React.ReactNode; run: () => void }[] = [
     { label: t("files.title", lang), icon: <IconFile size={14} />, run: () => openWorkbench("files") },
-    { label: t("browser.title", lang), icon: <IconGlobe size={14} />, run: () => openWorkbench("web") },
-    { label: t("graph.title", lang), icon: <IconSpark size={14} />, run: openGraph },
     {
       label: t("sidebar.fork", lang),
       icon: <IconFork size={14} />,
@@ -78,12 +74,6 @@ export function HeaderToolsMenu() {
       label: t("palette.shareChat", lang),
       icon: <IconExternal size={14} />,
       run: () => void downloadShareHtml(),
-    },
-    {
-      label: t("terminal.title", lang),
-      hint: "Ctrl+`",
-      icon: <IconTerminal size={14} />,
-      run: openTerminal,
     },
   ]
 

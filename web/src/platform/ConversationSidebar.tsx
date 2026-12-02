@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
 import { Button, cls } from "../components/ui"
-import { IconChevronRight, IconFolder, IconPlus, IconSearch, IconSettings, IconSmartphone, IconX } from "../components/icons"
+import { IconChevronRight, IconFolder, IconPlus, IconSearch, IconSettings, IconX } from "../components/icons"
 import { SessionRowItem, baseName } from "./shared"
 import { ensureReadBaseline, isUnread, loadReadMap, markSessionRead, type ReadMap } from "../lib/sessionRead"
 
@@ -166,8 +166,8 @@ export function ConversationSidebar({
           onClick={onOpenProfile}
           className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-ink2 hover:bg-hover"
         >
-          <IconSmartphone size={14} className="text-ink3" />
-          我的与设备
+          <IconSettings size={14} className="text-ink3" />
+          我的
         </button>
         <button
           type="button"
@@ -175,7 +175,7 @@ export function ConversationSidebar({
           className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-ink2 hover:bg-hover"
         >
           <IconSettings size={14} className="text-ink3" />
-          设置与能力
+          设置
         </button>
       </div>
     </div>

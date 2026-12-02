@@ -150,12 +150,6 @@ export default function App() {
         e.preventDefault()
         useUiStore.getState().toggleSidebar()
       }
-      if (matchesBinding(e, b.terminal)) {
-        e.preventDefault()
-        const s = useUiStore.getState()
-        if (s.terminalOpen) s.closeTerminal()
-        else s.openTerminal()
-      }
       // 循环最近模型（opencode F2 / Shift+F2 的 Web 等价物）
       if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault()
@@ -175,7 +169,7 @@ export default function App() {
         const ui = useUiStore.getState()
         const overlayOpen =
           ui.paletteOpen || ui.settingsOpen || ui.checkpointsOpen ||
-          ui.graphOpen || ui.replayOpen || ui.terminalOpen || ui.helpOpen
+          ui.graphOpen || ui.replayOpen || ui.helpOpen
         if (overlayOpen) return
         if (useSessionStore.getState().approval) return
         if (useChatStore.getState().streaming) {

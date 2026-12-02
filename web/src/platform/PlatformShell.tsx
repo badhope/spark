@@ -11,7 +11,6 @@ import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { RightPanel } from "../components/RightPanel"
 import { Spinner } from "../components/ui"
 import { IconMenu, IconPlus, IconStop } from "../components/icons"
-import { DevicesPage } from "./DevicesPage"
 import { ProfilePage } from "./ProfilePage"
 import { ConversationSidebar } from "./ConversationSidebar"
 
@@ -36,7 +35,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawerRef = useRef<HTMLDialogElement>(null)
 
-  const configPage = page === "profile" || page === "devices"
+  const configPage = page === "profile"
   const currentTitle = (() => {
     const id = status?.session_id
     if (!id) return "新对话"
@@ -97,11 +96,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
     openSettings()
   }
 
-  const configNode = page === "devices" ? (
-    <DevicesPage onBack={() => setPage("profile")} embedded={mobile} />
-  ) : (
-    <ProfilePage embedded={mobile} />
-  )
+  const configNode = <ProfilePage embedded={mobile} />
 
   if (mobile) {
     return (
@@ -118,7 +113,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
                 ←
               </button>
               <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
-                {page === "devices" ? "设备与访问" : "我的与设备"}
+                我的
               </p>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{configNode}</div>

@@ -9,7 +9,6 @@ import {
   IconCommand,
   IconDownload,
   IconFile,
-  IconGlobe,
   IconHistory,
   IconLayers,
   IconMonitor,
@@ -146,17 +145,6 @@ export const CommandPalette = memo(function CommandPalette() {
         icon: <IconFile size={15} />,
         run: () => {
           openWorkbench("files")
-          setOpen(false)
-        },
-      },
-      {
-        id: "browser",
-        group: t("palette.groupGeneral", lang),
-        title: t("browser.title", lang),
-        hint: "",
-        icon: <IconGlobe size={15} />,
-        run: () => {
-          openWorkbench("web")
           setOpen(false)
         },
       },
