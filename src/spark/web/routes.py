@@ -91,6 +91,7 @@ from spark.web._handlers import (
     _handle_question_answer,
     _handle_session_lease,
     _handle_sessions_archive,
+    _handle_sessions_pin,
     _handle_sessions_delete,
     _handle_sessions_fork,
     _handle_sessions_new,
@@ -435,6 +436,7 @@ def build_handler_class(html: str):
                 "/api/sessions/rename",
                 "/api/sessions/fork",
                 "/api/sessions/archive",
+                "/api/sessions/pin",
                 "/api/queue",
                 "/api/deliveries",
                 "/api/deliveries/update",
@@ -562,7 +564,16 @@ def build_handler_class(html: str):
         def _html(self, request_path: str = "/") -> None:
             from spark.web.utils import _cache_control
 
+            # Read index.html per request so a front-end publish takes effect
+            # without restarting the process. Falls back to the startup snapshot
+            # when the file is unreadable.
+            ui_dir = getattr(self.server, "ui_dir", None)
             data = html.encode("utf-8")
+            if ui_dir is not None:
+                try:
+                    data = (ui_dir / "index.html").read_bytes()
+                except OSError:
+                    pass
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -810,17 +821,24 @@ def build_handler_class(html: str):
                 rows = state.store.list_sessions(include_archived=include_archived)
                 sessions = [
                     {
-                        k: row.get(k)
-                        for k in (
-                            "id",
-                            "title",
-                            "keywords",
-                            "workdir",
-                            "model",
-                            "created_at",
-                            "updated_at",
-                            "archived_at",
-                        )
+                        **{
+                            k: row.get(k)
+                            for k in (
+                                "id",
+                                "title",
+                                "keywords",
+                                "workdir",
+                                "model",
+                                "created_at",
+                                "updated_at",
+                                "archived_at",
+                                "pinned_at",
+                            )
+                        },
+                        "busy": bool(
+                            any(rt.busy for rt in [state.runtime_for(row["id"])] if rt is not None)
+                            or (row["id"] == state.session_id and state.busy)
+                        ),
                     }
                     for row in rows
                     if row["workdir"] == str(state.workdir)
@@ -1114,6 +1132,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/sessions/rename": _handle_sessions_rename,
     "/api/sessions/fork": _handle_sessions_fork,
     "/api/sessions/archive": _handle_sessions_archive,
+    "/api/sessions/pin": _handle_sessions_pin,
     "/api/selfheal": _handle_selfheal,
     "/api/sessions/export": _handle_session_export,
     "/api/sessions/import": _handle_session_import,

@@ -19,7 +19,10 @@ Desktop.ini
 .claude/*
 !.claude/agents/
 .gemini/
-.opencode/
+.opencode/*
+!.opencode/agents/
+!.opencode/commands/
+!.opencode/skills/
 .monkeycode/
 .aqg/
 .workbuddy/
@@ -83,3 +86,6 @@ npm-debug.log*
 
 # MkDocs local build output
 /site/
+
+# Local Go gateway build output
+/spike/gateway/bin/

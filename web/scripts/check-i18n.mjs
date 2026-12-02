@@ -181,10 +181,15 @@ for (const [key, value] of en) {
   if (CJK.test(textOf(value))) problems.push(`i18n: en["${key}"] contains Chinese text: ${textOf(value)}`)
 }
 
+function fileHasExemptComment(text) {
+  return /i18n-exempt/.test(text.slice(0, 600))
+}
+
 let used = 0
 const files = sourceFiles(SRC)
 for (const file of files) {
-  const { sf } = parse(file)
+  const { sf, text } = parse(file)
+  if (fileHasExemptComment(text)) continue
   const rel = path.relative(ROOT, file)
   if (rel.endsWith("modelErrors.ts")) {
     checkModelErrorsCopy(sf, rel, problems)

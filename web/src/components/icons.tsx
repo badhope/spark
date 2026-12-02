@@ -294,3 +294,11 @@ export const IconBug = (p: P) => base(p, (
     <path d="M3 11h3M18 11h3M3 16h3M18 16h3M12 8v11" />
   </>
 ))
+
+// Pin glyph: 会话置顶。书签/图钉混合轮廓，避免和文件夹图标混淆。
+export const IconPin = (p: P) => base(p, (
+  <>
+    <path d="M12 17v5" />
+    <path d="M9 10.7V4.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4.5v6.2l2 3.1a1 1 0 0 1-.9 1.5H7.9a1 1 0 0 1-.9-1.5l2-3.1Z" />
+  </>
+))

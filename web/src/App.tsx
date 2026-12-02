@@ -1,16 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
-import { Sidebar } from "./components/Sidebar"
-import { RightPanel } from "./components/RightPanel"
-import { Header } from "./components/Header"
-import { ModelStatusBanner } from "./components/ModelStatusBanner"
-import { ChatView } from "./components/ChatView"
-import { Spinner } from "./components/ui"
-import { Composer } from "./components/Composer"
 import { ApprovalModal } from "./components/ApprovalModal"
 import { ShortcutsHelp } from "./components/ShortcutsHelp"
 import { QuestionCard } from "./components/QuestionCard"
 import { Onboarding } from "./components/Onboarding"
-import { MobileShell } from "./components/MobileShell"
 import Toast from "./components/Toast"
 import { ConfirmDialog } from "./components/ConfirmDialog"
 import { RemoteUnlock } from "./components/RemoteUnlock"
@@ -21,10 +13,10 @@ import { useSessionStore } from "./store/sessionStore"
 import { useUiStore } from "./store/uiStore"
 import { loadBindings, matchesBinding } from "./shortcuts"
 import { installNotificationWatcher } from "./notify"
-import { t } from "./i18n"
 import { useGlobalFocusTrap } from "./focusTrap"
 import { activateModelProfile, listModelProfiles } from "./api"
 import { useIsMobile } from "./useIsMobile"
+import { PlatformShell } from "./platform/PlatformShell"
 
 // Heavy, rarely-first-action surfaces are split out of the initial bundle:
 // xterm, xyflow and the diff/checkpoint/replay UIs would otherwise all load
@@ -44,7 +36,13 @@ export default function App() {
   const closeSettings = useUiStore((s) => s.closeSettings)
   const toasts = useUiStore((s) => s.toasts)
   const dismissToast = useUiStore((s) => s.dismissToast)
-  const [remoteAuth, setRemoteAuth] = useState(false)
+  const [remoteAuth, setRemoteAuth] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("login") === "1"
+    } catch {
+      return false
+    }
+  })
 
   useEffect(() => {
     // A token in the URL is a one-shot handoff from `spark web` (or a QR code).
@@ -198,7 +196,6 @@ export default function App() {
 
   useGlobalFocusTrap()
   const recovering = useChatStore((s) => s.recovering)
-  const lang = useUiStore((s) => s.lang)
   const settingsOpen = useUiStore((s) => s.settingsOpen)
   const paletteOpen = useUiStore((s) => s.paletteOpen)
   const checkpointsOpen = useUiStore((s) => s.checkpointsOpen)
@@ -241,12 +238,12 @@ export default function App() {
         style={{
           height: "100dvh",
           paddingTop: "env(safe-area-inset-top)",
-          paddingBottom: "calc(64px + env(safe-area-inset-bottom))",
+          paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
         {overlays}
         <div className="h-full min-h-0 overflow-hidden">
-          <MobileShell recovering={recovering} />
+          <PlatformShell mobile recovering={recovering} />
         </div>
       </div>
     )
@@ -255,20 +252,7 @@ export default function App() {
   return (
     <div className="app-frame flex h-full overflow-hidden text-ink">
       {overlays}
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header />
-        <ModelStatusBanner />
-        {recovering && (
-          <div className="flex items-center justify-center gap-2 border-b border-line bg-accent-soft/40 px-3 py-1.5 text-[11.5px] text-ink2">
-            <Spinner size={12} className="text-accent" />
-            {t("chat.recovering", lang)}
-          </div>
-        )}
-        <ChatView />
-        <Composer />
-      </div>
-      <RightPanel />
+      <PlatformShell mobile={false} recovering={recovering} />
     </div>
   )
 }

@@ -1446,6 +1446,53 @@ def web_cmd(
         raise typer.Exit(exc.exit_code) from exc
 
 
+@app.command("pair")
+def pair_cmd(port: int = typer.Option(8080, help="本地 Spark Web 端口")) -> None:
+    """在服务器本机生成一次性远程配对码（调用 127.0.0.1 上的 Web 服务）。"""
+    import json as _json
+    import urllib.request
+
+    url = f"http://127.0.0.1:{port}/api/pair/code"
+    req = urllib.request.Request(
+        url, data=b"{}", headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = _json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 - surface the real reason to the operator
+        typer.echo(f"无法连接本地 Spark Web（127.0.0.1:{port}）：{exc}", err=True)
+        raise typer.Exit(1) from exc
+    code = str(data.get("code") or "")
+    ttl = int(data.get("ttl_sec") or 300)
+    typer.echo(f"✦ 配对码：{code}（{max(1, ttl // 60)} 分钟内有效，仅可使用一次）")
+    typer.echo(f"  手机打开 Spark 登录页输入；或访问 https://你的域名/#pair={code}")
+
+
+@app.command("devices")
+def devices_cmd(port: int = typer.Option(8080, help="本地 Spark Web 端口")) -> None:
+    """列出已授权的远程设备（需在服务器本机执行）。"""
+    import json as _json
+    import urllib.request
+
+    url = f"http://127.0.0.1:{port}/api/pair/devices"
+    try:
+        with urllib.request.urlopen(url, timeout=8) as resp:
+            data = _json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"无法连接本地 Spark Web（127.0.0.1:{port}）：{exc}", err=True)
+        raise typer.Exit(1) from exc
+    rows = data.get("devices") or []
+    if not rows:
+        typer.echo("尚无已授权设备。")
+        return
+    for item in rows:
+        flag = "在线" if item.get("online") else "离线"
+        typer.echo(
+            f"- {item.get('name')}  [{flag}]  最近 {item.get('last_seen_at')}  "
+            f"scope={item.get('scope')}  id={item.get('id')}"
+        )
+
+
 @app.command("mcp-serve")
 def mcp_serve_cmd(
     workdir: Path = typer.Option(Path("."), "--workdir"),

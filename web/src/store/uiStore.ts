@@ -9,6 +9,9 @@ export type WorkbenchTab = "files" | "changes" | "run" | "web" | "trace" | "task
 /** Phone shell top-level view. Desktop ignores this. */
 export type MobileTab = "home" | "chat"
 
+/** Platform-level surface. Desktop and phone share one information architecture. */
+export type PlatformPage = "overview" | "projects" | "sessions" | "capabilities" | "profile" | "devices" | "chat"
+
 export type SettingsTab =
   | "model"
   | "agent"
@@ -52,6 +55,7 @@ interface UiState {
   setPalette: (p: Palette) => void
   settingsOpen: boolean
   mobileTab: MobileTab
+  platformPage: PlatformPage
   mobileApprovalOpen: boolean
   sidebarOpen: boolean
   rightPanelOpen: boolean
@@ -77,6 +81,7 @@ interface UiState {
   settingsTab: SettingsTab | null
   setSettingsTab: (tab: SettingsTab | null) => void
   setMobileTab: (tab: MobileTab) => void
+  setPlatformPage: (page: PlatformPage) => void
   setMobileApprovalOpen: (open: boolean) => void
   toggleSidebar: () => void
   setSidebarOpen: (open: boolean) => void
@@ -115,6 +120,13 @@ export const useUiStore = create<UiState>((set) => ({
   palette: getStoredPalette(),
   settingsOpen: false,
   mobileTab: "home",
+  platformPage: (() => {
+    try {
+      const v = localStorage.getItem("spark-page")
+      if (v === "projects" || v === "sessions" || v === "capabilities" || v === "profile" || v === "devices" || v === "chat") return v as PlatformPage
+    } catch { /* ignore */ }
+    return "overview" as PlatformPage
+  })(),
   mobileApprovalOpen: false,
   sidebarOpen: window.innerWidth >= 1024,
   rightPanelOpen: false,
@@ -155,6 +167,11 @@ export const useUiStore = create<UiState>((set) => ({
   settingsTab: null,
   setSettingsTab: (tab) => set({ settingsTab: tab }),
   setMobileTab: (tab) => set({ mobileTab: tab, mobileApprovalOpen: false }),
+  setPlatformPage: (page) => {
+    try { localStorage.setItem("spark-page", page) } catch { /* ignore */ }
+    set({ platformPage: page })
+  },
+
   setMobileApprovalOpen: (open) => set({ mobileApprovalOpen: open }),
 
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),

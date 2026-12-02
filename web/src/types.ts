@@ -382,6 +382,10 @@ export interface SessionRow {
   updated_at: number
   /** 0/undefined = active; epoch seconds = archived. */
   archived_at?: number
+  /** 0/undefined = not pinned; epoch seconds = pinned at. */
+  pinned_at?: number
+  /** True while a runtime is actively working on this session. */
+  busy?: boolean
 }
 
 export interface ChatAttachment {

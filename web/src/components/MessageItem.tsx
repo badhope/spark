@@ -247,8 +247,8 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
         <IconSpark size={14} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="mb-1.5 flex items-center gap-2">
-          <span className="text-[11.5px] font-semibold tracking-[0.01em] text-ink">Spark</span>
+        <div className="mb-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="shrink-0 text-[11.5px] font-semibold tracking-[0.01em] text-ink">Spark</span>
           {msg.streaming && !lastTextStreaming && (
             <span className="flex items-center gap-1 text-[11px] text-accent">
               <span className="flex gap-0.5">
@@ -265,12 +265,12 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
             </span>
           )}
           {!msg.streaming && msg.durationMs !== undefined && (
-            <span className="text-[10px] text-ink3" title={t("chat.elapsed", lang)}>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-ink3" title={t("chat.elapsed", lang)}>
               {t("chat.elapsedShort", lang)} <span className="font-mono">{formatElapsed(msg.durationMs)}</span>
             </span>
           )}
           {(msg.model || statusModel) && (
-            <span className="rounded bg-hover px-1.5 py-0.5 font-mono text-[9.5px] text-ink3">{msg.model || statusModel}</span>
+            <span className="hidden shrink-0 whitespace-nowrap rounded bg-hover px-1.5 py-0.5 font-mono text-[9.5px] text-ink3 sm:inline-flex">{msg.model || statusModel}</span>
           )}
           {msg.usage && (
             <span className="hidden text-[10px] text-ink3 sm:inline" title={t("chat.usage", lang)}>
@@ -279,16 +279,16 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
             </span>
           )}
           {msg.createdAt !== undefined && (
-            <span className="font-mono text-[10px] text-ink3">{formatMessageTime(msg.createdAt, lang)}</span>
+            <span className="shrink-0 font-mono text-[10px] text-ink3">{formatMessageTime(msg.createdAt, lang)}</span>
           )}
-          <div className="ml-auto flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
             {msg.text && !msg.streaming && (
               <MessageAction title={t("chat.copyAll", lang)} onClick={copy}>
                 {copied ? <IconCheck size={12} className="text-ok" /> : <IconCopy size={12} />}
               </MessageAction>
             )}
             {!msg.streaming && msg.dbId && actions?.onFeedback && (
-              <>
+              <span className="hidden items-center gap-0.5 sm:inline-flex">
                 <MessageAction
                   title={t("msg.feedbackUp", lang)}
                   active={msg.feedback === "up"}
@@ -303,7 +303,7 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
                 >
                   <IconThumbDown size={12} />
                 </MessageAction>
-              </>
+              </span>
             )}
             {!msg.streaming && (
               <MessageAction

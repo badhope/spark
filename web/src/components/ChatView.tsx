@@ -32,7 +32,7 @@ function estimateHeight(m: ChatMsg): number {
 
 function SkeletonList() {
   return (
-    <div className="mx-auto max-w-[780px] space-y-4 px-4 py-6">
+    <div className="mx-auto max-w-[860px] space-y-4 px-4 py-6">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="flex gap-3">
           <div className="skeleton h-7 w-7 shrink-0 rounded-full" />
@@ -96,7 +96,7 @@ export const ChatView = memo(function ChatView() {
   )
 
   const goalBanner = activeGoal ? (
-    <div className="mx-auto mt-2 flex w-full max-w-[780px] items-center gap-2 rounded-xl border border-accent/25 bg-accent-soft px-3 py-2 text-[12px] text-ink2">
+    <div className="mx-auto mt-2 flex w-full max-w-[860px] items-center gap-2 rounded-xl border border-accent/25 bg-accent-soft px-3 py-2 text-[12px] text-ink2">
       <span className="shrink-0 text-accent">🎯</span>
       <span className="min-w-0 flex-1 truncate" title={activeGoal.objective}>
         {t("goal.resumeBanner", lang, { objective: activeGoal.objective })}
@@ -141,7 +141,7 @@ export const ChatView = memo(function ChatView() {
         resetKey={status.session_id}
         estimateHeight={estimateHeight}
         renderItem={(m) => (
-          <div className="mx-auto max-w-[780px] px-3 sm:px-4" lang={lang}>
+          <div className="mx-auto max-w-[860px] px-3 sm:px-4" lang={lang}>
             <MessageItem key={m.id} msg={m} actions={actions} />
           </div>
         )}

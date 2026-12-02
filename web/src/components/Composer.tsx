@@ -583,7 +583,7 @@ export const Composer = memo(function Composer() {
           <span className="rounded-lg bg-panel px-4 py-2 text-sm font-medium text-accent shadow-lg">{t("composer.dropImage", lang)}</span>
         </div>
       )}
-      <div className="mx-auto max-w-[780px]">
+      <div className="mx-auto max-w-[860px]">
         {files.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {files.map((file, i) => (
@@ -721,7 +721,7 @@ export const Composer = memo(function Composer() {
             onKeyDown={onKey}
             onPaste={onPaste}
             placeholder={streaming ? t("composer.placeholderStreaming", lang) : t("composer.placeholder", lang)}
-            className="block max-h-[200px] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14px] leading-relaxed outline-none placeholder:text-ink3"
+            className="block max-h-[200px] min-h-[4rem] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14px] leading-relaxed outline-none placeholder:text-ink3 sm:min-h-0"
           />
           <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
             <div className="flex min-w-0 items-center gap-1">
