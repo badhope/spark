@@ -1,6 +1,10 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.0.0 MVP
+## 0. 当前发布线：1.0.1 MVP
+
+1.0.1 在 1.0.0 上删除了设置页的旧实现：`SettingsModal.tsx` 从 2,649 行降到约 1,700 行，设置 chunk 从 163.85KB 降到 65.52KB，构建模块从 564 降到 552。记忆/MCP/Skills/Prompts/插件/知识库/Wiki/项目上下文/自动化/远程/队列/调试的旧分支与 import 已删除；环境体检移入系统 → 高级。
+
+### 1.0.0 基线
 
 `mvp/1.0` 分支已把版本抬到 `1.0.0`，旧 0.x 不再作为发布线。
 
@@ -15,15 +19,15 @@
 | 平台面 | `chat | profile`；设备页删除，侧栏入口改为“我的/设置” |
 | 顶部工具 | 只留文件、Fork、导出、分享；浏览器/执行图/终端入口移除 |
 | 构建 | `npm run build` 通过；i18n 1,144 key / 916 `t()` |
-| 版本测试 | 1.0.0；6 项版本/定位测试通过 |
+| 版本测试 | 1.0.1；6 项版本/定位测试通过 |
 
 验收详情见 `docs/mvp/VERIFICATION-1.0.0.md`。
 
-### 1.0.0 仍保留但无入口的旧实现
+### 1.0.1 仍保留但无入口的旧实现
 
-- `SettingsModal` 的 memory/skills/prompts/plugins/knowledge/wiki/automations/mcp/remote/queue/debug 分支。
 - `RightPanel` 的 run/web/trace/tasks 分支与 Terminal/ExecutionGraph chunk。
 - `App` 的 Replay/RemoteUnlock 等高级面。
+- 设置页“模型”仍含本地模型下载目录，“高级”仍含 replay/updater/审批档案，需在后续 patch 按 MVP 判据继续收口。
 
 这些不是 1.0.0 的功能承诺，按 `docs/rebuild/VERSIONING.md` 在后续 patch/minor 中逐块删除或重接。
 
@@ -70,9 +74,9 @@
 
 ## 5. 下一步
 
-1. **1.0.1（patch）**：删除 `SettingsModal` 中已无入口的旧分支与 import，只保留六页。
-2. **1.0.2（patch）**：删除 `RightPanel` 的 run/web/trace/tasks 分支，移除 Terminal/ExecutionGraph chunk。
-3. **1.0.3（patch）**：清点 `App` 的 Replay/RemoteUnlock，保留 Checkpoint；决定退役或后移。
+1. **1.0.2（patch）**：删除 `RightPanel` 的 run/web/trace/tasks 分支，移除 Terminal/ExecutionGraph chunk。
+2. **1.0.3（patch）**：清点 `App` 的 Replay/RemoteUnlock，保留 Checkpoint；决定退役或后移。
+3. **1.0.4（patch）**：收口模型页本地模型目录与高级页 replay/updater/审批档案。
 4. **1.1.0（minor）**：接真实 Provider + 写文件/审批 E2E；再接回一个完整高级切片。
 
 ## 6. 关键文件

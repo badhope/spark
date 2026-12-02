@@ -59,14 +59,10 @@ def test_canonical_positioning_exists_and_names_the_three_pillars() -> None:
     assert "全浏览器能力接入层" in text
 
 
-def test_builtin_mcp_presets_cover_browser_code_and_docs() -> None:
+def test_mvp_settings_surface_stays_core_only() -> None:
+    """1.0 keeps six settings pages; hidden 0.x tabs must not come back silently."""
     text = (ROOT / "web/src/components/SettingsModal.tsx").read_text(encoding="utf-8")
-    for name in (
-        "playwright",
-        "playwright-extension",
-        "chrome-devtools",
-        "repomix",
-        "markitdown",
-    ):
-        assert f'name: "{name}"' in text
-    assert text.count("name: \"") >= 7
+    for tab in ("memory", "mcp", "skills", "prompts", "plugins", "knowledge", "wiki", "project", "automations", "remote", "queue", "debug"):
+        assert f'tab === "{tab}"' not in text
+    for field in ("queue_daily_limit", "queue_workers", "goal_auto_turns"):
+        assert field not in text

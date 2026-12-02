@@ -298,7 +298,7 @@ export interface SettingsPayload {
     embedding_api_key?: string
     rerank_model?: string
   }
-  mcp_servers: McpServer[]
+  mcp_servers?: McpServer[]
   hooks?: HookEntry[]
   replay?: { enabled?: boolean }
   updater?: { mode?: "notify" | "off" }

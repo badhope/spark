@@ -1,25 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { CostReport, FullConfig, HookEntry, McpServer, ModelProfile, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
-import { fetchConfig, fetchAgentsMd, fetchCostReport, fetchProviderPresets, saveAgentsMd, saveSettings, testConnection, listModelProfiles, saveModelProfile, deleteModelProfile, activateModelProfile, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, saveApprovalProfile, deleteApprovalProfile, activateApprovalProfile, setDemoMode, type HealthRow } from "../api"
-import MemorySection from "./MemorySection"
-import SkillsSection from "./SkillsSection"
-import PromptsSection from "./PromptsSection"
-import PluginsSection from "./PluginsSection"
+import type { CostReport, FullConfig, HookEntry, ModelProfile, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
+import { fetchConfig, fetchCostReport, fetchProviderPresets, saveSettings, testConnection, listModelProfiles, saveModelProfile, deleteModelProfile, activateModelProfile, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, saveApprovalProfile, deleteApprovalProfile, activateApprovalProfile, setDemoMode, type HealthRow } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
-import KnowledgeSection from "./KnowledgeSection"
 import LocalModelsSection from "./LocalModelsSection"
-import WikiSection from "./WikiSection"
-import AutomationsSection from "./AutomationsSection"
-import DebugSection from "./DebugSection"
-import { RemoteSection } from "./RemoteSection"
-import { QueueSection } from "./QueueSection"
-import { McpRegistryModal } from "./McpRegistryModal"
-import type { McpRegistryItem } from "../api"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
 import { RingGauge, StatCard } from "./Visuals"
-import { IconCheck, IconCommand, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconSpark, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
+import { IconCheck, IconCommand, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
@@ -53,196 +41,12 @@ const HOOK_EVENTS = [
   "turn_error", "provider_error",
 ]
 
-/** 精选的本地 MCP server：无需 API Key，不依赖境外账号。
- *  这里只做“一键加入配置”，不默认拉起进程，避免首次启动被 npx/uvx 拖慢；
- *  保存后仍由用户显式确认启动。 */
-const BUILTIN_MCP_PRESETS: { item: McpRegistryItem; desc: { zh: string; en: string } }[] = [
-  {
-    item: {
-      name: "playwright",
-      title: "Playwright 浏览器",
-      title_en: "Playwright browser",
-      description: "多引擎浏览器自动化：导航、快照、点击、输入、截图、控制台与网络；可用扩展桥复用已登录标签页",
-      description_en: "Multi-engine browser automation: navigate, snapshot, click, type, screenshot, console and network; extension bridge can reuse logged-in tabs",
-      version: "builtin",
-      repository_url: "https://github.com/microsoft/playwright-mcp",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "npx",
-      suggested_args: ["-y", "@playwright/mcp@latest"],
-      suggested_readonly_tools: ["browser_snapshot", "browser_take_screenshot", "browser_console_messages", "browser_network_requests"],
-      suggested_allowed_tools: ["browser_navigate", "browser_navigate_back", "browser_navigate_forward", "browser_snapshot", "browser_click", "browser_type", "browser_press_key", "browser_hover", "browser_select_option", "browser_wait_for", "browser_tabs", "browser_take_screenshot", "browser_console_messages", "browser_network_requests", "browser_file_upload", "browser_handle_dialog", "browser_close"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["npm package; browser binaries may need a one-time download"] },
-    },
-    desc: { zh: "多引擎浏览器操作；写入类动作仍走审批，建议先接扩展桥复用登录态", en: "Multi-engine browser control; mutating actions still need approval, start with the extension bridge for logged-in tabs" },
-  },
-  {
-    item: {
-      name: "playwright-extension",
-      title: "Playwright 扩展桥",
-      title_en: "Playwright extension bridge",
-      description: "复用你已登录的 Chrome / Edge 标签页：通过 Playwright MCP 扩展模式接管当前窗口，不再另起隔离浏览器",
-      description_en: "Reuse your logged-in Chrome / Edge tabs through Playwright MCP extension mode instead of launching an isolated browser",
-      version: "builtin",
-      repository_url: "https://github.com/microsoft/playwright-mcp",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "npx",
-      suggested_args: ["-y", "@playwright/mcp@latest", "--extension"],
-      suggested_readonly_tools: ["browser_snapshot", "browser_take_screenshot", "browser_console_messages", "browser_network_requests"],
-      suggested_allowed_tools: ["browser_snapshot", "browser_take_screenshot", "browser_console_messages", "browser_network_requests"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["npm package; the Chrome/Edge bridge extension is installed once from the browser web store"] },
-    },
-    desc: { zh: "已登录标签页复用；默认只放行只读工具，点击/输入需在 MCP 设置里显式加白名单。先装 Playwright MCP Bridge 扩展，见 docs/BROWSER_EXTENSION_BRIDGE.md", en: "Reuse logged-in tabs; read-only tools only by default. Add click/type to the MCP allowlist explicitly. Install the Playwright MCP Bridge extension first, see docs/BROWSER_EXTENSION_BRIDGE.md" },
-  },
-  {
-    item: {
-      name: "chrome-devtools",
-      title: "Chrome DevTools",
-      title_en: "Chrome DevTools",
-      description: "Chrome/Chromium 深度调试：网络、控制台、性能 trace、CSS 检查与页面自动化",
-      description_en: "Deep Chrome/Chromium debugging: network, console, performance traces, CSS inspection and page automation",
-      version: "builtin",
-      repository_url: "https://github.com/ChromeDevTools/chrome-devtools-mcp",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "npx",
-      suggested_args: ["-y", "chrome-devtools-mcp@latest"],
-      suggested_readonly_tools: ["take_snapshot", "take_screenshot", "list_console_messages", "list_network_requests", "get_css_styles"],
-      suggested_allowed_tools: ["navigate_page", "new_page", "close_page", "select_page", "list_pages", "take_snapshot", "take_screenshot", "click", "fill", "fill_form", "hover", "press_key", "drag", "upload_file", "list_console_messages", "get_console_message", "list_network_requests", "get_network_request", "performance_start_trace", "performance_stop_trace", "performance_analyze_insight", "evaluate_script", "get_css_styles"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["npm package; Chrome must be installed"] },
-    },
-    desc: { zh: "偏调试与性能分析；官方只保证 Chrome/Chromium，其他 Chromium 浏览器不保证", en: "Debugging and performance focused; officially guaranteed for Chrome/Chromium only" },
-  },
-  {
-    item: {
-      name: "git",
-      title: "Git 本地仓库",
-      title_en: "Git local repository",
-      description: "本地 Git 只读查询：status / diff / log / show / branch",
-      description_en: "Read-only local Git: status / diff / log / show / branch",
-      version: "builtin",
-      repository_url: "",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "uvx",
-      suggested_args: ["mcp-server-git", "--repository", "."],
-      suggested_readonly_tools: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_log", "git_show", "git_branch"],
-      suggested_allowed_tools: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_log", "git_show", "git_branch"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["local stdio; no API key required"] },
-    },
-    desc: { zh: "只读 Git 查询，适合让模型看历史、diff 和分支", en: "Read-only Git queries for history, diffs and branches" },
-  },
-  {
-    item: {
-      name: "sequential-thinking",
-      title: "Sequential Thinking",
-      title_en: "Sequential Thinking",
-      description: "把复杂问题拆成可回退的思考步骤",
-      description_en: "Break complex problems into reversible reasoning steps",
-      version: "builtin",
-      repository_url: "",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "npx",
-      suggested_args: ["-y", "@modelcontextprotocol/server-sequential-thinking"],
-      suggested_readonly_tools: ["*"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["local stdio; no API key required"] },
-    },
-    desc: { zh: "结构化拆解复杂任务，不需要密钥", en: "Structured step-by-step reasoning, no API key" },
-  },
-  {
-    item: {
-      name: "memory",
-      title: "Memory 知识图谱",
-      title_en: "Memory knowledge graph",
-      description: "本地持久化实体与关系，跨会话积累项目知识",
-      description_en: "Persist entities and relations locally across sessions",
-      version: "builtin",
-      repository_url: "",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "npx",
-      suggested_args: ["-y", "@modelcontextprotocol/server-memory"],
-      suggested_readonly_tools: ["read_graph", "search_nodes", "open_nodes"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["local stdio; no API key required"] },
-    },
-    desc: { zh: "本地保存项目实体/关系，写入类工具仍需审批", en: "Local entity/relation memory; writes still need approval" },
-  },
-  {
-    item: {
-      name: "repomix",
-      title: "Repomix 仓库打包",
-      title_en: "Repomix repository pack",
-      description: "把本地或远程仓库压成 AI 友好文件，支持 Tree-sitter 压缩、搜索与沙箱模式",
-      description_en: "Pack local or remote repositories into AI-friendly files with Tree-sitter compression, search and sandbox mode",
-      version: "builtin",
-      repository_url: "https://github.com/yamadashy/repomix",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "npx",
-      suggested_args: ["-y", "repomix", "--mcp", "--sandbox"],
-      suggested_readonly_tools: ["pack_codebase", "read_repomix_output", "grep_repomix_output", "file_system_read_file", "file_system_read_directory"],
-      suggested_allowed_tools: ["pack_codebase", "read_repomix_output", "grep_repomix_output", "file_system_read_file", "file_system_read_directory"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["npm package; sandbox mode is local-only and root-confined"] },
-    },
-    desc: { zh: "沙箱模式只注册只读、限定工作区根目录的工具，适合大仓库上手", en: "Sandbox mode registers only read-only, workspace-root-confined tools; good for large-repo onboarding" },
-  },
-  {
-    item: {
-      name: "markitdown",
-      title: "MarkItDown 文档转换",
-      title_en: "MarkItDown document converter",
-      description: "把 PDF、Word、PPT、Excel、图片等转成 Markdown，供知识库与上下文使用",
-      description_en: "Convert PDF, Word, PPT, Excel and images to Markdown for knowledge and context",
-      version: "builtin",
-      repository_url: "https://github.com/microsoft/markitdown",
-      transport: "stdio",
-      remote_url: null,
-      suggested_command: "uvx",
-      suggested_args: ["markitdown-mcp"],
-      suggested_readonly_tools: [],
-      suggested_allowed_tools: ["convert_to_markdown"],
-      required_env: [],
-      glama: null,
-      china: { verdict: "available", reasons: ["PyPI package; local stdio; no API key required"] },
-    },
-    desc: { zh: "办公文档统一转 Markdown；远程 URL 仍受 SSRF/网络策略约束", en: "Uniform Markdown conversion for office documents; remote URLs still subject to SSRF and network policy" },
-  },
-]
-
 type Tab =
   | "model"
   | "agent"
   | "security"
   | "display"
-  | "memory"
-  | "mcp"
-  | "skills"
-  | "prompts"
-  | "plugins"
   | "shortcuts"
-  | "knowledge"
-  | "wiki"
-  | "remote"
-  | "queue"
-  | "project"
-  | "automations"
-  | "debug"
   | "advanced"
 
 // Server presets are authoritative; this fallback only keeps the select usable
@@ -450,9 +254,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   }, [settingsQuery, settingsGroups, activeGroup.key])
   const activeTabs = settingsGroups.find((group) => group.key === activeGroup.key)?.tabs ?? activeGroup.tabs
   const [cfg, setCfg] = useState<FullConfig | null>(null)
-  const [mcpRows, setMcpRows] = useState<McpServer[]>([])
-  const [agentsMd, setAgentsMd] = useState<{ filename: string; content: string; chars: number; max_fragment_chars: number } | null>(null)
-  const [agentsMdName, setAgentsMdName] = useState("")
   const [probe, setProbe] = useState<ProbeResult | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState("")
   const [notice, setNotice] = useState("")
@@ -472,12 +273,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   // Raw argument text per row, so quotes survive typing; rows are re-split on
   // every change but the input keeps what the user actually typed.
   const [argsText, setArgsText] = useState<Record<number, string>>({})
-  // Raw HTTP header text per MCP server (keyed by name), so a half-typed
-  // "Authorization:" line is not parsed away mid-keystroke.
-  const [headerText, setHeaderText] = useState<Record<string, string>>({})
-  // Empty = keep the stored embedding key (same contract as provider.api_key).
-  const [embeddingKeyInput, setEmbeddingKeyInput] = useState("")
-  // Debug 页签（运行时诊断）
   // 治理面：权限规则/审批档案走各自的即时端点（与模型档案同构），
   // 不塞进 /api/settings 的统一保存——它们是安全边界变更，需要独立反馈。
   const [ruleBusy, setRuleBusy] = useState(false)
@@ -498,90 +293,14 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   // 与数据到达后的渲染 hook 数量不一致，React 直接抛 #310 白屏。
   const [notifyOn, setNotifyOn] = useState(() => notificationsEnabled())
   const [notifyPerm, setNotifyPerm] = useState(() => notificationPermission())
-  const [showRegistry, setShowRegistry] = useState(false)
-  const dirtyRef = useRef({ cfg: false, mcp: false, md: false, memory: false, advanced: false })
-  // Baseline of the Project context block as loaded from the backend. The new
-  // context keys are only submitted when their value differs from the baseline:
-  // the Knowledge tab saves some of them immediately through its own endpoint,
-  // so blindly re-sending a stale form would revert that change.
-  const contextBaselineRef = useRef<FullConfig["context"] | null>(null)
+  const dirtyRef = useRef({ cfg: false, advanced: false })
   // Loaded env-var name, so an untouched field is never re-submitted (a legacy
   // config value that fails today's validation must not break unrelated saves).
   const apiKeyEnvRef = useRef("")
 
-  function handleRegistryPick(item: McpRegistryItem) {
-    if (busy === "save") return
-    // stdio 条目给 command/args；remote 条目只有 URL，走 streamable_http。
-    // 早期实现只接受 stdio，导致 registry 首页 20 条 remote 全部无法添加。
-    const remoteUrl = item.remote_url?.trim() || ""
-    if (!item.suggested_command && !remoteUrl) return
-    dirtyRef.current.mcp = true
-    // registry 名多是反向域名（ac.inference.sh/mcp），只取最后一段会让一批
-    // server 全叫 "mcp"。整串清洗后保留，并在 set 回调里对已有行去重。
-    const base = (item.name || item.title || "mcp").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "")
-    // Seed required env vars as empty placeholders so the card shows what the
-    // server needs; an empty value is dropped at save time instead of starting
-    // a server that is guaranteed to fail.
-    const env: Record<string, string> = {}
-    for (const field of item.required_env ?? []) {
-      if (field.required) env[field.name] = ""
-    }
-    const isRemote = !item.suggested_command
-    setMcpRows((rows) => {
-      const taken = new Set(rows.map((r) => r.name))
-      let name = base || "mcp"
-      for (let n = 2; taken.has(name); n += 1) name = `${base}-${n}`
-      return [
-        ...rows,
-        {
-          name,
-          command: isRemote ? "" : item.suggested_command!,
-          args: isRemote ? [] : [...item.suggested_args],
-          env,
-          readonly_tools: [...(item.suggested_readonly_tools ?? [])],
-          allowed_tools: [...(item.suggested_allowed_tools ?? [])],
-          transport: isRemote ? "streamable_http" : "stdio",
-          http: isRemote ? { url: remoteUrl, headers: {}, timeout_sec: 30 } : null,
-        },
-      ]
-    })
-    setShowRegistry(false)
-  }
-
   function patchAgent(patch: Partial<FullConfig["agent"]>) {
     dirtyRef.current.cfg = true
     setCfg((c) => (c ? { ...c, agent: { ...c.agent, ...patch } } : c))
-  }
-
-  function patchMcp(i: number, patch: Partial<McpServer>) {
-    dirtyRef.current.mcp = true
-    setMcpRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
-  }
-
-  function patchContext(patch: Partial<FullConfig["context"]>) {
-    dirtyRef.current.cfg = true
-    setCfg((c) => (c ? { ...c, context: { ...c.context, ...patch } } : c))
-  }
-
-  /** True when a newly exposed context key differs from what was loaded. */
-  function contextChanged(key: keyof FullConfig["context"]): boolean {
-    const base = contextBaselineRef.current
-    return base !== null && cfg?.context[key] !== base[key]
-  }
-
-  function patchMemory(patch: Partial<NonNullable<FullConfig["memory"]>>) {
-    dirtyRef.current.memory = true
-    setCfg((c) =>
-      c
-        ? {
-            ...c,
-            memory: {
-              ...(c.memory ?? { enabled: true, top_k: 6, capacity: 500, embedding_model: "", auto_extract: true }),
-              ...patch,
-            },
-          }
-        : c,
-    )
   }
 
   function patchReplay(patch: Partial<NonNullable<FullConfig["replay"]>>) {
@@ -597,21 +316,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   function patchHook(i: number, patch: Partial<HookEntry>) {
     dirtyRef.current.cfg = true
     setHookRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
-  }
-
-  function headersToText(headers: Record<string, string> | undefined): string {
-    return Object.entries(headers ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n")
-  }
-
-  function textToHeaders(raw: string): Record<string, string> {
-    const out: Record<string, string> = {}
-    for (const line of raw.split("\n")) {
-      const idx = line.indexOf(":")
-      if (idx <= 0) continue
-      const key = line.slice(0, idx).trim()
-      if (key) out[key] = line.slice(idx + 1).trim()
-    }
-    return out
   }
 
   async function refreshCost() {
@@ -640,24 +344,11 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     fetchConfig()
       .then((data) => {
         if (!dirtyRef.current.cfg) setCfg(data)
-        if (!dirtyRef.current.mcp) {
-          setMcpRows(data.mcp_servers.map((s) => ({ ...s, args: [...s.args], readonly_tools: [...s.readonly_tools] })))
-          setHeaderText(Object.fromEntries(data.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
-        }
-        // Baseline for the Project block only taken on the initial load; a
-        // re-fetch must not erase unsaved edits.
-        if (contextBaselineRef.current === null) contextBaselineRef.current = { ...data.context }
         setProtectedText(data.agent.protected_paths?.join("\n") ?? "")
         setHookRows((data.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
-        setAgentsMdName(data.context.agents_md ?? "")
         apiKeyEnvRef.current = data.provider.api_key_env ?? ""
       })
       .catch((e) => setNotice(t("settings.loadFailed", lang, { msg: e instanceof Error ? e.message : String(e) })))
-    fetchAgentsMd()
-      .then((d) => {
-        if (!dirtyRef.current.md) setAgentsMd(d)
-      })
-      .catch((e) => setNotice(t("settings.memoryLoadFailed", lang, { msg: e instanceof Error ? e.message : String(e) })))
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose()
     }
@@ -671,11 +362,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
 
   async function handleSave() {
     if (!cfg) return
-    const trimmedMdName = agentsMdName.trim()
-    // A bare filename only: same guard as the backend, so an obvious typo is
-    // rejected in the form instead of being silently rewritten.
-    const agentsMdFilename = trimmedMdName && !/[\\/]/.test(trimmedMdName) ? trimmedMdName : null
-    const agentsMdNameChanged = agentsMdFilename !== null && agentsMdFilename !== cfg.context.agents_md
     setBusy("save")
     setNotice("")
     try {
@@ -703,11 +389,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           protected_paths: protectedText.split("\n").map((s) => s.trim()).filter(Boolean),
           shell_timeout_sec: cfg.agent.shell_timeout_sec,
           max_tool_rounds: cfg.agent.max_tool_rounds,
-          goal_auto_turns: cfg.agent.goal_auto_turns ?? 2,
-          queue_daily_limit: cfg.agent.queue_daily_limit ?? 0,
-          queue_daily_cost_usd: cfg.agent.queue_daily_cost_usd ?? 0,
-          queue_task_timeout_sec: cfg.agent.queue_task_timeout_sec ?? 0,
-          queue_workers: cfg.agent.queue_workers ?? 1,
           tool_preset: cfg.agent.tool_preset ?? "full",
           max_repeat_calls: cfg.agent.max_repeat_calls,
           max_turn_tokens: cfg.agent.max_turn_tokens,
@@ -725,63 +406,10 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           ...(cfg.agent.auto_review !== undefined ? { auto_review: cfg.agent.auto_review } : {}),
           ...(cfg.agent.network_access !== undefined ? { network_access: cfg.agent.network_access } : {}),
           ...(cfg.agent.format_on_write !== undefined ? { format_on_write: cfg.agent.format_on_write } : {}),
-          ...(cfg.agent.browser_engine !== undefined ? { browser_engine: cfg.agent.browser_engine } : {}),
-          ...(cfg.agent.browser_profile !== undefined ? { browser_profile: cfg.agent.browser_profile } : {}),
-          ...(cfg.agent.browser_cdp_endpoint !== undefined ? { browser_cdp_endpoint: cfg.agent.browser_cdp_endpoint } : {}),
-          ...(cfg.agent.browser_headless !== undefined ? { browser_headless: cfg.agent.browser_headless } : {}),
-          ...(cfg.agent.browser_site_rules !== undefined ? { browser_site_rules: cfg.agent.browser_site_rules } : {}),
         },
-        // Project tab edits land here; without this field every context change
-        // was silently discarded on save. Optional keys are omitted when the
-        // backend did not send them (older builds), so we never invent defaults.
-        context: {
-          compact_threshold: cfg.context.compact_threshold,
-          max_context_tokens: cfg.context.max_context_tokens,
-          keep_recent_messages: cfg.context.keep_recent_messages,
-          history_budget_chars: cfg.context.history_budget_chars,
-          max_fragment_chars: cfg.context.max_fragment_chars,
-          repo_map_enabled: cfg.context.repo_map_enabled,
-          ...(cfg.context.repo_map_max_chars !== undefined ? { repo_map_max_chars: cfg.context.repo_map_max_chars } : {}),
-          // 知识库开关/条数在「知识库」页也会即时保存；只有本页确实改过才提交，
-          // 否则回到本页保存会用挂载时的旧值覆盖另一处刚保存的设置。
-          ...(cfg.context.knowledge_enabled !== undefined && contextChanged("knowledge_enabled") ? { knowledge_enabled: cfg.context.knowledge_enabled } : {}),
-          ...(cfg.context.knowledge_top_k !== undefined && contextChanged("knowledge_top_k") ? { knowledge_top_k: cfg.context.knowledge_top_k } : {}),
-          ...(cfg.context.knowledge_max_chars !== undefined && contextChanged("knowledge_max_chars") ? { knowledge_max_chars: cfg.context.knowledge_max_chars } : {}),
-          ...(agentsMdNameChanged && agentsMdFilename !== null ? { agents_md: agentsMdFilename } : {}),
-        },
-        // 只在记忆配置区块有改动时提交，避免覆盖 toml 手改值
-        ...(dirtyRef.current.memory
-          ? {
-              memory: {
-                enabled: cfg.memory?.enabled ?? true,
-                top_k: cfg.memory?.top_k ?? 6,
-                capacity: cfg.memory?.capacity ?? 500,
-                // Empty is rejected by the backend, and a toggle-only save must
-                // not fail because the stored model name was blank.
-                ...(cfg.memory?.embedding_model ? { embedding_model: cfg.memory.embedding_model } : {}),
-                auto_extract: cfg.memory?.auto_extract ?? true,
-                ...(cfg.memory?.embedding_enabled !== undefined ? { embedding_enabled: cfg.memory.embedding_enabled } : {}),
-                ...(cfg.memory?.embedding_base_url !== undefined ? { embedding_base_url: cfg.memory.embedding_base_url } : {}),
-                // Blank input = keep the stored key; only send a value the user typed.
-                ...(embeddingKeyInput.trim() ? { embedding_api_key: embeddingKeyInput.trim() } : {}),
-                ...(cfg.memory?.rerank_model !== undefined ? { rerank_model: cfg.memory.rerank_model } : {}),
-              },
-            }
-          : {}),
-        ...(dirtyRef.current.advanced && cfg.replay ? { replay: { enabled: cfg.replay.enabled } } : {}),
-        ...(dirtyRef.current.advanced && cfg.updater ? { updater: { mode: cfg.updater.mode } } : {}),
-        mcp_servers: mcpRows.map((row) => ({
-          ...row,
-          env_replace: true,
-          env: Object.fromEntries(
-            Object.entries(row.env ?? {}).filter(([, value]) => String(value).trim() !== ""),
-          ),
-        })),
         hooks: hookRows,
       }
       const data = await saveSettings(payload)
-      setMcpRows(data.config.mcp_servers.map((s) => ({ ...s, args: [...s.args], readonly_tools: [...s.readonly_tools] })))
-      setHeaderText(Object.fromEntries(data.config.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
       // Re-base the form on what the backend actually stored, so masked echoes
       // and server-side normalisation are reflected without a reload.
       setCfg(data.config)
@@ -791,31 +419,13 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       // Saved settings are authoritative: drop per-row raw buffers so a
       // re-saved row cannot resurrect stale text.
       setArgsText({})
-      setEmbeddingKeyInput("")
       resilienceDirty.current = { api_keys: false, fallback_models: false, small_model: false }
       setProviderApiKeysText("")
       setProviderFallbackText("")
       setProviderSmallModel("")
-      setAgentsMdName(data.config.context.agents_md ?? "")
       apiKeyEnvRef.current = data.config.provider.api_key_env ?? ""
-      contextBaselineRef.current = { ...data.config.context }
-      // Renaming the memory file changes which file the editor shows; refetch
-      // instead of leaving the previous filename's content on screen.
-      if (agentsMdFilename !== null && agentsMdFilename !== cfg.context.agents_md) {
-        fetchAgentsMd()
-          .then((d) => setAgentsMd(d))
-          .catch(() => setAgentsMd(null))
-      }
-      // Surface MCP boot failures instead of a blanket "saved": a server that
-      // could not start is a saved-but-broken state the user must see.
-      if (data.mcp_errors && data.mcp_errors.length > 0) {
-        setNotice(t("settings.savedWithMcpErrors", lang, { errors: data.mcp_errors.join("; ") }))
-      } else {
-        setNotice(t("settings.saved", lang))
-      }
+      setNotice(t("settings.saved", lang))
       dirtyRef.current.cfg = false
-      dirtyRef.current.mcp = false
-      dirtyRef.current.memory = false
       dirtyRef.current.advanced = false
       onSaved(data.status)
       useSessionStore.getState().refreshSessions()
@@ -1018,21 +628,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       await refreshProfiles()
     } catch (e) {
       setNotice(t("settings.deleteFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function handleSaveMd() {
-    if (!agentsMd) return
-    setBusy("save")
-    try {
-      const res = await saveAgentsMd(agentsMd.content)
-      setAgentsMd((a) => (a ? { ...a, chars: res.chars, max_fragment_chars: res.max_fragment_chars } : a))
-      dirtyRef.current.md = false
-      setNotice(t("project.memorySaved", lang))
-    } catch (e) {
-      setNotice(t("settings.saveFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
     } finally {
       setBusy(null)
     }
@@ -1876,467 +1471,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
             </div>
           )}
 
-          {tab === "memory" && (
-            <div className="flex flex-col gap-4">
-              <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-semibold text-ink">{t("memory.configTitle", lang)}</h3>
-                <p className="text-xs leading-relaxed text-ink3">{t("memory.configDesc", lang)}</p>
-                <label className="flex items-center justify-between gap-3">
-                  <span className="text-[12.5px] text-ink">{t("memory.enabled", lang)}</span>
-                  <Toggle
-                    checked={cfg.memory?.enabled ?? true}
-                    onChange={(v) => { dirtyRef.current.memory = true; setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? { enabled: true, top_k: 6, capacity: 500, embedding_model: "", auto_extract: true }), enabled: v } } : c)) }}
-                  />
-                </label>
-                <Field label={t("memory.topK", lang)}>
-                  <TextInput type="number" value={cfg.memory?.top_k ?? 6} onChange={(e) => { dirtyRef.current.memory = true; setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? { enabled: true, top_k: 6, capacity: 500, embedding_model: "", auto_extract: true }), top_k: Number(e.target.value) || 6 } } : c)) }} />
-                </Field>
-                <Field label={t("memory.capacity", lang)}>
-                  <TextInput type="number" value={cfg.memory?.capacity ?? 500} onChange={(e) => { dirtyRef.current.memory = true; setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? { enabled: true, top_k: 6, capacity: 500, embedding_model: "", auto_extract: true }), capacity: Number(e.target.value) || 500 } } : c)) }} />
-                </Field>
-                <Field label={t("memory.embeddingModel", lang)}>
-                  <TextInput value={cfg.memory?.embedding_model ?? ""} onChange={(e) => { dirtyRef.current.memory = true; setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? { enabled: true, top_k: 6, capacity: 500, embedding_model: "", auto_extract: true }), embedding_model: e.target.value } } : c)) }} placeholder={t("memory.embeddingModelPh", lang)} />
-                </Field>
-                {cfg.memory?.embedding_enabled !== undefined && (
-                  <label className="flex items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-[12.5px] text-ink">{t("memory.embeddingEnabled", lang)}</span>
-                      <span className="text-[10.5px] leading-snug text-ink3">{t("memory.embeddingEnabledHint", lang)}</span>
-                    </span>
-                    <Toggle
-                      checked={cfg.memory.embedding_enabled}
-                      onChange={(v) => patchMemory({ embedding_enabled: v })}
-                    />
-                  </label>
-                )}
-                {cfg.memory?.embedding_base_url !== undefined && (
-                  <Field label={t("memory.embeddingBaseUrl", lang)}>
-                    <TextInput
-                      value={cfg.memory.embedding_base_url}
-                      onChange={(e) => patchMemory({ embedding_base_url: e.target.value })}
-                      placeholder={t("memory.embeddingBaseUrlPh", lang)}
-                    />
-                  </Field>
-                )}
-                {cfg.memory?.embedding_api_key_masked !== undefined || cfg.memory?.has_embedding_api_key !== undefined ? (
-                  <Field
-                    label={t("memory.embeddingApiKey", lang)}
-                    hint={cfg.memory?.has_embedding_api_key ? t("memory.embeddingApiKeyKeep", lang, { masked: cfg.memory.embedding_api_key_masked ?? "" }) : undefined}
-                  >
-                    <TextInput
-                      type="password"
-                      autoComplete="off"
-                      value={embeddingKeyInput}
-                      onChange={(e) => {
-                        dirtyRef.current.memory = true
-                        setEmbeddingKeyInput(e.target.value)
-                      }}
-                      placeholder={t("memory.embeddingApiKeyPh", lang)}
-                    />
-                  </Field>
-                ) : null}
-                {cfg.memory?.rerank_model !== undefined && (
-                  <Field label={t("memory.rerankModel", lang)}>
-                    <TextInput
-                      value={cfg.memory.rerank_model}
-                      onChange={(e) => patchMemory({ rerank_model: e.target.value })}
-                      placeholder={t("memory.rerankModelPh", lang)}
-                    />
-                  </Field>
-                )}
-                <label className="flex items-center justify-between gap-3">
-                  <span className="text-[12.5px] text-ink">{t("memory.autoExtract", lang)}</span>
-                  <Toggle
-                    checked={cfg.memory?.auto_extract ?? true}
-                    onChange={(v) => { dirtyRef.current.memory = true; setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? { enabled: true, top_k: 6, capacity: 500, embedding_model: "", auto_extract: true }), auto_extract: v } } : c)) }}
-                  />
-                </label>
-              </section>
-              <MemorySection />
-            </div>
-          )}
-
-          {tab === "skills" && <SkillsSection />}
-
-          {tab === "prompts" && <PromptsSection />}
-
-          {tab === "plugins" && <PluginsSection />}
-
           {tab === "shortcuts" && <ShortcutsSection />}
-
-          {tab === "knowledge" && <KnowledgeSection />}
-          {tab === "wiki" && <WikiSection />}
-
-          {tab === "mcp" && (
-            <fieldset disabled={busy === "save"} className="flex flex-col gap-4">
-              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-semibold text-ink">{t("mcp.title", lang)}</h3>
-                <p className="text-xs leading-relaxed text-ink3">{t("mcp.desc", lang)}</p>
-                <div className="flex flex-col gap-2">
-                  {mcpRows.map((s, i) => (
-                    <div key={i} className="flex flex-col gap-2 rounded-lg border border-line bg-panel2 p-3">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-hover text-ink2">
-                          <IconGlobe size={13} />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{s.name}</span>
-                        <IconButton title={t("common.delete", lang)} onClick={() => setMcpRows((rows) => rows.filter((_, idx) => idx !== i))} className="h-7 w-7 text-ink3 hover:text-err">
-                          <IconTrash size={12} />
-                        </IconButton>
-                      </div>
-                      <Field label={t("mcp.transport", lang)}>
-                        <Select
-                          value={s.transport ?? "stdio"}
-                          onChange={(e) => {
-                            const transport = e.target.value as McpServer["transport"]
-                            patchMcp(i, {
-                              transport,
-                              http:
-                                transport === "stdio"
-                                  ? null
-                                  : s.http ?? { url: "", headers: {}, timeout_sec: 30 },
-                            })
-                          }}
-                        >
-                          <option value="stdio">stdio</option>
-                          <option value="sse">sse</option>
-                          <option value="streamable_http">streamable_http</option>
-                        </Select>
-                      </Field>
-                      {(s.transport ?? "stdio") === "stdio" ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Field label={t("common.command", lang)}>
-                            <TextInput value={s.command} onChange={(e) => patchMcp(i, { command: e.target.value })} placeholder={t("mcp.commandPh", lang)} />
-                          </Field>
-                          <Field label={t("common.args", lang)}>
-                            <TextInput value={s.args.join(" ")} onChange={(e) => patchMcp(i, { args: e.target.value.split(/\s+/).filter(Boolean) })} placeholder={t("mcp.argsPh", lang)} />
-                          </Field>
-                        </div>
-                      ) : (
-                        <Field label={t("mcp.url", lang)}>
-                          <TextInput
-                            value={s.http?.url ?? ""}
-                            onChange={(e) =>
-                              patchMcp(i, {
-                                http: { url: e.target.value, headers: s.http?.headers ?? {}, timeout_sec: s.http?.timeout_sec ?? 30 },
-                              })
-                            }
-                            placeholder="https://example.com/mcp"
-                          />
-                        </Field>
-                      )}
-                      <Field label={t("mcp.readonly", lang)}>
-                        <TextInput value={s.readonly_tools.join(" ")} onChange={(e) => patchMcp(i, { readonly_tools: e.target.value.split(/\s+/).filter(Boolean) })} placeholder={t("mcp.readonlyPh", lang)} />
-                      </Field>
-                      <Field label={t("mcp.allowedTools", lang)} hint={<span className="text-[10px] text-ink3">{t("mcp.allowedToolsHint", lang)}</span>}>
-                        <TextInput
-                          value={(s.allowed_tools ?? []).join(" ")}
-                          onChange={(e) => patchMcp(i, { allowed_tools: e.target.value.split(/\s+/).filter(Boolean) })}
-                          placeholder="read_* write_file"
-                          className="font-mono"
-                        />
-                      </Field>
-                      {(s.transport ?? "stdio") !== "stdio" && (
-                        <>
-                          <Field label={t("mcp.headers", lang)} hint={<span className="text-[10px] text-ink3">{t("mcp.headersHint", lang)}</span>}>
-                            <TextArea
-                              rows={2}
-                              value={headerText[s.name] ?? headersToText(s.http?.headers)}
-                              onChange={(e) => {
-                                const raw = e.target.value
-                                setHeaderText((m) => ({ ...m, [s.name]: raw }))
-                                patchMcp(i, {
-                                  http: {
-                                    url: s.http?.url ?? "",
-                                    headers: textToHeaders(raw),
-                                    timeout_sec: s.http?.timeout_sec ?? 30,
-                                  },
-                                })
-                              }}
-                              placeholder={t("mcp.headersPh", lang)}
-                              className="font-mono text-xs"
-                            />
-                          </Field>
-                          <Field label={t("mcp.timeout", lang)}>
-                            <TextInput
-                              type="number"
-                              min={1}
-                              max={600}
-                              value={s.http?.timeout_sec ?? 30}
-                              onChange={(e) => {
-                                const raw = e.target.value
-                                if (raw === "") return
-                                patchMcp(i, {
-                                  http: {
-                                    url: s.http?.url ?? "",
-                                    headers: s.http?.headers ?? {},
-                                    timeout_sec: Math.min(600, Math.max(1, Number(raw))),
-                                  },
-                                })
-                              }}
-                            />
-                          </Field>
-                        </>
-                      )}
-                      {s.env && Object.keys(s.env).length > 0 && (
-                        <div className="flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p-2.5">
-                          <p className="text-[11px] text-warn">{t("mcp.envHint", lang)}</p>
-                          {Object.keys(s.env).map((key) => (
-                            <Field key={key} label={key}>
-                              <TextInput
-                                type="password"
-                                autoComplete="off"
-                                value={s.env?.[key] ?? ""}
-                                onChange={(e) => patchMcp(i, { env: { ...(s.env ?? {}), [key]: e.target.value } })}
-                                placeholder={t("mcp.envPh", lang)}
-                              />
-                            </Field>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                  <div className="mt-1 rounded-lg border border-dashed border-line bg-panel2/50 p-3">
-                    <div className="mb-2 flex items-center gap-2">
-                      <IconSpark size={13} />
-                      <span className="text-[12px] font-medium text-ink">{t("mcp.builtinTitle", lang)}</span>
-                    </div>
-                    <p className="mb-2 text-[11px] leading-relaxed text-ink3">{t("mcp.builtinHint", lang)}</p>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      {BUILTIN_MCP_PRESETS.map((p) => (
-                        <button
-                          key={p.item.name}
-                          type="button"
-                          onClick={() => handleRegistryPick(p.item)}
-                          className="flex flex-col gap-1 rounded-lg border border-line bg-panel p-2.5 text-left transition-colors hover:border-accent/50 hover:bg-hover"
-                        >
-                          <span className="text-[12px] font-medium text-ink">{lang === "zh" ? p.item.title : (p.item.title_en || p.item.title)}</span>
-                          <span className="text-[10.5px] leading-snug text-ink3">{p.desc[lang]}</span>
-                          <span className="mt-1 text-[10.5px] font-medium text-accent">{t("mcp.builtinAdd", lang)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="soft" onClick={() => setMcpRows((rows) => [...rows, { name: `mcp-${rows.length + 1}`, command: "", args: [], env: {}, readonly_tools: [] }])}>
-                      <IconPlus size={12} /> {t("mcp.add", lang)}
-                    </Button>
-                    <Button size="sm" variant="soft" onClick={() => setShowRegistry(true)}>
-                      <IconGlobe size={12} /> {t("mcp.browseRegistry", lang)}
-                    </Button>
-                  </div>
-                </div>
-              </section>
-            </fieldset>
-          )}
-
-          {tab === "project" && (
-            <div className="flex flex-col gap-4">
-              <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-ink">{t("project.memoryTitle", lang)}</h3>
-                  <Button size="sm" variant="soft" onClick={handleSaveMd} disabled={busy === "save"}>
-                    {busy === "save" ? <Spinner size={11} /> : t("project.saveMemory", lang)}
-                  </Button>
-                </div>
-                <p className="text-xs leading-relaxed text-ink3">{t("project.memoryDesc", lang)}</p>
-                {agentsMd ? (
-                  <>
-                    <TextArea
-                      rows={8}
-                      value={agentsMd.content}
-                      onChange={(e) => {
-                        dirtyRef.current.md = true
-                        setAgentsMd((a) => (a ? { ...a, content: e.target.value, chars: e.target.value.length } : a))
-                      }}
-                      placeholder={t("project.memoryPh", lang)}
-                      className="font-mono text-[12.5px]"
-                    />
-                    <span className="text-right text-[10.5px] text-ink3">
-                      {t("project.charCount", lang, { current: agentsMd.chars, max: agentsMd.max_fragment_chars })}
-                    </span>
-                  </>
-                ) : (
-                  <p className="text-xs text-ink3">{t("common.loading", lang)}</p>
-                )}
-              </section>
-
-              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-semibold text-ink">{t("project.contextMgmt", lang)}</h3>
-                <p className="text-xs leading-relaxed text-ink3">{t("project.contextDesc", lang)}</p>
-                <Field label={t("project.compactThreshold", lang)}>
-                  {/* Stored as a fraction (0.1–0.99) but shown as a percentage:
-                      typing 85 must mean 85%, and clearing the box must keep the
-                      old value instead of injecting one the backend rejects. */}
-                  <TextInput
-                    type="number"
-                    min={10}
-                    max={99}
-                    step={1}
-                    value={Math.round((cfg.context.compact_threshold ?? 0.85) * 100)}
-                    onChange={(e) => {
-                      const raw = e.target.value
-                      if (raw === "") return
-                      const pct = Math.min(99, Math.max(10, Number(raw)))
-                      dirtyRef.current.cfg = true
-                      setCfg((c) => (c ? { ...c, context: { ...c.context, compact_threshold: pct / 100 } } : c))
-                    }}
-                  />
-                </Field>
-                <Field label={t("project.contextBudget", lang)}>
-                  <TextInput
-                    type="number"
-                    min={1024}
-                    value={cfg.context.max_context_tokens ?? 32768}
-                    onChange={(e) => {
-                      const raw = e.target.value
-                      if (raw === "") return
-                      dirtyRef.current.cfg = true
-                      setCfg((c) => (c ? { ...c, context: { ...c.context, max_context_tokens: Math.max(1024, Number(raw)) } } : c))
-                    }}
-                  />
-                </Field>
-                <Field label={t("project.keepRecent", lang)}>
-                  <TextInput
-                    type="number"
-                    min={2}
-                    max={200}
-                    value={cfg.context.keep_recent_messages ?? 8}
-                    onChange={(e) => {
-                      const raw = e.target.value
-                      if (raw === "") return
-                      const keep = Math.min(200, Math.max(2, Number(raw)))
-                      dirtyRef.current.cfg = true
-                      setCfg((c) => (c ? { ...c, context: { ...c.context, keep_recent_messages: keep } } : c))
-                    }}
-                  />
-                </Field>
-                <Field label={t("project.fragmentLimit", lang)}>
-                  <TextInput
-                    type="number"
-                    min={100}
-                    max={200000}
-                    value={cfg.context.max_fragment_chars ?? 8000}
-                    onChange={(e) => {
-                      const raw = e.target.value
-                      if (raw === "") return
-                      const frag = Math.min(200000, Math.max(100, Number(raw)))
-                      dirtyRef.current.cfg = true
-                      setCfg((c) => (c ? { ...c, context: { ...c.context, max_fragment_chars: frag } } : c))
-                    }}
-                  />
-                </Field>
-                <Field label={t("project.historyBudget", lang)}>
-                  <TextInput
-                    type="number"
-                    min={1000}
-                    value={cfg.context.history_budget_chars}
-                    onChange={(e) => {
-                      const raw = e.target.value
-                      if (raw === "") return
-                      patchContext({ history_budget_chars: Math.max(1000, Number(raw)) })
-                    }}
-                  />
-                </Field>
-              </section>
-
-              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-semibold text-ink">{t("project.advancedTitle", lang)}</h3>
-                <p className="text-xs leading-relaxed text-ink3">{t("project.advancedDesc", lang)}</p>
-                <label className="flex items-center justify-between gap-3">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-[12.5px] text-ink">{t("project.repoMap", lang)}</span>
-                    <span className="text-[10.5px] leading-snug text-ink3">{t("project.repoMapHint", lang)}</span>
-                  </span>
-                  <Toggle
-                    checked={cfg.context.repo_map_enabled ?? false}
-                    onChange={(v) => patchContext({ repo_map_enabled: v })}
-                  />
-                </label>
-                {cfg.context.repo_map_max_chars !== undefined && (
-                  <Field label={t("project.repoMapMax", lang)}>
-                    <TextInput
-                      type="number"
-                      min={500}
-                      max={60000}
-                      value={cfg.context.repo_map_max_chars}
-                      onChange={(e) => {
-                        const raw = e.target.value
-                        if (raw === "") return
-                        patchContext({ repo_map_max_chars: Math.min(60000, Math.max(500, Number(raw))) })
-                      }}
-                    />
-                  </Field>
-                )}
-                <label className="flex items-center justify-between gap-3">
-                  <span className="text-[12.5px] text-ink">{t("project.knowledgeEnabled", lang)}</span>
-                  <Toggle
-                    checked={cfg.context.knowledge_enabled ?? false}
-                    onChange={(v) => patchContext({ knowledge_enabled: v })}
-                  />
-                </label>
-                {cfg.context.knowledge_top_k !== undefined && (
-                  <Field label={t("project.knowledgeTopK", lang)}>
-                    <TextInput
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={cfg.context.knowledge_top_k}
-                      onChange={(e) => {
-                        const raw = e.target.value
-                        if (raw === "") return
-                        patchContext({ knowledge_top_k: Math.min(50, Math.max(1, Number(raw))) })
-                      }}
-                    />
-                  </Field>
-                )}
-                {cfg.context.knowledge_max_chars !== undefined && (
-                  <Field label={t("project.knowledgeMaxChars", lang)}>
-                    <TextInput
-                      type="number"
-                      min={500}
-                      max={60000}
-                      value={cfg.context.knowledge_max_chars}
-                      onChange={(e) => {
-                        const raw = e.target.value
-                        if (raw === "") return
-                        patchContext({ knowledge_max_chars: Math.min(60000, Math.max(500, Number(raw))) })
-                      }}
-                    />
-                  </Field>
-                )}
-                <Field
-                  label={t("project.agentsMd", lang)}
-                  hint={/[\\/]/.test(agentsMdName) ? <span className="text-err">{t("project.agentsMdInvalid", lang)}</span> : undefined}
-                >
-                  <TextInput
-                    value={agentsMdName}
-                    onChange={(e) => {
-                      dirtyRef.current.cfg = true
-                      setAgentsMdName(e.target.value)
-                    }}
-                    placeholder="AGENTS.md"
-                    spellCheck={false}
-                    className="font-mono"
-                  />
-                </Field>
-                <p className="text-[10.5px] leading-relaxed text-ink3">{t("project.agentsMdHint", lang)}</p>
-              </section>
-
-              <section className="rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-semibold text-ink">{t("project.workdir", lang)}</h3>
-                <p className="mt-1 font-mono text-xs text-ink2">{cfg.workdir}</p>
-              </section>
-
-              <HealthSection lang={lang} />
-            </div>
-          )}
-
-          {tab === "automations" && <AutomationsSection />}
-
-          {tab === "remote" && <RemoteSection />}
-          {tab === "queue" && <QueueSection />}
-          {tab === "debug" && <DebugSection />}
 
           {tab === "advanced" && (
             <div className="flex flex-col gap-4">
@@ -2472,14 +1607,13 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </div>
                 </section>
               )}
+              <HealthSection lang={lang} />
             </div>
           )}
         </div>
 
-        {/* 底部保存：skills/prompts/plugins/shortcuts/knowledge/wiki/automations
-            都有自己的即时操作，不该出现统一的"保存设置"按钮；
-            memory 页含记忆配置区块，需要统一保存 */}
-        {tab !== "skills" && tab !== "prompts" && tab !== "plugins" && tab !== "shortcuts" && tab !== "knowledge" && tab !== "wiki" && tab !== "automations" && tab !== "debug" && (
+        {/* 快捷键页是即时生效，不需要统一的“保存设置”按钮。 */}
+        {tab !== "shortcuts" && (
           <div className="flex items-center gap-2 border-t border-line bg-panel2 px-4 py-3">
             <Button
               variant="ghost"
@@ -2518,7 +1652,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           </div>
         </div>
       </aside>
-      {showRegistry && <McpRegistryModal onClose={() => setShowRegistry(false)} onPick={handleRegistryPick} />}
     </div>
   )
 }
