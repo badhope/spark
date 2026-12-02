@@ -3,6 +3,22 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.3] - 2026-12-03
+
+### Removed
+
+- 删除 Turn 回放（`ReplayModal`）、命令面板回放入口与 `replayOpen/openReplay/closeReplay` 状态。
+- `Settings`/`Checkpoints` 打开时不再清理已不存在的回放浮层。
+
+### Kept
+
+- 检查点回滚保留，属于 MVP 安全能力；命令面板只保留“检查点回滚”。
+- `RemoteUnlock` 暂留为认证失败兜底，待 1.0.4 再判定。
+
+### Changed
+
+- 主包从 348.37KB 降到 347.90KB（gzip 107.90KB）；ReplayModal chunk 不再产出。
+
 ## [1.0.2] - 2026-12-03
 
 ### Removed

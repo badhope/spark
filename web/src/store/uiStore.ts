@@ -46,7 +46,6 @@ interface UiState {
   workbenchTab: WorkbenchTab
   paletteOpen: boolean
   checkpointsOpen: boolean
-  replayOpen: boolean
   helpOpen: boolean
   checkpoints: CheckpointRow[]
   cpsBusy: boolean
@@ -70,8 +69,6 @@ interface UiState {
   setPaletteOpen: (open: boolean) => void
   openCheckpoints: () => void
   closeCheckpoints: () => void
-  openReplay: () => void
-  closeReplay: () => void
   openHelp: () => void
   closeHelp: () => void
   setCheckpoints: (rows: CheckpointRow[]) => void
@@ -101,7 +98,6 @@ export const useUiStore = create<UiState>((set) => ({
   workbenchTab: "files",
   paletteOpen: false,
   checkpointsOpen: false,
-  replayOpen: false,
   helpOpen: false,
   checkpoints: [],
   cpsBusy: false,
@@ -125,8 +121,8 @@ export const useUiStore = create<UiState>((set) => ({
     set({ theme: next })
   },
 
-  openSettings: () => set({ settingsOpen: true, settingsTab: null, checkpointsOpen: false, replayOpen: false }),
-  openSettingsAt: (tab) => set({ settingsOpen: true, settingsTab: tab, checkpointsOpen: false, replayOpen: false }),
+  openSettings: () => set({ settingsOpen: true, settingsTab: null, checkpointsOpen: false }),
+  openSettingsAt: (tab) => set({ settingsOpen: true, settingsTab: tab, checkpointsOpen: false }),
   closeSettings: () => set({ settingsOpen: false }),
   settingsTab: null,
   setSettingsTab: (tab) => set({ settingsTab: tab }),
@@ -143,10 +139,8 @@ export const useUiStore = create<UiState>((set) => ({
   openWorkbench: (tab) => set({ rightPanelOpen: true, workbenchTab: tab, settingsOpen: false }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
 
-  openCheckpoints: () => set({ settingsOpen: false, checkpointsOpen: true, replayOpen: false }),
+  openCheckpoints: () => set({ settingsOpen: false, checkpointsOpen: true }),
   closeCheckpoints: () => set({ checkpointsOpen: false }),
-  openReplay: () => set({ settingsOpen: false, checkpointsOpen: false, replayOpen: true }),
-  closeReplay: () => set({ replayOpen: false }),
   openHelp: () => set({ helpOpen: true }),
   closeHelp: () => set({ helpOpen: false }),
   setCheckpoints: (rows) => set({ checkpoints: rows }),

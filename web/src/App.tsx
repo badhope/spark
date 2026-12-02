@@ -19,12 +19,10 @@ import { useIsMobile } from "./useIsMobile"
 import { PlatformShell } from "./platform/PlatformShell"
 
 // Heavy, rarely-first-action surfaces are split out of the initial bundle:
-// xterm, xyflow and the diff/checkpoint/replay UIs would otherwise all load
-// before the first message is even typed.
+// Settings, palette and checkpoint/diff UIs stay out of the first-message path.
 const SettingsModal = lazy(() => import("./components/SettingsModal"))
 const CommandPalette = lazy(() => import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })))
 const CheckpointModal = lazy(() => import("./components/CheckpointModal").then((m) => ({ default: m.CheckpointModal })))
-const ReplayModal = lazy(() => import("./components/ReplayModal").then((m) => ({ default: m.ReplayModal })))
 
 export default function App() {
   // Selector subscriptions only: subscribing to whole stores re-rendered this
@@ -169,7 +167,7 @@ export default function App() {
         const ui = useUiStore.getState()
         const overlayOpen =
           ui.paletteOpen || ui.settingsOpen || ui.checkpointsOpen ||
-          ui.replayOpen || ui.helpOpen
+          ui.helpOpen
         if (overlayOpen) return
         if (useSessionStore.getState().approval) return
         if (useChatStore.getState().streaming) {
@@ -192,11 +190,9 @@ export default function App() {
   const settingsOpen = useUiStore((s) => s.settingsOpen)
   const paletteOpen = useUiStore((s) => s.paletteOpen)
   const checkpointsOpen = useUiStore((s) => s.checkpointsOpen)
-  const replayOpen = useUiStore((s) => s.replayOpen)
   const seen = useSeenSurfaces({
     palette: paletteOpen,
     checkpoints: checkpointsOpen,
-    replay: replayOpen,
   })
 
   const mobile = useIsMobile()
@@ -212,7 +208,6 @@ export default function App() {
       <Suspense fallback={<SurfaceLoading />}>
         {seen.palette && <CommandPalette />}
         {seen.checkpoints && <CheckpointModal />}
-        {seen.replay && <ReplayModal />}
       </Suspense>
       {settingsOpen && (
         <Suspense fallback={null}>

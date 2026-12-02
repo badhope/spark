@@ -1,6 +1,10 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.0.2 MVP
+## 0. 当前发布线：1.0.3 MVP
+
+1.0.3 删掉了 Turn 回放：`ReplayModal`、命令面板回放入口、`replayOpen/openReplay/closeReplay` 状态全部移除；检查点回滚保留。命令面板现在只有设置、检查点回滚、导出、分享、文件查看器、主题/语言与会话切换。`RemoteUnlock` 暂留为认证失败兜底。
+
+### 1.0.2 基线
 
 1.0.2 清掉了右侧工作台的最后一层旧实现：`RightPanel.tsx` 从 668 行降到约 320 行，run/web/trace/tasks 四个分支删除；Terminal、ExecutionGraph、WorkbenchPanel 及 11 个无引用设置组件已从源码删除。构建模块 552 → 386，主包 375.69KB → 348.37KB，Terminal/ExecutionGraph chunk 不再产出。手机 390×844 与桌面 1440×900 的文件树、预览、变更 diff 均已浏览器验证。
 
@@ -23,13 +27,13 @@
 | 平台面 | `chat | profile`；设备页删除，侧栏入口改为“我的/设置” |
 | 顶部工具 | 只留文件、Fork、导出、分享；浏览器/执行图/终端入口移除 |
 | 构建 | `npm run build` 通过；i18n 1,144 key / 916 `t()` |
-| 版本测试 | 1.0.2；22 项版本/定位/前端不变量测试通过 |
+| 版本测试 | 1.0.3；22 项版本/定位/前端不变量测试通过 |
 
 验收详情见 `docs/mvp/VERIFICATION-1.0.0.md`。
 
-### 1.0.2 仍保留但无入口的旧实现
+### 1.0.3 仍保留但无入口的旧实现
 
-- `App` 的 Replay/RemoteUnlock 等高级面；Checkpoint 是 MVP 安全能力，保留。
+- `App` 的 RemoteUnlock 认证兜底；Checkpoint 是 MVP 安全能力，保留。
 - 设置页“模型”仍含本地模型下载目录，“高级”仍含 replay/updater/审批档案。
 - ContextMeter 目前跳到“高级”，但高级页还没有上下文预算区块；1.0.4 收口时要补上或改为只读。
 
@@ -78,8 +82,7 @@
 
 ## 5. 下一步
 
-1. **1.0.3（patch）**：清点 `App` 的 Replay/RemoteUnlock，保留 Checkpoint；决定退役或后移。
-2. **1.0.4（patch）**：收口模型页本地模型目录与高级页 replay/updater/审批档案；补上下文预算入口。
+1. **1.0.4（patch）**：判定 RemoteUnlock 去留；收口模型页本地模型目录与高级页 replay/updater/审批档案；补上下文预算入口。
 3. **1.1.0（minor）**：接真实 Provider + 写文件/审批 E2E；再接回一个完整高级切片。
 
 ## 6. 关键文件
