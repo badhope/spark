@@ -1,3 +1,5 @@
+> **状态提示：** 本文是 2026-11-24 的能力对账历史视图；VS Code、发布流水线、服务器部署等条目已不再适用。当前架构与重建顺序见 `docs/architecture/LAYERS.md`、`docs/rebuild/BUILD_ORDER.md`。
+
 # 剩余能力清单（可追踪）
 
 > 这份文件是 `docs/competitive-comparison.md` 的**执行视图**：矩阵回答"差在哪"，
@@ -21,7 +23,7 @@
 | OpenCode 静态资产兼容（OSS-01） | ✅ | `opencode_compat.py`：`opencode.json(c)`、`.opencode/agents/**/*.md`、`.opencode/commands/*.md`、permission/tools denylist；`agents.py`/`slash.py`/`subagent_runner.py` 接线；`spark opencode` 只读查看；`tests/test_opencode_compat.py` 8 项。**边界**：插件运行时/provider 注册表/MCP 自动导入不支持 |
 
 > **2026-11-23 定位修订**：本文是能力对账视图，保留历史清单。现行定位是
-> **浏览器原生、跨平台、开源可扩展的 AI 编程应用**（唯一口径见
+> **浏览器原生、跨平台、源码可见、可扩展的 AI 编程应用**（唯一口径见
 > `docs/PRODUCT_POSITIONING.md`）。核心模块差距见 `docs/CORE_CAPABILITY_GAPS.md`，
 > 外部开源/MCP 接入见 `docs/INTEGRATION_MAP.md`。下文“明确不做”的旧结论中，
 > 与“本地优先”绑定的部分不再有效；仍有效的门禁（如完整 Tab 补全、强隔离边界）保留。

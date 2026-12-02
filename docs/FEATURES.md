@@ -1,3 +1,5 @@
+> **状态提示：** 本文以 2026-11-24 的实现为准；2026-12-03 已删除 VS Code 扩展、发布流水线和服务器部署。当前入口只保留 Web / CLI / TUI / ACP / A2A。
+
 # 功能总览（以实现为准）
 
 > 本文替代以往"愿景式"功能列表：每条都能在代码里找到落点，并在
@@ -9,7 +11,7 @@
 | --- | --- | --- |
 | 与模型对话（流式） | `providers/openai_compat.py` | Web / TUI / CLI 任一入口输入即可 |
 | 原生/国产模型一键切换 | `providers/presets.py` + 设置→模型 | 12 个预设（5 家原生 + 5 家国产 + Ollama/Mock）；`spark providers` 可列 |
-| 中英双语与构建门禁 | `web/src/i18n.ts` + `web/scripts/check-i18n.mjs` + `npm run build` | 1007 个 key 中英一一对齐；en 词典禁止中文；957 个 `t()` 调用必须命中 key；JSX/字符串硬编码中文直接失败；provider/MCP/本地模型预设含英文展示字段；`tests/test_ui_i18n.py` 浏览器验证英文主界面/模型设置 0 中文 |
+| 中英双语与构建门禁 | `web/src/i18n.ts` + `web/scripts/check-i18n.mjs` + `npm run build` | 1,144 个 key 中英一一对齐；en 词典禁止中文；943 个 `t()` 调用必须命中 key；JSX/字符串硬编码中文直接失败；provider/MCP/本地模型预设含英文展示字段；`tests/test_ui_i18n.py` 浏览器验证英文主界面/模型设置 0 中文 |
 | 内置本地模型目录 | `local_models.py` + 设置→模型→本地模型 | 5 个可一键下载的 GGUF：MiniCPM5-1B（轻量）、MiniCPM5-2B（平衡）、Qwen3.5-2B、Qwen3.5-4B（4B 稳定档）、BotPsy-0.8B（英文实验）；均校验精确体积、GGUF 文件头与 SHA256 sidecar，支持断点续传、ModelScope/HF 镜像与一键启用 |
 | Mock 展示模式与真实模式分离 | `providers/factory.py` + `/api/demo` + 设置→模型 | 只有显式选择 Mock 才是展示模式，回复由脚本生成并明确标注；真实模式缺 Key 返回 `UnavailableProvider` 并阻止回合，不生成假回答。设置页「进入/退出 Mock 展示模式」一键切换，进入前保存真实配置、退出原样恢复；缺 Key、模型未下载、连接失败按真实错误呈现 |
 | 成本与缓存面板 | `store.token_usage` + `GET /api/cost` + 设置→模型 | 每会话 token、cache hit、按模型成本、预算上限；未知价格显示 — |
@@ -44,9 +46,9 @@
 | 写后格式化 | `tools/formatting.py` | `agent.format_on_write = true`；只调用项目已有的 ruff / prettier，失败不阻断写入 |
 | 符号定位 | `tools/symbols.py` | `find_symbol` 工具：tree-sitter 找定义 + 文本扫引用，免审批只读；无 LSP 时的降级路径 |
 | 代码智能（LSP） | `src/spark/lsp/` | 9 个工具：definition/references/hover/symbols/diagnostics/rename/code action/affected_tests；LSP 优先，无服务器显式降级；rename 默认 dry-run，落盘走沙箱+审批 |
-| VS Code 深度集成 | `vscode-spark/` | 编辑器内聊天面板、选区上下文、SSE 流式、内联 diff 审批、诊断回显、`file:line` 跳转、任务状态；VSIX 与 package.json/pyproject 三向版本锁 |
+| VS Code 集成（已移除） | — | 2026-12-03 删除 `vscode-spark/`、`verify_vscode.py` 与版本锁；不再发布 VSIX |
 | IDE 一键接入 | `ide.py` + `spark ide install` | Zed（`agent.custom_servers`）、JetBrains 2025.3+（原生 `~/.jetbrains/acp.json`）、Neovim（CodeCompanion 独立 Lua 模块）；先备份、未知键保留、坏配置拒绝覆盖 |
-| 内联编辑桥 | `inline_edit.py` + `spark inline` | VS Code 原生 inline provider；Web 工作台预览 + `base_sha256` 哈希守卫 + 显式应用；Neovim `<leader>si` 选中区；JetBrains/其他编辑器走 `spark inline --json` External Tool；默认不写盘 |
+| 内联编辑桥 | `inline_edit.py` + `spark inline` | Web 工作台预览 + `base_sha256` 哈希守卫 + 显式应用；Neovim `<leader>si` 选中区；JetBrains/其他编辑器走 `spark inline --json` External Tool；VS Code provider 已随扩展移除；默认不写盘 |
 | 自动审查 | `core/review.py` | `agent.auto_review`：写/执行前用独立模型审一次，block 即拒绝；默认关 |
 | 断网执行 | `tools/shell.py` | `agent.network_access = false`：bwrap 下跑空网络命名空间；不可用时如实告警 |
 | 评测回归门 | `evals/baseline.json` + `scripts/check_eval_regression.py` | mock eval 12 场景基线；掉 2 点或任一原通过场景转失败即阻断；push/PR + 每日夜间跑 |
@@ -97,7 +99,7 @@ spark --version           # 版本号（与 pyproject / PyPI 同源）
 | 企业控制面 | 真实 PostgreSQL + Keycloak | OIDC 鉴权、Casbin 授权、会议/报告/审计、全格式导出 |
 | MCP | 官方 Python SDK 客户端 | 37 个工具，`list_dir` 真实执行 |
 | ACP | 官方 SDK `spawn_stdio_connection` | `initialize` 返回 agentInfo，`session/new` 返回会话与六档审批 |
-| VS Code | Extension Host + 真实 `spark web` | 面板 SSE、选区上下文、`vscode.diff` 审批、Problems 诊断、file:line 跳转；0.15.9 VSIX 与源码同版 |
+| VS Code | — | 已移除；不要按本文旧结果验证 |
 | JetBrains | 原生 ACP 配置写入 + JSON 校验 | 25.3+ `~/.jetbrains/acp.json` 合并/备份/幂等；真实 IDE 冒烟待有客户端环境 |
 | Neovim | 生成 Lua 模块 + `luac -p` | CodeCompanion ACP 适配器、独立文件、不覆盖 `init.lua`；真实 Neovim 冒烟待环境 |
 | A2A | 真实 HTTP | Agent Card、`message/send`、`message/stream` 四帧协议 |

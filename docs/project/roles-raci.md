@@ -8,7 +8,7 @@
 | Provider Owner | providers / model_catalog / memory / 路由与成本 | badhope |
 | Tool Owner | tools / registry / edit / pty / knowledge | badhope |
 | Extension Owner | skills / plugins / hooks / mcp | badhope |
-| Surface Owner | cli / tui / web / acp / a2a / vscode / desktop | badhope |
+| Surface Owner | cli / tui / web / acp / a2a / desktop（可选） | badhope |
 | Control Owner | control / authz / office | badhope |
 | Quality Owner | evals / CI / 覆盖率 / 契约测试 | badhope |
 | Release Owner | 打包 / updater / 通道 / 回滚 | badhope |

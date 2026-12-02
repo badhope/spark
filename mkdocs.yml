@@ -1,5 +1,5 @@
 site_name: Spark
-site_description: Browser-native, cross-platform, open-source AI coding application with auditable guardrails
+site_description: Browser-native, cross-platform, source-available AI coding application with auditable guardrails
 repo_url: https://github.com/badhope/spark
 repo_name: badhope/spark
 
@@ -28,7 +28,7 @@ theme:
 nav:
   - Home: index.md
   - Product:
-      - Project baseline: PROJECT_BASELINE.md
+      - Project baseline (historical): PROJECT_BASELINE.md
       - Positioning: PRODUCT_POSITIONING.md
       - Industry research: INDUSTRY_RESEARCH_2026-11-24.md
       - Autopilot: AUTOPILOT.md
@@ -42,8 +42,14 @@ nav:
       - Install: INSTALL.md
       - Configuration: CONFIG.md
       - Built-in dev kit: builtin-dev-kit.md
+  - Architecture:
+      - Layers L0-L9: architecture/LAYERS.md
+      - Module map: architecture/MODULE_MAP.md
+      - Language matrix: architecture/LANGUAGE_MATRIX.md
+      - Strict review: architecture/STRICT_REVIEW.md
+      - Rebuild order: rebuild/BUILD_ORDER.md
   - Reference:
-      - Architecture: ARCHITECTURE.md
+      - Architecture overview: ARCHITECTURE.md
       - Browser surface: BROWSER.md
       - Extension bridge: BROWSER_EXTENSION_BRIDGE.md
       - API: API.md
@@ -63,7 +69,8 @@ nav:
       - Remote control: REMOTE.md
   - Operations:
       - Diagrams and secrets: diagrams-ops.md
-  - Decisions:
+  - Decisions (historical):
+      - Review index: reviews/README.md
       - Master plan: reviews/2026-10-17-master-plan.md
       - Audit and direction: reviews/2026-10-17-audit-and-direction.md
       - Session digest: reviews/2026-10-17-session-digest.md

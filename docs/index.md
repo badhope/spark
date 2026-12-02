@@ -8,9 +8,9 @@ One agent loop across Web, desktop, CLI, IDE and phone. Browser-native, approval
 
 Writes and commands pass through approval and a sandbox; each turn can be rolled back; the same agent loop serves the Web UI, terminal, desktop, IDE, mobile layout and API.
 
-- Install: `uvx spark-agent` or the [platform installer](en/INSTALL.md)
-- Start: `spark web`
-- Read next: [project baseline](PROJECT_BASELINE.md), [features](FEATURES.md), [architecture](en/ARCHITECTURE.md), [API](en/API.md)
+- Run from source: `uv sync` then `python -m spark web`
+- History note: [install/packaging](INSTALL.md) is a historical page; release pipelines were removed on 2026-12-03
+- Read next: [layers](architecture/LAYERS.md), [module map](architecture/MODULE_MAP.md), [language matrix](architecture/LANGUAGE_MATRIX.md), [rebuild order](rebuild/BUILD_ORDER.md), [features](FEATURES.md), [API](en/API.md)
 
 [English README](https://github.com/badhope/spark/blob/main/README.md) · [中文 README](https://github.com/badhope/spark/blob/main/README_zh.md) · [English docs index](en/README.md)
 

@@ -1,4 +1,4 @@
-# 模块台账（37 模块）
+# 模块台账（36 模块；M26 VS Code 已移除）
 
 > 规则：每个模块只有一个 accountable owner；同一人可兼多个角色。模块变更必须同时更新本台账与契约测试。
 > 状态口径：`稳定` = 有契约测试；`演进中` = 有实现但仍在迁移；`缺口` = 未达到五件套。
@@ -28,9 +28,8 @@
 | M21 | Web API / Handler | `web/routes.py`、`web/_handlers*.py` | `/api/*` JSON/SSE | `test_routes_sweep.py`、`test_e2e_server.py` | badhope | 稳定 |
 | M22 | Web UI | `web/src/` | 会话/审批/设置/工作台 | `test_ui_browser.py`、前端 `tsc`/`eslint` | badhope | 稳定 |
 | M23 | TUI | `tui/` | 终端交互 | `test_tui*` | badhope | 稳定 |
-| M24 | 桌面壳 | `desktop.py`、`desktop_main.py` | 桌面启动 / 托盘 | `test_desktop_main.py` | badhope | 稳定 |
+| M24 | 桌面壳（可选） | `desktop.py`、`desktop_main.py` | 桌面启动 / 托盘；非默认发行物 | `test_desktop_main.py` | badhope | 可选 |
 | M25 | ACP / A2A / IDE 接入 | `acp_server.py`、`a2a_server.py`、`ide.py` | ACP / A2A 协议；`spark ide install zed\|jetbrains\|neovim` | `test_acp*`、`test_a2a*`、`test_ide_install.py`（16 项） | badhope | 稳定（Zed / JetBrains 原生 ACP / Neovim 模块） |
-| M26 | VS Code 扩展 | `vscode-spark/` | 编辑器内聊天 / 选区上下文 / 内联 diff 审批 / 诊断回显 / file:line 跳转 / VSIX | `vscode-spark/test/*.test.js`、`scripts/verify_vscode.py` | badhope | 稳定（0.15.9） |
 | M27 | Control / Office | `control/app.py`、`control/agent_runner.py`、`control/models.py` | control task / office API / AgentLoop run | `test_control_plane.py`、`test_control_office.py` | badhope | 稳定（双内核已接） |
 | M28 | Authz / 审计 | `audit.py`、control authz | 权限 / 审计日志 | `test_authz*`、`test_audit*` | badhope | 稳定 |
 | M29 | 自动化 / Git 记忆 | `automations.py`、`git_memory.py` | cron/automation / git memory | `test_automations*`、`test_git_bg_persist.py` | badhope | 稳定 |

@@ -1,3 +1,5 @@
+> **状态提示：** 发布/Release/EXE 流水线已于 2026-12-03 删除，本文保留为历史安装说明。当前只支持源码运行：`uv sync` 后 `python -m spark web`。服务器已下线，不要按本文的 Release 链接安装。
+
 # 安装与打包（Windows EXE / macOS / Linux）
 
 ## 方式 0 — 一键安装（推荐普通用户）

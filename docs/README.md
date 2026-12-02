@@ -1,10 +1,17 @@
+> **状态提示：** 本索引含历史评审链接；当前架构请看 `architecture/LAYERS.md`，重建顺序看 `rebuild/BUILD_ORDER.md`，历史评审见 `reviews/README.md`。
+
 # Spark Documentation
 
 The English README is the primary entry point; a [Chinese translation](../README_zh.md) is available from the language switch at the top of every README.
 
 | Topic | English | 中文 |
 |---|---|---|
-| Project baseline (status / delivered / backlog / roadmap) | [PROJECT_BASELINE.md](PROJECT_BASELINE.md) | [项目基线](PROJECT_BASELINE.md) |
+| Project baseline (historical 2026-11-24) | [PROJECT_BASELINE.md](PROJECT_BASELINE.md) | [项目基线（历史）](PROJECT_BASELINE.md) |
+| Architecture layers (current) | [architecture/LAYERS.md](architecture/LAYERS.md) | [分层积木](architecture/LAYERS.md) |
+| Module map (current) | [architecture/MODULE_MAP.md](architecture/MODULE_MAP.md) | [模块映射](architecture/MODULE_MAP.md) |
+| Language migration (current) | [architecture/LANGUAGE_MATRIX.md](architecture/LANGUAGE_MATRIX.md) | [语言迁移矩阵](architecture/LANGUAGE_MATRIX.md) |
+| Rebuild order (current) | [rebuild/BUILD_ORDER.md](rebuild/BUILD_ORDER.md) | [重建顺序](rebuild/BUILD_ORDER.md) |
+| Historical reviews | [reviews/README.md](reviews/README.md) | [历史评审](reviews/README.md) |
 | Industry research (positioning evidence) | [INDUSTRY_RESEARCH_2026-11-24.md](INDUSTRY_RESEARCH_2026-11-24.md) | [行业调研](INDUSTRY_RESEARCH_2026-11-24.md) |
 | Code audit 2026-11-24 | [reviews/2026-11-24-code-audit.md](reviews/2026-11-24-code-audit.md) | [代码审计](reviews/2026-11-24-code-audit.md) |
 | Autopilot stress 2026-11-24 | [reviews/2026-11-24-autopilot-stress.md](reviews/2026-11-24-autopilot-stress.md) | [压力矩阵](reviews/2026-11-24-autopilot-stress.md) |

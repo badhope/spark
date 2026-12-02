@@ -1,4 +1,7 @@
-# Spark 项目基线（2026-11-24）
+# Spark 项目基线（2026-11-24 历史快照，2026-12-03 已变更）
+
+> **状态提示：** 本文保留 2026-11-24 的历史基线，不代表当前仓库。当前许可证为 PolyForm Noncommercial 1.0.0；VS Code 扩展已删除；服务器已下线；当前分层见 `docs/architecture/LAYERS.md`，重建顺序见 `docs/rebuild/BUILD_ORDER.md`。
+
 
 > 本文是 Spark 的**项目基线单一来源**：当前核心状态、已交付功能、待开发任务池、迭代路线图都在这里对齐。
 > 版本口径以 `main` 分支为准；本文与代码、远程主分支文档同一次提交发布，不接受“文档在本地、远程还是旧版”的分叉状态。
@@ -11,12 +14,12 @@
 | 产品 | Spark |
 | 版本 | `0.15.9` |
 | 主分支 | `main`；本文随远程 `main` HEAD 同提交发布，具体哈希用 `git rev-parse --short HEAD` 核对 |
-| 许可 | MIT |
+| 许可 | PolyForm Noncommercial 1.0.0（商用需单独授权） |
 | 包入口 | `spark` / `python -m spark` |
-| 主要入口 | Web、CLI/TUI、桌面壳、VS Code、JetBrains/Neovim（ACP）、A2A API |
+| 主要入口 | Web、CLI/TUI、桌面壳（可选）、JetBrains/Neovim（ACP）、A2A API；VS Code 扩展已移除 |
 | 代码规模 | `src/spark` 190 个 Python 源文件（mypy 口径） |
 | 最近全量基线 | 见 §2.6；本轮新增定向测试、真实本地模型验收与 120 例 Autopilot 压力矩阵 |
-| 五平台 | GitHub `badhope/spark`、`X33834/spark`、`Morningstar202604/spark`；Gitee `badhope/spark`；GitCode `badhope/spark` |
+| 推送平台 | GitHub `badhope/spark`、Gitee `badhope/spark`、GitCode `badhope/spark` |
 
 ## 1. 当前核心状态
 
@@ -36,7 +39,7 @@ Spark 是 AI 编程应用，不是通用办公套件，也不是单一 IDE 插�
 
 | 层 | 当前实现 | 边界 |
 |---|---|---|
-| 入口层 | Web、CLI/TUI、桌面壳、VS Code、ACP、A2A | 多入口共用同一套后端能力，不各自维护第二套 Agent |
+| 入口层 | Web、CLI/TUI、桌面壳（可选）、ACP、A2A | 多入口共用同一套后端能力；VS Code 扩展已移除 |
 | 会话层 | LangGraph 状态机 + SSE + 持久化 turn checkpoint | 审批挂起可恢复；进程崩溃后的无人值守续跑仍需加强 |
 | Agent 层 | ReAct + 工具循环 + 声明式子 Agent + Goal + Workflow DAG + Autopilot 状态机 | 无人值守闭环第一版可用；队列调度、崩溃恢复、真实长任务基准仍缺 |
 | 工具层 | 文件/搜索/Shell/PTY/Git/LSP/浏览器/Notebook/MCP/插件 | 所有执行必须经过 Registry、审批与沙箱 |
@@ -111,7 +114,7 @@ Spark 是 AI 编程应用，不是通用办公套件，也不是单一 IDE 插�
 | 手机端独立壳、底部导航、两步审批、语音输入 | ✅ | `MobileShell.tsx`、`useIsMobile.ts`；`tests/test_ui_a11y.py`、`test_ui_browser.py` |
 | 远程扫码、设备令牌、在线心跳、审计、Web Push | ✅ | `web/remote_access.py`、`remote.py`、`web_push.py` |
 | 会话租约、设备冲突、限时 device_admin | ✅ | `web/state.py`、`web/lease.py`、`device_admin.py` |
-| VS Code 原生聊天、内联 diff、诊断、VSIX | ✅ | `vscode-spark/` |
+| VS Code 原生聊天、内联 diff、诊断、VSIX | 已移除 | 2026-12-03 删除 `vscode-spark/` |
 | Zed / JetBrains / Neovim ACP 接入 | ✅ | `ide.py`、`acp_server.py` |
 | A2A Agent Card、message/send、SSE 流式 | ✅ | `a2a_server.py` |
 | 单文件 HTML 分享、导入导出、归档 | ✅ | `web/_handlers_sessions.py` |

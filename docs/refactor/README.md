@@ -1,3 +1,5 @@
+> **状态提示：** 本目录是 2026-12-02 的重构执行手册，其中 `/root/spark-dev`、线上发布、自动部署等已不适用（服务器已下线）。当前分层与重建顺序以 `docs/architecture/LAYERS.md`、`docs/architecture/LANGUAGE_MATRIX.md`、`docs/rebuild/BUILD_ORDER.md` 为准。
+
 # Spark 改造计划 · 总入口
 
 > 所有改造工作的唯一入口。人来领任务，AI 也来领任务。

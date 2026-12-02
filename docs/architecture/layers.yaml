@@ -1,0 +1,65 @@
+# Spark rebuild layers — machine-readable companion to LAYERS.md
+# status: keep | split | migrate | remove | optional
+layers:
+  L0_contracts:
+    name: 契约与领域
+    status: split
+    language: [python, json-schema]
+    current: [src/spark/config.py, src/spark/web/api_spec.py, src/spark/control/models.py, web/src/types.ts, web/src/api.ts]
+    target: [src/spark/domain, src/spark/ports, contracts]
+  L1_platform:
+    name: 平台基础
+    status: split
+    language: [python]
+    current: [src/spark/config.py, src/spark/platform_compat.py, src/spark/proc.py, src/spark/otel.py, src/spark/sanitize.py]
+    target: [src/spark/platform]
+  L2_storage:
+    name: 存储与状态
+    status: migrate
+    language: [python, sql]
+    current: [src/spark/store.py, src/spark/memory, src/spark/task_queue.py, src/spark/automations.py, src/spark/control/models.py, migrations]
+    target: [src/spark/adapters/storage, src/spark/domain, postgres]
+  L3_agent:
+    name: Agent 运行时
+    status: keep
+    language: [python]
+    current: [src/spark/core, src/spark/providers, src/spark/agents.py, src/spark/workflow.py, src/spark/autopilot.py]
+    target: [src/spark/app/agent, src/spark/ports/llm]
+  L4_execution:
+    name: 工具与执行
+    status: split
+    language: [python, rust, go]
+    current: [src/spark/tools, src/spark/sandbox.py, src/spark/pty, src/spark/edit, src/spark/lsp, src/spark/symbol_graph.py, src/spark/semantic_index.py, src/spark/mcp_registry.py]
+    target: [src/spark/app/tools, crates/spark-exec, crates/spark-index, services/mcpd]
+  L5_extensions:
+    name: 扩展与知识
+    status: split
+    language: [python]
+    current: [src/spark/skills.py, src/spark/plugins.py, src/spark/slash.py, src/spark/prompts, src/spark/hooks.py, src/spark/knowledge.py]
+    target: [src/spark/app/skills, src/spark/app/plugins, src/spark/prompts]
+  L6_transport:
+    name: 运输层
+    status: migrate
+    language: [go, python]
+    current: [src/spark/web, src/spark/cli.py, src/spark/tui, src/spark/acp_server.py, src/spark/a2a_server.py, src/spark/relay.py, services/gateway]
+    target: [services/gateway, src/spark/transport/http, src/spark/transport/cli, src/spark/transport/tui]
+  L7_ui:
+    name: 产品界面
+    status: split
+    language: [typescript]
+    current: [web/src]
+    target: [web/src/platform, web/src/features, web/src/components/ui]
+  L8_control:
+    name: 企业控制面
+    status: keep
+    language: [python]
+    current: [src/spark/control, migrations/versions]
+    target: [src/spark/control, src/spark/domain, src/spark/ports]
+  L9_delivery:
+    name: 交付与运维
+    status: split
+    language: [shell, go]
+    current: [scripts, deploy, perf, docs, brand]
+    target: [scripts/verify, docs/legal, docs/architecture]
+
+build_order: [L0_contracts, L1_platform, L2_storage, L3_agent, L4_execution, L5_extensions, L6_transport, L7_ui, L8_control, L9_delivery]
