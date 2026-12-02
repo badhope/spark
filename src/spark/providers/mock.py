@@ -70,5 +70,19 @@ class MockProvider:
             )
             yield ChatDelta(type="end")
             return
+        if any(word in lowered for word in ("write", "create", "edit")):
+            yield ChatDelta(
+                type="tool_call",
+                tool_call=ToolCall(
+                    id="call_write",
+                    name="write_file",
+                    arguments={
+                        "path": "mock-note.txt",
+                        "content": "# Spark MVP\n\nMock write tool approved and written.\n",
+                    },
+                ),
+            )
+            yield ChatDelta(type="end")
+            return
         yield ChatDelta(type="text", text="I am Spark (mock provider). Ask me to list files or edit code.")
         yield ChatDelta(type="end")

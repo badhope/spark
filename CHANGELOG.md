@@ -3,6 +3,21 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.5] - 2026-12-03
+
+### Added
+
+- Mock 演示 provider 支持 `write_file`：输入包含 create/write/edit 时发起写文件工具调用，用于本地演示“审批 → 写入 → 工作台变更”的完整链路，不连接任何真实模型。
+
+### Verified
+
+- 浏览器 E2E：新建会话 → 输入 `create file report.md` → 中风险审批卡（`write_file mock-note.txt`，3 行 diff）→ 允许本次 → 文件实际落盘 → 工作台变更列表出现 `mock-note.txt`。
+- 手机 390×844 与桌面 1440×900 首屏、工作台文件/变更正常。
+
+### Changed
+
+- 版本测试 22 项通过（新增 Mock 写文件工具调用断言）。
+
 ## [1.0.4] - 2026-12-03
 
 ### Removed
