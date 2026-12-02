@@ -103,7 +103,7 @@ export function SessionRowItem({
       type="button"
       onClick={() => onOpen(row.id)}
       className={cls(
-        "group flex w-full items-center gap-3 rounded-lg px-2.5 text-left transition-colors hover:bg-hover",
+        "group flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg px-2.5 text-left transition-colors hover:bg-hover",
         dense ? "py-2" : "py-2.5",
         active && "bg-selected/60",
       )}

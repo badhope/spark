@@ -62,13 +62,13 @@ export function OverviewPage({
 
       {current ? (
         <Card className="overflow-hidden">
-          <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
             <div className="min-w-0">
               <p className="text-[10.5px] uppercase tracking-[0.1em] text-ink3">继续上次会话</p>
               <p className="mt-1 truncate text-[15px] font-semibold text-ink">
                 {current.title && current.title !== "untitled" ? current.title : "未命名会话"}
               </p>
-              <p className="mt-1 flex items-center gap-1.5 truncate text-[11.5px] text-ink3">
+              <p className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-[11.5px] text-ink3">
                 <IconFolder size={11} />
                 {current.workdir}
                 <span className="text-line2">·</span>
