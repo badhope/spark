@@ -179,7 +179,7 @@ def hero_html(lang: str) -> str:
         <div class="tag t4"><span>04</span>ROLL BACK</div>
       </section>
     </div>
-    <footer><span>github.com/badhope/spark</span><span><b>v0.15.9</b> · MIT · 2000+ tests green</span></footer>
+    <footer><span>github.com/badhope/spark</span><span><b>v1.0.0</b> · Noncommercial · MVP baseline</span></footer>
     </div></body></html>"""
 
 
