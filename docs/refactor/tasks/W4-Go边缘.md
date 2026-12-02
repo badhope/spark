@@ -69,3 +69,5 @@ pair_claim=200           # 新设备可经 Go 领取令牌
 ```
 
 尚未完成：nginx 灰度、SSE 黄金回放 20 条、1,000 并发回放、7 天 5xx 观察。
+
+**切流前必须先改 nginx token 头**：当前 `sites-available/opencode` 用 `proxy_set_header X-Spark-Token <固定值>` 覆盖客户端令牌；切 Go 边缘前改成 `$http_x_spark_token`（无令牌时留空），否则所有设备都会退化成同一个固定身份，吊销和按设备限流失效。
