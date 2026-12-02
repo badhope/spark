@@ -62,7 +62,7 @@ def _handle_approval(handler: HandlerBase, body: dict) -> None:
         return
     approver = runtime.approver if runtime is not None else state.approver
     if approver is None:
-        handler._json(400, {"error": "approval disabled (full-auto)"})
+        handler._json(200, {"ok": True, "handled": False, "note": "approval_disabled"})
         return
     action = str(body.get("decision") or "").strip()
     if action not in {"allow", "allow_always", "deny"}:

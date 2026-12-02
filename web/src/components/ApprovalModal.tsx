@@ -65,12 +65,13 @@ export const ApprovalModal = memo(function ApprovalModal() {
       // Centred dialog, not a bottom sheet: the composer is also pinned to the
       // bottom of the viewport, so anchoring the card there put its action row
       // underneath the input box (buttons half-covered, ugly and easy to miss).
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 backdrop-blur-[2px] sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
       role="alertdialog"
       aria-live="assertive"
       aria-label={t("approval.title", lang)}
     >
-      <div className="anim-fade-up flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]">
+      <div className="anim-fade-up flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow)] sm:max-h-[86vh] sm:rounded-2xl sm:pb-0">
+        <div className="mx-auto mt-1.5 h-1 w-9 shrink-0 rounded-full bg-line sm:hidden" />
         <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-warn/15 text-warn">
             {hasDiff ? (
@@ -88,7 +89,7 @@ export const ApprovalModal = memo(function ApprovalModal() {
           </span>
         </div>
 
-        <div className="max-h-[40vh] overflow-y-auto px-3 py-3 sm:px-4">
+        <div className="max-h-[46dvh] overflow-y-auto overscroll-contain px-4 py-3 sm:max-h-[40vh] sm:px-4">
           <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink2">{info.summary}</p>
           {hasDiff && (
             <div className="mt-2">
@@ -117,19 +118,19 @@ export const ApprovalModal = memo(function ApprovalModal() {
         {/* Buttons share the row instead of each claiming w-full: with three
             full-width buttons in a flex row the last one was pushed outside the
             card and its text wrapped to one character per line. */}
-        <div className="flex shrink-0 flex-col gap-2 border-t border-line bg-panel2 px-3 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-4">
+        <div className="flex shrink-0 flex-col gap-2 border-t border-line bg-panel2 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-4">
           <button
             ref={denyRef}
             type="button"
             onClick={() => handleApproval("deny")}
             disabled={busy}
-            className="inline-flex h-8.5 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3.5 text-sm font-medium text-ink2 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 sm:w-auto"
+            className="inline-flex h-11 w-full shrink-0 sm:h-8.5 items-center justify-center whitespace-nowrap rounded-lg px-3.5 text-sm font-medium text-ink2 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 sm:w-auto"
           >
             {t("approval.deny", lang)}
           </button>
           <Button
             variant="outline"
-            className="shrink-0 whitespace-nowrap"
+            className="min-h-11 w-full shrink-0 whitespace-nowrap sm:min-h-0 sm:w-auto"
             onClick={() => handleApproval("allow")}
             disabled={busy}
           >
@@ -137,7 +138,7 @@ export const ApprovalModal = memo(function ApprovalModal() {
           </Button>
           <Button
             variant="primary"
-            className="shrink-0 whitespace-nowrap"
+            className="min-h-11 w-full shrink-0 whitespace-nowrap sm:min-h-0 sm:w-auto"
             onClick={() => handleApproval("allow_always")}
             disabled={busy}
           >
