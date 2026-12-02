@@ -86,3 +86,6 @@ npm-debug.log*
 
 # MkDocs local build output
 /site/
+
+# Local Go gateway build output
+/spike/gateway/bin/

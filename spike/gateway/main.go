@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -28,11 +29,14 @@ import (
 )
 
 type config struct {
-	addr     string
-	upstream string
-	token    string
-	rps      float64
-	burst    float64
+	addr         string
+	upstream     string
+	token        string
+	devicesPath  string
+	staticDir    string
+	requireToken bool
+	rps          float64
+	burst        float64
 }
 
 func main() {
@@ -40,6 +44,9 @@ func main() {
 	flag.StringVar(&cfg.addr, "addr", "127.0.0.1:8081", "listen address")
 	flag.StringVar(&cfg.upstream, "upstream", "http://127.0.0.1:8080", "python worker base URL")
 	flag.StringVar(&cfg.token, "token", os.Getenv("SPARK_GATEWAY_TOKEN"), "device token required from remote callers (empty = loopback only)")
+	flag.StringVar(&cfg.devicesPath, "devices", os.Getenv("SPARK_DEVICES_FILE"), "paired-device JSON file (empty = -token only)")
+	flag.StringVar(&cfg.staticDir, "static", "", "built web directory whose assets are served by this edge")
+	flag.BoolVar(&cfg.requireToken, "require-token", false, "require a device token even from loopback (set true behind nginx)")
 	flag.Float64Var(&cfg.rps, "rps", 200, "per-IP requests per second")
 	flag.Float64Var(&cfg.burst, "burst", 400, "per-IP burst")
 	flag.Parse()
@@ -86,15 +93,94 @@ func newRouter(cfg config, upstream *url.URL, logger *slog.Logger) http.Handler 
 	proxy := newProxy(upstream)
 	limiter := newIPLimiter(cfg.rps, cfg.burst)
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"ok":true}`))
-	})
-	mux.Handle("/", proxy)
+	var devices *deviceTokenVerifier
+	if cfg.devicesPath != "" {
+		devices = newDeviceTokenVerifier(cfg.devicesPath, logger)
+	}
+	check := func(token string) bool {
+		if cfg.token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(cfg.token)) == 1 {
+			return true
+		}
+		return devices != nil && devices.Valid(token)
+	}
 
-	return withRequestID(logger, limiter.wrap(auth(cfg.token, mux)))
+	// Only /api/* reaches the Python worker. Static and health endpoints are
+	// handled here so a phone never needs a token just to load JavaScript.
+	api := http.NewServeMux()
+	api.Handle("/", proxy)
+	protected := authWithCheck(check, !cfg.requireToken, api)
+
+	var indexHTML []byte
+	if cfg.staticDir != "" {
+		indexHTML, _ = os.ReadFile(filepath.Join(cfg.staticDir, "index.html"))
+	}
+	assets := http.FileServer(http.Dir(cfg.staticDir))
+	assets = cacheImmutable(assets)
+
+	root := http.NewServeMux()
+	root.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, `{"ok":true}`)
+	})
+	root.HandleFunc("/readyz", readyHandler(upstream))
+	root.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if cfg.staticDir != "" && strings.HasPrefix(r.URL.Path, "/assets/") {
+			assets.ServeHTTP(w, r)
+			return
+		}
+		if cfg.staticDir != "" && r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead) && len(indexHTML) > 0 {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = w.Write(indexHTML)
+			return
+		}
+		// Pairing claim is the one unauthenticated API mutation: the one-time
+		// code is the credential, and the phone has no token yet.
+		if r.URL.Path == "/api/pair/claim" {
+			proxy.ServeHTTP(w, r)
+			return
+		}
+		protected.ServeHTTP(w, r)
+	}))
+
+	return withRequestID(logger, limiter.wrap(root))
+}
+
+func writeJSON(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(body))
+}
+
+func cacheImmutable(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func readyHandler(upstream *url.URL) http.HandlerFunc {
+	client := &http.Client{Timeout: 2 * time.Second}
+	target := *upstream
+	target.Path = "/"
+	target.RawQuery = ""
+	return func(w http.ResponseWriter, r *http.Request) {
+		req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target.String(), nil)
+		if err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, `{"ok":false,"upstream":"invalid"}`)
+			return
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, `{"ok":false,"upstream":"unreachable"}`)
+			return
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode >= 500 {
+			writeJSON(w, http.StatusServiceUnavailable, `{"ok":false,"upstream":"failing"}`)
+			return
+		}
+		writeJSON(w, http.StatusOK, `{"ok":true}`)
+	}
 }
 
 func newProxy(upstream *url.URL) *httputil.ReverseProxy {
@@ -116,22 +202,27 @@ func newProxy(upstream *url.URL) *httputil.ReverseProxy {
 
 // auth accepts a device token in either header we already use in production.
 func auth(token string, next http.Handler) http.Handler {
+	return authWithCheck(func(supplied string) bool {
+		return token != "" && subtle.ConstantTimeCompare([]byte(supplied), []byte(token)) == 1
+	}, true, next)
+}
+
+func authWithCheck(valid func(string) bool, bypassLoopback bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Loopback callers are the local operator (desktop/TUI), same rule the
-		// Python guard uses: no token needed.
-		if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && isLoopback(host) {
-			next.ServeHTTP(w, r)
-			return
-		}
-		if token == "" {
-			http.Error(w, `{"error":"gateway token not configured"}`, http.StatusForbidden)
-			return
+		// Direct loopback callers are the local operator (desktop/TUI). Behind
+		// nginx every request also arrives from loopback, so production must
+		// pass -require-token and authenticate the real caller.
+		if bypassLoopback {
+			if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && isLoopback(host) {
+				next.ServeHTTP(w, r)
+				return
+			}
 		}
 		supplied := r.Header.Get("X-Spark-Token")
 		if supplied == "" {
 			supplied = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		}
-		if subtle.ConstantTimeCompare([]byte(supplied), []byte(token)) != 1 {
+		if !valid(supplied) {
 			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 			return
 		}

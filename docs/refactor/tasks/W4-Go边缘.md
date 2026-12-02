@@ -48,3 +48,24 @@ PYTHONPATH=/root/spark-dev/src /opt/spark/venv/bin/python scripts/replay_golden.
 ```text
 （待填：压测数据、回放差异数、内存曲线、回退演练记录）
 ```
+
+## 证据（2026-12-02 影子切片）
+
+```text
+cd spike/gateway && go test -v ./...   # 12 passed
+go vet ./... && go build -o bin/sparkd .
+```
+
+真实 worker 冒烟（监听 127.0.0.1:8088，Host=badhope.top）：
+
+```text
+root_no_token=200        # Go 直接提供 index
+readyz=200               # Python worker 可达
+api_no_token=401         # /api/config 无令牌
+api_valid_token=200      # 真实配对设备令牌
+api_bad_token=401
+asset=200, Cache-Control: public, max-age=31536000, immutable
+pair_claim=200           # 新设备可经 Go 领取令牌
+```
+
+尚未完成：nginx 灰度、SSE 黄金回放 20 条、1,000 并发回放、7 天 5xx 观察。
