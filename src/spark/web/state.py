@@ -1560,7 +1560,6 @@ class SparkWebState:
                 # 两者不同说明有审批档案在覆盖。
                 "approval": self.cfg.agent.approval,
                 "effective_approval": self._effective_approval(),
-                "workdir_only": self.cfg.agent.workdir_only,
                 "sandbox_mode": self.cfg.agent.sandbox_mode,
                 "protected_paths": list(self.cfg.agent.protected_paths),
                 "shell_timeout_sec": self.cfg.agent.shell_timeout_sec,

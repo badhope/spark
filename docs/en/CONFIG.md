@@ -26,7 +26,6 @@ fields and limitations. The code is authoritative for defaults.
 | Field | Default | Description |
 | --- | --- | --- |
 | `approval` | `suggest` | `suggest` (ask on writes) / `auto-edit` (auto-apply edits) / `full-auto` (no prompts) |
-| `workdir_only` | `true` | Confine file access to the working directory |
 | `sandbox_mode` | `workspace` | `sandbox-only` (read-only) / `workspace` / `full-access` (outside workdir, protected paths still blocked) / `unrestricted` |
 | `protected_paths` | `[]` | Extra paths that are never written (Spark's own code and config are always protected) |
 | `shell_timeout_sec` | `60` | Per-command timeout (1–3600) |

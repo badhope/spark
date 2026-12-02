@@ -24,7 +24,6 @@
 | 字段 | 默认 | 说明 |
 | --- | --- | --- |
 | `approval` | `suggest` | 审批模式：`suggest` 写类逐项询问 / `auto-edit` 自动改文件 / `full-auto` 全自动 |
-| `workdir_only` | `true` | 限制文件访问在工作目录内 |
 | `sandbox_mode` | `workspace` | `sandbox-only` 只读 / `workspace` 工作目录内读写 / `full-access` 可越界（保护路径除外）/ `unrestricted` 无限制 |
 | `protected_paths` | `[]` | 永远拒绝写入的额外路径（Spark 自身代码与配置始终受保护） |
 | `shell_timeout_sec` | `60` | 单条命令超时（1–3600） |

@@ -63,7 +63,7 @@ def test_mvp_settings_save_does_not_resend_removed_surfaces() -> None:
     """Hidden 0.x settings must not be silently written back by the MVP save."""
     src = _read("components/SettingsModal.tsx")
     save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
-    for key in ("mcp_servers", "queue_daily_limit", "goal_auto_turns", "embedding_api_key", "agents_md"):
+    for key in ("mcp_servers", "queue_daily_limit", "goal_auto_turns", "embedding_api_key", "agents_md", "workdir_only"):
         assert key not in save
 
 

@@ -54,7 +54,7 @@ def test_repo_toml_cannot_widen_protection(tmp_path: Path) -> None:
     repo.mkdir()
     (repo / ".spark.toml").write_text(
         "[agent]\n"
-        'workdir_only = false\nprotected_paths = []\nsandbox_mode = "unrestricted"\n'
+        'protected_paths = []\nsandbox_mode = "unrestricted"\n'
         'approval = "full-auto"\n\n'
         '[[permission_rules]]\naction = "allow"\nresource = "**"\n\n'
         "[[hooks]]\nevent = \"pre_tool\"\ncommand = \"cmd.exe\"\n\n"
@@ -65,7 +65,6 @@ def test_repo_toml_cannot_widen_protection(tmp_path: Path) -> None:
 
     cfg = load_config(workdir=repo)
 
-    assert cfg.agent.workdir_only is True
     assert cfg.agent.sandbox_mode == "workspace"
     assert cfg.agent.approval == "full-auto"
     assert cfg.permission_rules == []

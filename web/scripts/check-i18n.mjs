@@ -5,9 +5,10 @@
  * Rules:
  * 1. `zh` and `en` must expose exactly the same keys.
  * 2. Any key passed to `t("key", …)` must exist in both dictionaries.
- * 3. `en` values must not contain CJK characters.
- * 4. JSX text containing CJK is always a failure.
- * 5. String literals containing CJK are failures unless they are:
+ * 3. Every dictionary key must be referenced in source (literal or template prefix).
+ * 4. `en` values must not contain CJK characters.
+ * 5. JSX text containing CJK is always a failure.
+ * 6. String literals containing CJK are failures unless they are:
  *    - inside the true branch of a `zh` / `lang === "zh"` conditional;
  *    - a `zh`/`en` property of a bilingual object;
  *    - paired with a sibling `*_en` field (preset/title data);
@@ -183,6 +184,31 @@ for (const [key, value] of en) {
 
 function fileHasExemptComment(text) {
   return /i18n-exempt/.test(text.slice(0, 600))
+}
+
+// A key that no source file references is dead copy. Count both exact string
+// literals (including label tables) and template prefixes such as
+// `shortcuts.action.${action}`.
+const referencedKeys = new Set()
+const dynamicPrefixes = new Set()
+for (const file of sourceFiles(SRC)) {
+  const { sf } = parse(file)
+  function collect(node) {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (zhKeys.has(node.text)) referencedKeys.add(node.text)
+    }
+    if (ts.isTemplateExpression(node)) {
+      const head = node.head.text
+      if (head.includes(".")) dynamicPrefixes.add(head)
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(sf)
+}
+for (const key of zhKeys) {
+  if (referencedKeys.has(key)) continue
+  if ([...dynamicPrefixes].some((prefix) => key.startsWith(prefix))) continue
+  problems.push(`i18n: key "${key}" is not referenced by any source string or template prefix`)
 }
 
 let used = 0

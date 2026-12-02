@@ -30,7 +30,6 @@ DENIED_AGENT_FIELDS = frozenset(
         "sandbox_mode",
         "network_access",
         "extra_dirs",
-        "workdir_only",
         "protected_paths",
         "format_on_write",
         "auto_review",

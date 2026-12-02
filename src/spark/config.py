@@ -129,7 +129,6 @@ class ProviderConfig(BaseModel):
 
 class AgentConfig(BaseModel):
     approval: ApprovalMode = "full-auto"
-    workdir_only: bool = True
     sandbox_mode: SandboxMode = "workspace"
     #: Protect repo internals and credential files by default.  These are
     #: workdir-relative prefixes and are enforced by the workspace sandbox;
@@ -506,7 +505,6 @@ api_key_env = "SPARK_API_KEY"
 
 [agent]
 approval = "full-auto"
-workdir_only = true
 sandbox_mode = "workspace"
 protected_paths = [".git", ".spark", ".env"]
 shell_timeout_sec = 60
@@ -700,9 +698,8 @@ def _sanitize_project_config(raw: dict[str, Any]) -> dict[str, Any]:
         agent.pop("approval", None)
         agent.pop("sandbox_mode", None)
         agent.pop("system_prompt", None)
-        # ``workdir_only`` and ``protected_paths`` decide whether the agent may
+        # ``sandbox_mode`` and ``protected_paths`` decide whether the agent may
         # leave the repository at all — a repo must not be able to widen them.
-        agent.pop("workdir_only", None)
         agent.pop("protected_paths", None)
         # A cloned repository must not redirect the browser to an attacker-
         # controlled CDP endpoint or reuse a saved logged-in profile. Both are
@@ -985,7 +982,6 @@ def _provider_table(cfg: SparkConfig) -> tomlkit.items.Table:
 def _agent_table(cfg: SparkConfig) -> tomlkit.items.Table:
     agent = tomlkit.table()
     agent.add("approval", cfg.agent.approval)
-    agent.add("workdir_only", cfg.agent.workdir_only)
     agent.add("sandbox_mode", cfg.agent.sandbox_mode)
     agent.add("protected_paths", list(cfg.agent.protected_paths))
     if cfg.agent.extra_dirs:

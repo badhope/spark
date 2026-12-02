@@ -1,11 +1,11 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.7"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.0.8"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.7-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.8-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -44,7 +44,7 @@ uv run spark web --provider mock --model mock --workdir .
 - **Context is tunable.** Auto-compact threshold, context budget, kept messages, history and fragment limits.
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-auto-pass-1.0.7.png" alt="Global auto-approve: write_file completes without a prompt" width="76%">
+  <img src="docs/mvp/screenshots/desktop-cleanup-1.0.8.png" alt="Global auto-approve: write_file completes without a prompt" width="76%">
 </p>
 
 <p align="center"><sub>Desktop: a write task runs immediately; the workbench still records the change.</sub></p>
@@ -52,7 +52,7 @@ uv run spark web --provider mock --model mock --workdir .
 ## Auto by default, not unbounded
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-agent-1.0.7.png" alt="Global auto-approve switch in Agent settings" width="76%">
+  <img src="docs/mvp/screenshots/desktop-agent-1.0.8.png" alt="Global auto-approve switch in Agent settings" width="76%">
 </p>
 
 “Global auto-approve” is the only execution-permission switch on the Agent page. On, every tool call runs directly. Off, writes and commands go back to per-action approval. The approval card has not disappeared; it is just no longer on the default path.
@@ -60,7 +60,7 @@ uv run spark web --provider mock --model mock --workdir .
 The real boundaries remain: deny rules, protected paths, and the sandbox. Auto-approve does not bypass them.
 
 <p align="center">
-  <img src="docs/mvp/screenshots/mobile-chat-1.0.7.png" alt="Mobile session with an auto-executed tool result" width="30%">
+  <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="Mobile session with an auto-executed tool result" width="30%">
 </p>
 
 ## What 1.0 is not yet
@@ -79,7 +79,7 @@ Current gaps:
 - `1.1.0` — minor: one complete capability slice returns (real provider E2E first).
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.0.7.md`](docs/mvp/VERIFICATION-1.0.7.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.0.8.md`](docs/mvp/VERIFICATION-1.0.8.md).
 
 ## Safety and license
 

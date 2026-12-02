@@ -118,7 +118,7 @@ Boundaries:
 - After 30 minutes the scope drops back to `device`. Grant, expiry and revoke write `device.admin.grant`, `device.admin.expired` and `device.admin.revoke` audit entries; every admin write is still audited by its normal path.
 - A pairing can use the admin scope once. Re-requesting after expiry or revocation returns `409`; revoke the device and pair again.
 - Allowed: non-shell settings (display, model, context, memory, knowledge, prompts, skills) and plugin enable/disable.
-- Denied: `agent.approval`, `agent.sandbox_mode`, `agent.network_access`, `agent.extra_dirs`, `agent.workdir_only`, `agent.protected_paths`, `agent.format_on_write`, `agent.auto_review`, `agent.allowed_tools`, `agent.shell_timeout_sec`, plus `hooks` / `mcp_servers`. These return `403 device_admin_field_denied`, so "settings" cannot be used to bypass approval or the sandbox.
+- Denied: `agent.approval`, `agent.sandbox_mode`, `agent.network_access`, `agent.extra_dirs`, `agent.protected_paths`, `agent.format_on_write`, `agent.auto_review`, `agent.allowed_tools`, `agent.shell_timeout_sec`, plus `hooks` / `mcp_servers`. These return `403 device_admin_field_denied`, so "settings" cannot be used to bypass approval or the sandbox.
 - Plugin toggles still honor the plugin manifest permission gate; the admin scope only removes the remote restriction on changing plugins.
 
 ## Reverse proxy checklist
@@ -173,4 +173,4 @@ This separates "remote-controlling the agent" from "remote-controlling the whole
 - **Page loads but messages do not stream**: disable proxy buffering and raise the read timeout.
 - **Revoke one phone**: use the trash icon in the device list. **Stop remote access** revokes all devices and closes the temporary LAN listener.
 
-Code lives in `src/spark/web/remote_access.py`, `remote.py`, `web_push.py`, `remote_api.py` and `routes.py`; the UI is `RemoteSection.tsx` / `RemotePush.tsx` / `RemoteUnlock.tsx` / `remotePush.ts`, with the Service Worker in `web/public/sw.js`. Regression coverage: `tests/test_remote_access.py`, `tests/test_remote_presence.py`, `tests/test_web_push.py`.
+Code lives in `src/spark/web/remote_access.py`, `remote.py`, `web_push.py`, `remote_api.py` and `routes.py`; the UI keeps only `RemoteUnlock.tsx` as the auth fallback, with the Service Worker in `web/public/sw.js`. Regression coverage: `tests/test_remote_access.py`, `tests/test_remote_presence.py`, `tests/test_web_push.py`.

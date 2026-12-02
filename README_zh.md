@@ -1,11 +1,11 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.7"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.0.8"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.7-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.8-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -44,7 +44,7 @@ uv run spark web --provider mock --model mock --workdir .
 - **上下文可调。** 自动压缩阈值、上下文预算、保留消息、历史与片段上限。
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-auto-pass-1.0.7.png" alt="默认全局自动通过：write_file 直接完成" width="76%">
+  <img src="docs/mvp/screenshots/desktop-cleanup-1.0.8.png" alt="默认全局自动通过：write_file 直接完成" width="76%">
 </p>
 
 <p align="center"><sub>桌面：输入写文件任务后直接执行，不再弹审批；工作台仍能看到变更。</sub></p>
@@ -52,7 +52,7 @@ uv run spark web --provider mock --model mock --workdir .
 ## 默认自动，不等于没有边界
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-agent-1.0.7.png" alt="Agent 设置里的全局自动通过开关" width="76%">
+  <img src="docs/mvp/screenshots/desktop-agent-1.0.8.png" alt="Agent 设置里的全局自动通过开关" width="76%">
 </p>
 
 “全局自动通过”是 Agent 页唯一的执行权限开关。开启后所有工具调用直接执行；关闭后写文件与命令逐项审批。审批卡没有消失，只是不再挡在默认路径上。
@@ -60,7 +60,7 @@ uv run spark web --provider mock --model mock --workdir .
 真正的安全边界留在下面三层：deny 规则、保护路径、沙箱。自动通过不会绕过它们。
 
 <p align="center">
-  <img src="docs/mvp/screenshots/mobile-chat-1.0.7.png" alt="手机会话：自动执行后的工具结果" width="30%">
+  <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="手机会话：自动执行后的工具结果" width="30%">
 </p>
 
 ## 1.0 暂不包含
@@ -79,7 +79,7 @@ uv run spark web --provider mock --model mock --workdir .
 - `1.1.0` — minor：接回一个完整能力切片（先做真实 Provider E2E）。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.7.md`](docs/mvp/VERIFICATION-1.0.7.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.8.md`](docs/mvp/VERIFICATION-1.0.8.md)。
 
 ## 安全与许可证
 

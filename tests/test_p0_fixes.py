@@ -88,7 +88,6 @@ def test_save_config_roundtrip_preserves_agent_context_memory(tmp_path: Path) ->
     cfg = SparkConfig()
     cfg.agent.sandbox_mode = "full-access"
     cfg.agent.approval = "auto-edit"
-    cfg.agent.workdir_only = False
     cfg.agent.shell_timeout_sec = 42
     cfg.agent.max_tool_rounds = 17
     cfg.agent.max_output_chars = 1234
@@ -106,7 +105,6 @@ def test_save_config_roundtrip_preserves_agent_context_memory(tmp_path: Path) ->
     loaded = load_config(config_path=path, workdir=tmp_path)
     assert loaded.agent.sandbox_mode == "full-access"
     assert loaded.agent.approval == "auto-edit"
-    assert loaded.agent.workdir_only is False
     assert loaded.agent.shell_timeout_sec == 42
     assert loaded.agent.max_tool_rounds == 17
     assert loaded.agent.max_output_chars == 1234

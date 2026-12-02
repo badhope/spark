@@ -90,7 +90,7 @@
 | 节 | 可写字段 |
 | --- | --- |
 | `provider` | `name`、`base_url`、`model`、`api_key`（空 = 保留）、`api_key_env`（合法环境变量名）、`api_keys`、`fallback_models`、`small_model` |
-| `agent` | `approval`、`sandbox_mode`、`effort`、`workdir_only`、`protected_paths`、`system_prompt`、`show_*`、`shell_timeout_sec`、`max_tool_rounds`、`tool_preset`、`max_repeat_calls`、`max_turn_tokens`、`max_output_chars` |
+| `agent` | `approval`、`sandbox_mode`、`effort`、`protected_paths`、`system_prompt`、`show_*`、`shell_timeout_sec`、`max_tool_rounds`、`tool_preset`、`max_repeat_calls`、`max_turn_tokens`、`max_output_chars` |
 | `context` | `agents_md`（仅裸文件名）、`max_fragment_chars`、`history_budget_chars`、`max_context_tokens`、`compact_threshold`、`keep_recent_messages`、`repo_map_enabled`、`repo_map_max_chars`、`knowledge_enabled`、`knowledge_top_k`、`knowledge_max_chars` |
 | `memory` | `enabled`、`top_k`、`capacity`、`embedding_model`、`auto_extract`、`embedding_enabled`、`embedding_base_url`、`embedding_api_key`（空 = 保留）、`rerank_model` |
 | `replay` | `enabled` |

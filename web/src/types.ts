@@ -20,17 +20,7 @@ export interface SessionPending {
   busy?: boolean
   /** Monotonic SSE cursor of this session. */
   last_seq?: number
-}
-
-/** GET /api/sessions/{id}/events：SSE 断线补事件。 */
-export interface SessionEventsPage {
-  session_id: string
-  events: ChatEvent[]
-  reset_required: boolean
-  last_seq: number
-}
-
-/** Structured provider failure shown in chat and on the configuration banner. */
+}/** Structured provider failure shown in chat and on the configuration banner. */
 export interface ModelErrorInfo {
   code: string
   title: string
@@ -132,7 +122,6 @@ export interface FullConfig {
   }
   agent: {
     approval: string
-    workdir_only: boolean
     sandbox_mode: string
     protected_paths: string[]
     shell_timeout_sec: number
@@ -241,7 +230,6 @@ export interface SettingsPayload {
   }
   agent: {
     approval: string
-    workdir_only: boolean
     sandbox_mode: string
     protected_paths: string[]
     shell_timeout_sec: number
@@ -453,12 +441,6 @@ export interface CostBreakdownRow {
   cost_usd: number | null
 }
 
-export interface CostReport {
-  session: Status["session_tokens"]
-  by_model: CostBreakdownRow[]
-  budget_usd: number | null
-}
-
 export interface ModelProfile {
   id: string
   name: string
@@ -471,27 +453,4 @@ export interface ModelProfile {
   api_keys?: string[]
   fallback_models?: string[]
   small_model?: string
-}
-
-export interface WorkflowGraphNode {
-  id: string
-  role: string
-  agent?: string
-  prompt?: string
-  status: string
-}
-
-export interface WorkflowGraphEdge {
-  from: string
-  to: string
-}
-
-export interface WorkflowGraphState {
-  name: string
-  statuses: Record<string, string>
-  graph: {
-    name?: string
-    nodes: WorkflowGraphNode[]
-    edges: WorkflowGraphEdge[]
-  }
 }

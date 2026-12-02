@@ -346,7 +346,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
         },
         agent: {
           approval: cfg.agent.approval,
-          workdir_only: cfg.agent.workdir_only,
           sandbox_mode: cfg.agent.sandbox_mode,
           protected_paths: protectedText.split("\n").map((s) => s.trim()).filter(Boolean),
           shell_timeout_sec: cfg.agent.shell_timeout_sec,

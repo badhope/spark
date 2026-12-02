@@ -30,7 +30,6 @@ SETTABLE: dict[str, tuple[str, type]] = {
     "provider.api_key": ("provider.api_key", str),
     "provider.api_key_env": ("provider.api_key_env", str),
     "agent.approval": ("agent.approval", str),
-    "agent.workdir_only": ("agent.workdir_only", bool),
     "agent.sandbox_mode": ("agent.sandbox_mode", str),
     "agent.shell_timeout_sec": ("agent.shell_timeout_sec", int),
     "agent.max_tool_rounds": ("agent.max_tool_rounds", int),

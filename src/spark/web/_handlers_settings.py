@@ -153,9 +153,6 @@ def _parse_agent_numbers(agent_in: dict, state) -> dict[str, Any] | str:
     下次 ``load_config`` 直接抛 ConfigError 并自愈重置——用户看到的是设置丢失。
     """
     try:
-        workdir_only = bool(
-            agent_in.get("workdir_only", state.cfg.agent.workdir_only)
-        )
         shell_timeout_sec = int(
             agent_in.get("shell_timeout_sec", state.cfg.agent.shell_timeout_sec)
         )
@@ -196,7 +193,6 @@ def _parse_agent_numbers(agent_in: dict, state) -> dict[str, Any] | str:
     except (TypeError, ValueError):
         return "invalid agent numbers"
     return {
-        "workdir_only": workdir_only,
         "shell_timeout_sec": shell_timeout_sec,
         "max_tool_rounds": max_tool_rounds,
         "max_output_chars": max_output_chars,
@@ -597,7 +593,6 @@ def _apply_agent_settings(
     cfg.agent.browser_cdp_endpoint = fields["browser_cdp_endpoint"]
     cfg.agent.browser_headless = fields["browser_headless"]
     cfg.agent.browser_site_rules = fields["browser_site_rules"]
-    cfg.agent.workdir_only = numbers["workdir_only"]
     cfg.agent.shell_timeout_sec = numbers["shell_timeout_sec"]
     cfg.agent.max_tool_rounds = numbers["max_tool_rounds"]
     cfg.agent.max_output_chars = numbers["max_output_chars"]

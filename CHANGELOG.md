@@ -3,6 +3,28 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.8] - 2026-12-03
+
+### Changed
+
+- `workdir_only` 与 `sandbox_mode` 合并为单一沙箱来源：删除 `workdir_only` 字段、模板、序列化、设置读写与前端 payload，约束仍由 `sandbox_mode` 执行。
+- i18n 闸门增加“每个 key 必须被源码引用”的检查，并识别 `approval.risk.` / `approval.note.` / `shortcuts.action.` 动态前缀。
+
+### Removed
+
+- 60 个无外部引用的前端 API 函数与 28 个孤立类型，`web/src/api.ts` 从 1,782 行降到 713 行。
+- 1,328 条未引用 i18n 词条（中英各 664），`web/src/i18n.ts` 从 2,320 行降到 956 行，保留 455 个键。
+- 无导入的前端模块 `RemotePush.tsx`、`Visuals.tsx`、`remotePush.ts`，以及对应 push API 与文案。
+- 配置文档、示例配置和 `AGENTS.md` 中已不存在的 `workdir_only` 说明。
+
+### Verified
+
+- 前端构建通过：383 modules，主包 274.89KB（gzip 83.06KB），SettingsModal 44.36KB；较 1.0.7 主包缩小 20.2%。
+- i18n gate：455 keys aligned，400 个 `t()` 调用全部解析。
+- 核心回归 64 项通过；设置/审批后端回归通过。
+- 桌面 1440×900 浏览器复查首屏、模型页与 Agent 页，未出现裸 i18n key。
+- 验收记录：`docs/mvp/VERIFICATION-1.0.8.md`。
+
 ## [1.0.7] - 2026-12-03
 
 ### Changed

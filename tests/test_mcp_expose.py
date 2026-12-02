@@ -13,7 +13,6 @@ def _cfg(workdir: Path) -> SparkConfig:
     cfg = SparkConfig()
     cfg.provider.name = "mock"
     cfg.agent.approval = "full-auto"
-    cfg.agent.workdir_only = True
     return cfg
 
 
@@ -59,7 +58,7 @@ def test_handler_executes_through_registry(tmp_path: Path) -> None:
     result = asyncio.run(read_file.fn(path="a.txt"))
     assert '"ok": true' in result and "hello" in result
 
-    # 越界路径被沙箱拦截（workdir_only）
+    # 越界路径被 workspace 沙箱拦截
     outside = tmp_path.parent / "secret.txt"
     outside.write_text("secret", encoding="utf-8")
     blocked = asyncio.run(read_file.fn(path=str(outside)))
