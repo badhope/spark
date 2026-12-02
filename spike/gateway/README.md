@@ -34,7 +34,7 @@ go run ./cmd/fakeupstream -addr 127.0.0.1:19001 &
 | 非流式并发 | 3,000 请求 / 300 并发，0 失败，6,530 rps，p50 41ms / p95 82ms / p99 105ms |
 | SSE 常驻 | 500 条并发流同时保持 3s，0 失败 |
 | 进程占用 | RSS 45 MB，10 个 OS 线程（连接是 goroutine，不占线程） |
-| 二进制 | 8.4 MB，冷启动 < 100ms |
+| 二进制 | 11.1 MB，冷启动 < 100ms |
 
 对比之下，Python 侧是 `ThreadingHTTPServer`：一条 SSE 占一个线程，千级连接就是千级线程。
 这里的数字只说明"壳"的容量，不代表真实回合吞吐（那取决于 worker 池）。

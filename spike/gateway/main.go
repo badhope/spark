@@ -110,10 +110,6 @@ func newRouter(cfg config, upstream *url.URL, logger *slog.Logger) http.Handler 
 	api.Handle("/", proxy)
 	protected := authWithCheck(check, !cfg.requireToken, api)
 
-	var indexHTML []byte
-	if cfg.staticDir != "" {
-		indexHTML, _ = os.ReadFile(filepath.Join(cfg.staticDir, "index.html"))
-	}
 	assets := http.FileServer(http.Dir(cfg.staticDir))
 	assets = cacheImmutable(assets)
 
@@ -127,10 +123,9 @@ func newRouter(cfg config, upstream *url.URL, logger *slog.Logger) http.Handler 
 			assets.ServeHTTP(w, r)
 			return
 		}
-		if cfg.staticDir != "" && r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead) && len(indexHTML) > 0 {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if cfg.staticDir != "" && r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 			w.Header().Set("Cache-Control", "no-cache")
-			_, _ = w.Write(indexHTML)
+			http.ServeFile(w, r, filepath.Join(cfg.staticDir, "index.html"))
 			return
 		}
 		// Pairing claim is the one unauthenticated API mutation: the one-time
