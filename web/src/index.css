@@ -1128,3 +1128,15 @@ body::after {
     opacity: 0.45;
   }
 }
+
+
+
+@media (max-width: 640px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  textarea, input[type="text"], input[type="search"] { font-size: 16px; }
+  .sheet-safe { padding-bottom: env(safe-area-inset-bottom); }
+}
