@@ -24,14 +24,6 @@ def test_package_version_matches_pyproject() -> None:
     assert __version__ == _pyproject_version()
 
 
-def test_vscode_extension_version_matches_pyproject() -> None:
-    """The VSIX must not advertise a version the CLI does not have."""
-    import json
-
-    pkg = json.loads((ROOT / "vscode-spark" / "package.json").read_text(encoding="utf-8"))
-    assert pkg["version"] == _pyproject_version()
-
-
 def test_changelog_has_an_entry_for_the_current_version() -> None:
     version = _pyproject_version()
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

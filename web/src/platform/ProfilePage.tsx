@@ -102,7 +102,7 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
           title="智能体、技能与 MCP"
           desc="查看平台当前可调用的能力。"
           action="查看"
-          onClick={() => setPage("capabilities")}
+          onClick={() => openSettingsAt("agent")}
         />
       </section>
 

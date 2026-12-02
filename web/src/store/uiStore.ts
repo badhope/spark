@@ -6,11 +6,8 @@ import type { CheckpointRow } from "../api"
 
 export type WorkbenchTab = "files" | "changes" | "run" | "web" | "trace" | "tasks"
 
-/** Phone shell top-level view. Desktop ignores this. */
-export type MobileTab = "home" | "chat"
-
-/** Platform-level surface. Desktop and phone share one information architecture. */
-export type PlatformPage = "overview" | "projects" | "sessions" | "capabilities" | "profile" | "devices" | "chat"
+/** Conversation-first surfaces. There is no separate overview/projects/sessions page. */
+export type PlatformPage = "chat" | "profile" | "devices"
 
 export type SettingsTab =
   | "model"
@@ -54,16 +51,12 @@ interface UiState {
   palette: Palette
   setPalette: (p: Palette) => void
   settingsOpen: boolean
-  mobileTab: MobileTab
   platformPage: PlatformPage
-  mobileApprovalOpen: boolean
   sidebarOpen: boolean
   rightPanelOpen: boolean
   workbenchTab: WorkbenchTab
   paletteOpen: boolean
   checkpointsOpen: boolean
-  filesOpen: boolean
-  browserOpen: boolean
   terminalOpen: boolean
   graphOpen: boolean
   replayOpen: boolean
@@ -80,9 +73,7 @@ interface UiState {
   closeSettings: () => void
   settingsTab: SettingsTab | null
   setSettingsTab: (tab: SettingsTab | null) => void
-  setMobileTab: (tab: MobileTab) => void
   setPlatformPage: (page: PlatformPage) => void
-  setMobileApprovalOpen: (open: boolean) => void
   toggleSidebar: () => void
   setSidebarOpen: (open: boolean) => void
   toggleRightPanel: () => void
@@ -92,10 +83,6 @@ interface UiState {
   setPaletteOpen: (open: boolean) => void
   openCheckpoints: () => void
   closeCheckpoints: () => void
-  openFiles: () => void
-  closeFiles: () => void
-  openBrowser: () => void
-  closeBrowser: () => void
   openTerminal: () => void
   closeTerminal: () => void
   openGraph: () => void
@@ -119,22 +106,18 @@ export const useUiStore = create<UiState>((set) => ({
   theme: initTheme(),
   palette: getStoredPalette(),
   settingsOpen: false,
-  mobileTab: "home",
   platformPage: (() => {
     try {
       const v = localStorage.getItem("spark-page")
-      if (v === "projects" || v === "sessions" || v === "capabilities" || v === "profile" || v === "devices" || v === "chat") return v as PlatformPage
+      if (v === "profile" || v === "devices") return v as PlatformPage
     } catch { /* ignore */ }
-    return "overview" as PlatformPage
+    return "chat" as PlatformPage
   })(),
-  mobileApprovalOpen: false,
   sidebarOpen: window.innerWidth >= 1024,
   rightPanelOpen: false,
   workbenchTab: "files",
   paletteOpen: false,
   checkpointsOpen: false,
-  filesOpen: false,
-  browserOpen: false,
   terminalOpen: false,
   graphOpen: false,
   replayOpen: false,
@@ -166,33 +149,26 @@ export const useUiStore = create<UiState>((set) => ({
   closeSettings: () => set({ settingsOpen: false }),
   settingsTab: null,
   setSettingsTab: (tab) => set({ settingsTab: tab }),
-  setMobileTab: (tab) => set({ mobileTab: tab, mobileApprovalOpen: false }),
   setPlatformPage: (page) => {
     try { localStorage.setItem("spark-page", page) } catch { /* ignore */ }
     set({ platformPage: page })
   },
-
-  setMobileApprovalOpen: (open) => set({ mobileApprovalOpen: open }),
 
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
   setRightPanelOpen: (open) => set({ rightPanelOpen: open }),
   setWorkbenchTab: (tab) => set({ workbenchTab: tab }),
-  openWorkbench: (tab) => set({ rightPanelOpen: true, workbenchTab: tab, settingsOpen: false, terminalOpen: false, graphOpen: false, browserOpen: false, filesOpen: false }),
+  openWorkbench: (tab) => set({ rightPanelOpen: true, workbenchTab: tab, settingsOpen: false, terminalOpen: false, graphOpen: false }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
 
-  openCheckpoints: () => set({ settingsOpen: false, checkpointsOpen: true, filesOpen: false, browserOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false }),
+  openCheckpoints: () => set({ settingsOpen: false, checkpointsOpen: true, graphOpen: false, replayOpen: false, terminalOpen: false }),
   closeCheckpoints: () => set({ checkpointsOpen: false }),
-  openFiles: () => set({ settingsOpen: false, checkpointsOpen: false, filesOpen: false, browserOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "files" }),
-  closeFiles: () => set({ filesOpen: false }),
-  openBrowser: () => set({ settingsOpen: false, checkpointsOpen: false, filesOpen: false, browserOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "web" }),
-  closeBrowser: () => set({ browserOpen: false }),
-  openTerminal: () => set({ settingsOpen: false, checkpointsOpen: false, filesOpen: false, browserOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "run" }),
+  openTerminal: () => set({ settingsOpen: false, checkpointsOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "run" }),
   closeTerminal: () => set({ terminalOpen: false }),
-  openGraph: () => set({ settingsOpen: false, checkpointsOpen: false, filesOpen: false, browserOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "trace" }),
+  openGraph: () => set({ settingsOpen: false, checkpointsOpen: false, graphOpen: false, replayOpen: false, terminalOpen: false, rightPanelOpen: true, workbenchTab: "trace" }),
   closeGraph: () => set({ graphOpen: false }),
-  openReplay: () => set({ settingsOpen: false, checkpointsOpen: false, filesOpen: false, browserOpen: false, graphOpen: false, replayOpen: true, terminalOpen: false }),
+  openReplay: () => set({ settingsOpen: false, checkpointsOpen: false, graphOpen: false, replayOpen: true, terminalOpen: false }),
   closeReplay: () => set({ replayOpen: false }),
   openHelp: () => set({ helpOpen: true }),
   closeHelp: () => set({ helpOpen: false }),

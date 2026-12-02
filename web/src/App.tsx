@@ -121,7 +121,7 @@ export default function App() {
       } else if (panel === "palette") {
         ui.setPaletteOpen(true)
       } else if (panel === "files") {
-        ui.openFiles()
+        ui.openWorkbench("files")
       } else if (panel === "checkpoints") {
         ui.openCheckpoints()
       }
@@ -174,9 +174,8 @@ export default function App() {
         if (tag === "input" || tag === "textarea" || target?.isContentEditable) return
         const ui = useUiStore.getState()
         const overlayOpen =
-          ui.paletteOpen || ui.settingsOpen || ui.checkpointsOpen || ui.filesOpen ||
-          ui.browserOpen || ui.graphOpen || ui.replayOpen || ui.terminalOpen ||
-          ui.helpOpen
+          ui.paletteOpen || ui.settingsOpen || ui.checkpointsOpen ||
+          ui.graphOpen || ui.replayOpen || ui.terminalOpen || ui.helpOpen
         if (overlayOpen) return
         if (useSessionStore.getState().approval) return
         if (useChatStore.getState().streaming) {

@@ -88,4 +88,4 @@ npm-debug.log*
 /site/
 
 # Local Go gateway build output
-/spike/gateway/bin/
+/services/gateway/bin/

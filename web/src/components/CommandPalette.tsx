@@ -38,8 +38,7 @@ export const CommandPalette = memo(function CommandPalette() {
   const setTheme = useUiStore((s) => s.setTheme)
   const openSettings = useUiStore((s) => s.openSettings)
   const openCheckpoints = useUiStore((s) => s.openCheckpoints)
-  const openFiles = useUiStore((s) => s.openFiles)
-  const openBrowser = useUiStore((s) => s.openBrowser)
+  const openWorkbench = useUiStore((s) => s.openWorkbench)
   const handleNewSession = useSessionStore((s) => s.handleNewSession)
   const sessions = useSessionStore((s) => s.sessions)
   const handleSwitch = useSessionStore((s) => s.handleSwitch)
@@ -146,7 +145,7 @@ export const CommandPalette = memo(function CommandPalette() {
         hint: "",
         icon: <IconFile size={15} />,
         run: () => {
-          openFiles()
+          openWorkbench("files")
           setOpen(false)
         },
       },
@@ -157,7 +156,7 @@ export const CommandPalette = memo(function CommandPalette() {
         hint: "",
         icon: <IconGlobe size={15} />,
         run: () => {
-          openBrowser()
+          openWorkbench("web")
           setOpen(false)
         },
       },
@@ -190,7 +189,7 @@ export const CommandPalette = memo(function CommandPalette() {
       },
     }))
     return [...base, ...sessionCmds]
-  }, [theme, lang, sessions, status, handleNewSession, handleSwitch, setOpen, openSettings, openCheckpoints, openFiles, openBrowser, setTheme, setLang])
+  }, [theme, lang, sessions, status, handleNewSession, handleSwitch, setOpen, openSettings, openCheckpoints, openWorkbench, setTheme, setLang])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

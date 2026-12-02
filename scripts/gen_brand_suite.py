@@ -2,7 +2,7 @@
 
 The geometry is defined once here and every surface is derived from it: the
 README lockup, the Web sidebar badge, the favicon, the PWA icons, the desktop
-``.ico`` and the VS Code extension icon. Run from the repository root::
+``.ico``. Run from the repository root::
 
     python scripts/gen_brand_suite.py
 
@@ -189,7 +189,6 @@ def write_rasters() -> None:
     _render(mark, WEB_PUBLIC / "icon-180.png", 180)
     _render(mark, WEB_PUBLIC / "icon-192.png", 192)
     _render(mark, WEB_PUBLIC / "icon-512.png", 512)
-    _render(mark, ROOT / "vscode-spark" / "icon.png", 256)
     _render(logo_svg(False), BRAND / "logo.png", 540, 192)
     _render(logo_svg(True), BRAND / "logo-dark.png", 540, 192)
 
@@ -211,7 +210,7 @@ def main() -> int:
     print(f"  mark:      {BRAND / 'mark.svg'}")
     print(f"  lockups:   {BRAND / 'logo.svg'} · {BRAND / 'logo-dark.svg'}")
     print(f"  favicon:   {WEB_PUBLIC / 'favicon.svg'}")
-    print(f"  app icons: {ASSETS / 'logo.ico'} · {WEB_PUBLIC / 'icon-512.png'} · vscode-spark/icon.png")
+    print(f"  app icons: {ASSETS / 'logo.ico'} · {WEB_PUBLIC / 'icon-512.png'}")
     return 0
 
 

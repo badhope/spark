@@ -21,7 +21,7 @@ system.
 
 The Web sidebar and empty state use the same geometry in
 `web/src/components/BrandMark.tsx`. Favicon and PWA icons are copied to
-`web/public/`; the desktop `.ico` and VS Code extension icon are generated too.
+`web/public/`; the desktop `.ico` is generated too.
 
 ## Palette
 

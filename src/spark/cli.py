@@ -2691,7 +2691,7 @@ def mcp_remove_cmd(
     typer.echo(f"已移除 {name} → {written}")
 
 
-ide_app = typer.Typer(help="IDE 一键接入（ACP / VS Code）", no_args_is_help=True)
+ide_app = typer.Typer(help="IDE 一键接入（ACP）", no_args_is_help=True)
 app.add_typer(ide_app, name="ide")
 
 

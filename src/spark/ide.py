@@ -294,5 +294,5 @@ def install(target: str, workdir: Path, **kwargs: Any) -> InstallResult:
         return install_neovim(workdir, **kwargs)
     raise ConfigError(
         f"未知 IDE target: {target!r}。当前支持：zed、jetbrains（25.3+ 原生 ACP）、"
-        "neovim（CodeCompanion ACP 片段）。VS Code 用仓库自带 VSIX。"
+        "neovim（CodeCompanion ACP 片段）。VS Code 扩展已移除，不提供编辑器内嵌入口。"
     )
