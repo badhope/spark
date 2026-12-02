@@ -3,6 +3,14 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.6] - 2026-12-03
+
+### Docs
+
+- 重写 `README.md` / `README_zh.md` 为 1.0 MVP 叙事：对话第一界面、文件/变更、写审批、检查点、手机/桌面、单端点模型、上下文预算。
+- 明确列出 1.0 不包含的旧能力，不再宣传已移除的浏览器、终端、MCP、Skills、队列、回放、多模型档案与远程配对。
+- 快速开始改为 `uv sync` / `uv run spark init` / `uv run spark web`，并提供 Mock 写文件审批演示。
+
 ## [1.0.5] - 2026-12-03
 
 ### Added
