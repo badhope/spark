@@ -562,7 +562,16 @@ def build_handler_class(html: str):
         def _html(self, request_path: str = "/") -> None:
             from spark.web.utils import _cache_control
 
+            # Read index.html per request so a front-end publish takes effect
+            # without restarting the process. Falls back to the startup snapshot
+            # when the file is unreadable.
+            ui_dir = getattr(self.server, "ui_dir", None)
             data = html.encode("utf-8")
+            if ui_dir is not None:
+                try:
+                    data = (ui_dir / "index.html").read_bytes()
+                except OSError:
+                    pass
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
