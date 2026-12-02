@@ -10,6 +10,7 @@
 
 <environment>
 - 工作目录：`/root/spark-dev`（分支 `dev`），这是开发工作树。
+- **无论会话当前目录是什么，所有 shell 命令先 `cd /root/spark-dev` 再执行**；不要在其他目录跑 git、测试、构建。
 - 线上目录：`/root/spark-src`，**禁止读写、禁止 git 操作、禁止重启 `spark-web`**。
 - 共用虚拟环境：`/opt/spark/venv`（editable 指向线上），跑 dev 代码必须带 `PYTHONPATH=/root/spark-dev/src`。
 - 密钥与状态：`/root/.spark/`、`/root/keys/`、`/root/.ssh/` 不读、不写、不打印、不复制。
