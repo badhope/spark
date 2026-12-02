@@ -207,7 +207,6 @@ export default function App() {
   })
 
   const mobile = useIsMobile()
-  const platformPage = useUiStore((s) => s.platformPage)
 
   const overlays = (
     <>
@@ -239,7 +238,7 @@ export default function App() {
         style={{
           height: "100dvh",
           paddingTop: "env(safe-area-inset-top)",
-          paddingBottom: platformPage === "chat" ? "env(safe-area-inset-bottom)" : "calc(64px + env(safe-area-inset-bottom))",
+          paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
         {overlays}

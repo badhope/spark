@@ -6,7 +6,7 @@ import { IconGlobe, IconKey, IconLayers, IconMonitor, IconMoon, IconSmartphone, 
 import { Card, PageHeader, SectionTitle } from "./shared"
 import type { Theme } from "../theme"
 
-export function ProfilePage() {
+export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const status = useSessionStore((s) => s.status)
   const theme = useUiStore((s) => s.theme)
   const setTheme = useUiStore((s) => s.setTheme)
@@ -17,7 +17,7 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="我的" desc="本机部署、外观与访问方式。" />
+      {!embedded && <PageHeader title="我的" desc="本机部署、外观与访问方式。" />}
 
       <Card className="flex items-center gap-4 p-4">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-[18px] font-semibold text-accent">S</span>

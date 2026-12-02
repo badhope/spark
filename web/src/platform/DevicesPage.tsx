@@ -5,7 +5,7 @@ import { Button, Spinner } from "../components/ui"
 import { IconChevronRight, IconCopy, IconRefresh, IconSmartphone, IconTrash } from "../components/icons"
 import { Card, EmptyHint, PageHeader, SectionTitle, timeAgo } from "./shared"
 
-export function DevicesPage({ onBack }: { onBack: () => void }) {
+export function DevicesPage({ onBack, embedded = false }: { onBack: () => void; embedded?: boolean }) {
   const [devices, setDevices] = useState<RemoteDevice[] | null>(null)
   const [err, setErr] = useState("")
   const [busy, setBusy] = useState(false)
@@ -82,19 +82,21 @@ export function DevicesPage({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="mb-3 flex items-center gap-1 text-[11.5px] text-ink3 hover:text-ink"
-        >
-          ← 返回我的
-        </button>
-        <PageHeader
-          title="设备与访问"
-          desc="用一次性配对码把手机或另一台电脑接入同一个工作区；每个设备都有独立令牌，可随时吊销。"
-        />
-      </div>
+      {!embedded && (
+        <div>
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-3 flex items-center gap-1 text-[11.5px] text-ink3 hover:text-ink"
+          >
+            ← 返回我的
+          </button>
+          <PageHeader
+            title="设备与访问"
+            desc="用一次性配对码把手机或另一台电脑接入同一个工作区；每个设备都有独立令牌，可随时吊销。"
+          />
+        </div>
+      )}
 
       <div className="grid gap-3 lg:grid-cols-[1.1fr_1fr]">
         <Card className="p-4">

@@ -93,6 +93,7 @@ export function SessionRowItem({
   onPin,
   dense,
   unread,
+  showWorkdir = true,
 }: {
   row: SessionRow
   active?: boolean
@@ -101,6 +102,7 @@ export function SessionRowItem({
   onPin?: (id: string, pinned: boolean) => void
   dense?: boolean
   unread?: boolean
+  showWorkdir?: boolean
 }) {
   const pinned = Boolean(row.pinned_at)
   return (
@@ -137,9 +139,13 @@ export function SessionRowItem({
             )}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-ink3">
-            <IconFolder size={11} />
-            <span className="truncate">{baseName(row.workdir)}</span>
-            <span className="text-line2">·</span>
+            {showWorkdir && (
+              <>
+                <IconFolder size={11} className="shrink-0" />
+                <span className="truncate">{baseName(row.workdir)}</span>
+                <span className="text-line2">·</span>
+              </>
+            )}
             <span className="truncate">{row.model}</span>
             <span className="text-line2">·</span>
             <span className="shrink-0">{timeAgo(row.updated_at)}</span>

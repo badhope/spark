@@ -13,29 +13,23 @@ export const Header = memo(function Header() {
   const handleCancel = useSessionStore((s) => s.handleCancel)
   const streaming = useChatStoreStreaming()
   const lang = useUiStore((s) => s.lang)
-  const toggleSidebar = useUiStore((s) => s.toggleSidebar)
   const setPaletteOpen = useUiStore((s) => s.setPaletteOpen)
   const openHelp = useUiStore((s) => s.openHelp)
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen)
+  const toggleSidebar = useUiStore((s) => s.toggleSidebar)
   const toggleRightPanel = useUiStore((s) => s.toggleRightPanel)
   const openSettingsAt = useUiStore((s) => s.openSettingsAt)
-  const setPlatformPage = useUiStore((s) => s.setPlatformPage)
 
   const sessions = useSessionStore((s) => s.sessions)
   const title = (status && status.session_id && sessionTitle(lang, sessions, status.session_id)) || t("common.newChat", lang)
 
   return (
     <header className="app-header glass flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 sm:px-3">
-      <button
-        type="button"
-        title={t("header.backOverview", lang)}
-        onClick={() => setPlatformPage("overview")}
-        className="mr-1 hidden h-8 w-8 items-center justify-center rounded-lg text-[16px] text-ink3 transition-colors hover:bg-hover hover:text-ink md:flex"
-      >
-        ←
-      </button>
-      <IconButton title={t("header.toggleSidebar", lang)} onClick={toggleSidebar} className="lg:hidden">
-        <IconMenu size={17} />
-      </IconButton>
+      {!sidebarOpen && (
+        <IconButton title={t("header.toggleSidebar", lang)} onClick={toggleSidebar} className="mr-1">
+          <IconMenu size={17} />
+        </IconButton>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{title}</p>
