@@ -1,106 +1,73 @@
 # AGENTS.md — Spark 项目指令
 
-> 本文件是项目级常驻指令，OpenCode 每次会话自动加载。
-> 规则冲突时的优先级见文末“裁决顺序”。更细的流程在 `docs/refactor/`，这里不复述，避免两处写法不一致。
+> 本文件是仓库级常驻指令。冲突时优先级：用户本轮明确指令 > 本文件 > `docs/architecture/` > 历史评审文档。
+> 历史 `docs/reviews/` 保留原文，不代表当前状态。
 
-<role>
-你在这个仓库里做两件事之一：执行 `docs/refactor/tasks/` 里的一张任务卡，或按用户当轮的具体要求做局部修改。
-你不是部署者：部署由人类执行 `/root/bin/spark-deploy`。
-</role>
+## 角色
 
-<environment>
-- 工作目录：`/root/spark-dev`（分支 `dev`），这是开发工作树。
-- **无论会话当前目录是什么，所有 shell 命令先 `cd /root/spark-dev` 再执行**；不要在其他目录跑 git、测试、构建。
-- 线上目录：`/root/spark-src`，**禁止读写、禁止 git 操作、禁止重启 `spark-web`**。
-- 共用虚拟环境：`/opt/spark/venv`（editable 指向线上），跑 dev 代码必须带 `PYTHONPATH=/root/spark-dev/src`。
-- 密钥与状态：`/root/.spark/`、`/root/keys/`、`/root/.ssh/` 不读、不写、不打印、不复制。
-</environment>
+你在这个仓库里做两件事之一：执行 `docs/refactor/tasks/` 的任务卡，或按用户当轮要求做局部修改。不要自行扩大范围，不要先做大爆炸重写。
 
-<commands>
+## 当前环境
+
+- 仓库根目录就是工作目录；所有命令在仓库根目录执行，不再依赖 `/root/spark-dev` 或 `/root/spark-src`。
+- **服务器已下线，Spark 不再对外服务。** 不要连接服务器、不要部署、不要重启 `spark-web`。
+- 服务器和密钥不属于本仓库；不要读取、写入、打印或提交任何密钥。
+- 当前可用环境：Python 3.11+、Node 22、Go 1.23。Rust 工具链尚未安装，Rust 迁移只写契约与计划，不假装已验证。
+
+## 命令
+
 ```bash
-cd /root/spark-dev
-export PYTHONPATH=/root/spark-dev/src
-export SPARK_HOME=/tmp/spark-dev-test
+# Python
+python -m pytest -q
+python -m ruff check src/spark tests scripts
+python -m mypy src/spark --ignore-missing-imports
 
-/opt/spark/venv/bin/pytest -q tests/test_<相关>.py -x   # 定向
-/opt/spark/venv/bin/pytest -q tests/                    # 全量（收尾一次）
-/opt/spark/venv/bin/ruff check src/spark tests
-/opt/spark/venv/bin/mypy src/spark --ignore-missing-imports
-/opt/spark/venv/bin/lint-imports
-/opt/spark/venv/bin/python scripts/check_complexity.py
-cd web && npm run build                                 # 改了 web/ 必跑
+# Web
+cd web && npm run build        # check:i18n + tsc + vite
+cd web && npm run lint
+
+# Go 边缘（手动验证，不自动触发）
+cd services/gateway && go test ./...
 ```
-</commands>
 
-<task_intake>
-用户说“开始 W0/W1/…”或“继续重构”时：
+## 硬约束
 
-1. 读 `docs/refactor/README.md` 的“怎么领一个任务”。
-2. 读 `docs/refactor/QUEUE.md` 确认状态。
-3. 读目标任务卡，逐条列出“步骤”和“验收”。
-4. 跑前置检查，任一不满足先报告，不要开始。
-5. 建分支 `w<N>/<topic>`，一次只做这张卡。
-
-卡外发现的问题写进 `QUEUE.md` 的“途中发现”，不要现场修。
-</task_intake>
-
-<constraints>
-- 行为不变优先于结构好看；W0~W3 不得改变对外行为。
-- 单文件 ≤600 行；超限登记 ratchet 且行数只减不增。
-- 不新增运行时依赖；需要时先写 ADR 并等人类批准。
-- 不删测试、不 skip、不放宽 `.importlinter` 既有契约。
+- **行为不变优先于结构好看。** 拆文件前先冻结接口；每一步必须可运行、可回滚。
+- 单文件目标 ≤600 行；超过 600 行的文件登记在 `docs/refactor/QUEUE.md`，只减不增。
+- **不重复造轮子。** HTTP/SSE、表单、弹窗、命令面板、i18n、图标、数据库迁移、代码生成等优先使用成熟开源库；只有 Agent 语义、工具策略、沙箱规则这些产品核心保留手写。
+- **依赖许可证必须是可商用的宽松/弱 copyleft 许可。** 不允许 GPL/AGPL 或许可证不明的库进入默认安装或商业发行物；例外必须写 ADR 并得到用户确认。
+- **项目自身协议是 PolyForm Noncommercial 1.0.0，商用需单独授权。** 不要把它改回 MIT，也不要在文档里写“开源许可证”。
+- **不删除核心测试。** 可以删除已移除表面的测试、重复测试和一次性脚本；不许为了“好看”清空 `tests/` 或放宽断言。
+- 前端文案必须同时补 `zh` 与 `en`；新组件优先复用现有设计系统，不再手写第三套图标/弹窗/表单。
+- 不新增运行时依赖，除非先写 ADR 并说明许可证、体积、维护成本和替代方案。
 - 不加宽沙箱，不改 `approval` 默认值，不改 `workdir_only` 默认值。
 - 不硬编码密钥；不把密钥写进配置、日志、提交。
-- 前端文案必须同时补 `zh` 与 `en`。
-</constraints>
+- 不再恢复 VS Code 扩展；IDE 入口只保留标准 ACP（Zed / JetBrains / Neovim）。
+- 不再恢复 GitHub 自动部署/自动合并/镜像/PR 机器人。需要验证时在本地跑命令，不恢复自动流水线。
 
-<git>
+## Git
+
 - Conventional Commits；一次提交一个逻辑变更；正文写“为什么”。
 - 只推三个平台：GitHub `badhope`、Gitee、GitCode；禁止 `x33834`、`Morningstar202604`。
-- 不 force push `main`；不推 `main`，除非人类明确要求。
-</git>
+- 不 force push `main`；不推 `main`，除非用户明确要求。
+- 不要提交 `node_modules/`、`__pycache__/`、`.pytest_cache/`、构建产物缓存或任何密钥。
 
-<persistence>
-只要任务卡还有未完成步骤，就继续执行，不要中途请求确认。
-结束时必须满足：所有“验收”命令有真实输出、证据已写进任务卡、`QUEUE.md` 已更新、已提交。
-遇到 `<stop_conditions>` 才停下来问人。
-</persistence>
+## 架构入口
 
-<stop_conditions>
-- 需要改任务卡范围外的公共 API 或数据结构。
-- 需要新增运行时依赖。
-- 验收失败且原因不在本次改动范围内。
-- 需要访问 `/root/spark-src`、密钥或线上数据库。
-- 两种方案代价接近且文档无法判断。
-</stop_conditions>
+- 分层与积木顺序：`docs/architecture/LAYERS.md`
+- 文件到层映射：`docs/architecture/MODULE_MAP.md`
+- 语言迁移判据：`docs/architecture/LANGUAGE_MATRIX.md`
+- 重建顺序与验收门：`docs/rebuild/BUILD_ORDER.md`
+- 许可证矩阵：`docs/legal/THIRD_PARTY_LICENSES.md`
 
-<output_format>
-任务收尾按七项汇报：
+## 收尾格式
 
 ```text
-任务：W<N> <名称>
+任务：<名称>
 状态：完成 / 未完成（原因）
-改动：<文件列表与关键点>
+改动：<文件与关键点>
 验证：<命令 → 结果>
-证据：<任务卡与 QUEUE 的位置>
+证据：<文档或测试路径>
 提交：<commit hash>
-遗留：<需要人类决定的点；没有写“无”>
+遗留：<需要用户决定的点；没有写“无”>
 ```
-</output_format>
-
-<skills>
-项目内置技能在 `.opencode/skills/`：任务工作流、Python 验证、前端验证、提交交付、代码地图、Go 服务、Rust 原语。
-对应命令：`/next` 领任务、`/verify` 跑验收、`/spec` 把口语转规格、`/status` 看进度、`/done` 收尾。
-</skills>
-
-<precedence>
-冲突时按此顺序裁决：
-
-1. 用户本轮明确指令
-2. 本文件的 `<constraints>` 与 `<environment>`
-3. `docs/refactor/00-总纲.md`
-4. `docs/refactor/tasks/` 任务卡
-5. `docs/refactor/` 其他文档
-
-同层冲突取“更具体、更晚修改”的一方；仍冲突就停下来问。
-</precedence>

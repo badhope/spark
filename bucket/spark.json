@@ -2,7 +2,7 @@
     "version": "0.9.6",
     "description": "Spark — browser-native, cross-platform AI coding application with auditable approval, sandboxing, rollback and provider resilience. One agent loop for Web, CLI/TUI, desktop, IDE, mobile layout and API. No account, no telemetry.",
     "homepage": "https://github.com/badhope/spark",
-    "license": "MIT",
+    "license": "PolyForm-Noncommercial-1.0.0",
     "architecture": {
         "64bit": {
             "url": "https://github.com/badhope/spark/releases/download/v0.9.6/spark-windows-x86_64.zip",

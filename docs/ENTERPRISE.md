@@ -270,20 +270,20 @@ API：
 
 ### 7.2 文档导入
 
-- 支持 `.docx` / `.xlsx` / `.pptx` / `.pdf` / `.eml` / `.msg` / `.txt` / `.md` / `.csv` / `.json` / `.yaml` / `.toml` / `.html` / `.png` / `.jpg` / `.jpeg` / `.bmp` / `.tif` / `.tiff` / `.webp`。
+- 支持 `.docx` / `.xlsx` / `.pptx` / `.pdf` / `.eml` / `.txt` / `.md` / `.csv` / `.json` / `.yaml` / `.toml` / `.html` / `.png` / `.jpg` / `.jpeg` / `.bmp` / `.tif` / `.tiff` / `.webp`。
 - 两种导入方式：
   - 浏览器上传：`POST /api/v1/office/documents/upload`（multipart `file`，最大 25MB），文件存到 `SPARK_CONTROL_DOCUMENT_ROOT/uploads/`；
   - 已有文件：`POST /api/v1/office/documents/extract`，body `{"filename": "meeting.docx"}`。
 - IMAP 拉取：配置 `SPARK_CONTROL_IMAP_*` 后，`POST /api/v1/office/documents/imap`（body `{"limit":5,"search":"ALL"}`）拉取最新邮件，保存为 `inbox/*.eml` 并返回可解析文本；`/office` 页面有“从 IMAP 拉取最新邮件”按钮。
 - 生成会议纪要时可传 `document_filename`；文档文本与手写 transcript 合并解析。
 - 扫描版 PDF / 图片走 RapidOCR（本地 ONNX，不调用外部 OCR 服务）；PDF 无嵌入文本时自动 OCR 前 30 页。
-- Outlook `.msg` 通过 extract-msg 解析；不接受任意服务器路径。
+- Outlook `.msg` 已移除（上游 `extract-msg` 为 GPL，不进入默认商务发行物）；`.eml` 仍通过标准库解析。
 
 ## 8. 当前边界
 
 - 这是控制面第一增量：**没有** 完整 OIDC 登录页、SCIM、组织成员管理 UI、RLS 迁移、对象存储、Temporal 工作流。
 - 会议纪要/报告的结构化部分保持确定性；模型只追加摘要/结论章节，且可关闭。
-- 会议室音频转写未接入；邮箱支持 IMAP 与 `.eml/.msg` 文件，IM/日历连接器未做。
+- 会议室音频转写未接入；邮箱支持 IMAP 与 `.eml` 文件，IM/日历连接器未做。
 - 审计目前写 `audit_events` 表；企业版后续加导出/SIEM/防篡改。
 - Casbin 策略先用文件；后续可接数据库 adapter 与 OPA。
 - `LiteLLM Router` 是适配器，未接管现有 AgentLoop 的 provider；Wave 2 后续再接预算/限流/虚拟 key。

@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b5b5b?style=flat-square" alt="platforms">
   <a href="https://github.com/badhope/spark/stargazers"><img src="https://img.shields.io/github/stars/badhope/spark?style=flat-square&color=ff7a1a&label=stars" alt="stars"></a>
-  <img src="https://img.shields.io/badge/license-MIT-17130f?style=flat-square" alt="license">
+  <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>Make the browser an execution surface. Put every step in a ledger you can roll back.</strong></p>
@@ -58,7 +58,7 @@ Each turn snapshots the workspace. Files and conversation restore together, even
 
 ### Models, tools and UI are yours
 
-MIT licensed. Providers, tools, MCP servers, Skills, slash commands, plugins, themes and workflows are replaceable, and the whole stack can be self-hosted. Use any OpenAI-compatible endpoint, fallback model chain and credential pool, plus a separate small model for auxiliary calls.
+Source-available under the PolyForm Noncommercial License 1.0.0; commercial use requires a separate license. Providers, tools, MCP servers, Skills, slash commands, plugins, themes and workflows are replaceable, and the whole stack can be self-hosted. Use any OpenAI-compatible endpoint, fallback model chain and credential pool, plus a separate small model for auxiliary calls.
 
 When the task calls for real files, the enterprise control plane turns documents, meeting recordings and spreadsheets into cited minutes, action items, reports and exports; local OCR and transcription keep the source on your machine.
 
@@ -191,7 +191,7 @@ Spark reads `opencode.json(c)`, `.opencode/agents/**/*.md`, `.opencode/commands/
 | [A2A protocol](docs/A2A.md) | [A2A](docs/A2A.md) |
 | [ACP / IDE setup](docs/ACP.md) | [IDE 接入](docs/ACP.md) |
 
-More: [docs index](docs/README.md) · [English docs](docs/en/README.md) · [VS Code extension](vscode-spark/README.md) · [audit notes](docs/reviews/) · [brand guide](brand/README.md).
+More: [docs index](docs/README.md) · [English docs](docs/en/README.md) · [audit notes](docs/reviews/) · [brand guide](brand/README.md).
 
 ## Verify locally
 
@@ -211,4 +211,4 @@ If Spark saves you a context switch, leave a star so the next person who needs i
 
 ---
 
-**License:** MIT · **Author:** badhope
+**License:** PolyForm Noncommercial 1.0.0（商用需授权）· **Author:** badhope

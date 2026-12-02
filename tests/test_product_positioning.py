@@ -52,7 +52,7 @@ def test_public_surfaces_do_not_use_retired_positioning() -> None:
 
 def test_canonical_positioning_exists_and_names_the_three_pillars() -> None:
     text = (ROOT / "docs/PRODUCT_POSITIONING.md").read_text(encoding="utf-8")
-    assert "浏览器原生、跨平台、开源可扩展" in text
+    assert "浏览器原生、跨平台、源码可见、可扩展" in text
     assert "AI 编程应用" in text
     assert "不是“本地优先”产品" in text
     assert "不是通用办公套件" in text

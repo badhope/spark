@@ -183,28 +183,6 @@ def test_extract_rejects_unsupported_type(client: TestClient, tmp_path: Path) ->
     assert response.status_code == 422
 
 
-def test_extract_msg_maps_fields(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    extract_msg = pytest.importorskip("extract_msg")
-
-    class FakeMessage:
-        subject = "季度复盘"
-        sender = "wang@example.com"
-        to = "team@example.com"
-        date = "Wed, 12 Nov 2026 10:00:00 +0800"
-        body = "决定：继续推进。"
-        attachments = []
-
-        def close(self) -> None:
-            return None
-
-    monkeypatch.setattr(extract_msg, "Message", lambda _path: FakeMessage())
-    text, _parts = DocumentIngestor()._extract_msg(tmp_path / "mail.msg")
-    assert "季度复盘" in text
-    assert "决定：继续推进" in text
-
-
 def test_meeting_can_use_document_without_transcript(client: TestClient) -> None:
     response = client.post(
         "/api/v1/office/meetings",

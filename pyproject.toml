@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spark-agent"
 version = "0.15.9"
-description = "Browser-native, cross-platform, open-source AI coding application with auditable guardrails"
+description = "Browser-native, cross-platform, source-available AI coding application with auditable guardrails"
 readme = "README.md"
-license = { text = "MIT" }
-keywords = ["ai-agent", "ai-coding", "coding-agent", "agentic-coding", "browser-native", "browser-automation", "cross-platform", "open-source", "openai-compatible", "mcp"]
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+keywords = ["ai-agent", "ai-coding", "coding-agent", "agentic-coding", "browser-native", "browser-automation", "cross-platform", "source-available", "openai-compatible", "mcp"]
 requires-python = ">=3.11.5"
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "License :: OSI Approved :: MIT License",
+    "License :: Other/Proprietary License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -113,7 +113,6 @@ office = [
     "pypdf>=7.1.0",
     "pypdfium2>=4.0",
     "rapidocr-onnxruntime>=1.4",
-    "extract-msg>=0.58",
     "reportlab>=4.0",
 ]
 # 会议录音转写（本地 Whisper，CPU 推理；音频不出机器）。
@@ -125,7 +124,7 @@ office = [
 #     而源码编译要求 FFmpeg 7 的头文件，CI 与干净机器上必然失败。
 asr = [
     "faster-whisper>=1.2",
-    "av>=15,<19",
+    "av>=18.1.1,<19",
 ]
 # Notebook 执行（读取/编辑已由 nbformat 承担；执行 cell 需要 nbclient）
 notebook = [

@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b5b5b?style=flat-square" alt="platforms">
   <a href="https://github.com/badhope/spark/stargazers"><img src="https://img.shields.io/github/stars/badhope/spark?style=flat-square&color=ff7a1a&label=stars" alt="stars"></a>
-  <img src="https://img.shields.io/badge/license-MIT-17130f?style=flat-square" alt="license">
+  <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>把浏览器变成执行面，把每一步写进可回滚的账本。</strong></p>
@@ -58,7 +58,7 @@ Web、桌面、CLI/TUI、IDE/ACP、手机与 HTTP API 共用同一套 `AgentLoop
 
 ### 模型、工具与界面，都可以换
 
-MIT 开源，Provider、工具、MCP、Skills、命令、插件、主题与工作流都可替换，也可整套自托管。任意 OpenAI 兼容端点、fallback 模型链、凭据池，以及独立的小模型承担辅助调用。
+源码可见、非商业许可（PolyForm Noncommercial 1.0.0），商用需单独授权；Provider、工具、MCP、Skills、命令、插件、主题与工作流都可替换，也可整套自托管。任意 OpenAI 兼容端点、fallback 模型链、凭据池，以及独立的小模型承担辅助调用。
 
 需要处理真实文件时，企业控制面可把文档、会议录音和表格变成带来源行号的纪要、行动项、报告与导出；本地 OCR 与转写让原始资料留在机器上。
 
@@ -191,7 +191,7 @@ spark opencode --workdir . --json # 机器可读
 | [A2A protocol](docs/A2A.md) | [A2A](docs/A2A.md) |
 | [ACP / IDE setup](docs/ACP.md) | [IDE 接入](docs/ACP.md) |
 
-更多：[文档索引](docs/README.md) · [English docs](docs/en/README.md) · [VS Code 扩展](vscode-spark/README.md) · [审计记录](docs/reviews/) · [品牌规范](brand/README.md)。
+更多：[文档索引](docs/README.md) · [English docs](docs/en/README.md) · [审计记录](docs/reviews/) · [品牌规范](brand/README.md)。
 
 ## 本地验证
 
@@ -211,4 +211,4 @@ Python 3.11.5+（或直接使用打包产物），Node.js 18+ 仅用于前端开
 
 ---
 
-**License:** MIT · **Author:** badhope
+**License:** PolyForm Noncommercial 1.0.0（商用需授权）· **Author:** badhope

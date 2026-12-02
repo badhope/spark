@@ -23,7 +23,7 @@ _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 SUPPORTED_SUFFIXES = (
     _TEXT_SUFFIXES
     | _IMAGE_SUFFIXES
-    | {".docx", ".xlsx", ".pptx", ".pdf", ".html", ".htm", ".eml", ".msg"}
+    | {".docx", ".xlsx", ".pptx", ".pdf", ".html", ".htm", ".eml"}
 )
 
 
@@ -127,7 +127,7 @@ class DocumentIngestor:
         elif suffix == ".eml":
             text, parts = self._extract_eml(path)
         elif suffix == ".msg":
-            text, parts = self._extract_msg(path)
+            raise ValueError("Outlook .msg ingestion was removed: its upstream library is GPL, not permissive")
         elif suffix in _IMAGE_SUFFIXES:
             text, parts = self._extract_image(path)
         else:
@@ -270,32 +270,6 @@ class DocumentIngestor:
                 f"- {part.get_filename() or '(unnamed)'}" for part in attachments
             ]
         return "\n".join(lines), 1
-
-    @staticmethod
-    def _extract_msg(path: Path) -> tuple[str, int]:
-        try:
-            import extract_msg
-        except Exception as exc:  # pragma: no cover - optional dependency
-            raise RuntimeError("Outlook .msg ingestion requires extract-msg") from exc
-        message = extract_msg.Message(str(path))
-        try:
-            lines = [
-                f"# Email: {message.subject or '(no subject)'}",
-                f"From: {message.sender or ''}",
-                f"To: {message.to or ''}",
-                f"Date: {message.date or ''}",
-                "",
-                str(message.body or ""),
-            ]
-            attachments = list(message.attachments or [])
-            if attachments:
-                lines += ["", "Attachments:"] + [
-                    f"- {getattr(item, 'longFilename', None) or getattr(item, 'shortFilename', None) or '(unnamed)'}"
-                    for item in attachments
-                ]
-            return "\n".join(lines), 1
-        finally:
-            message.close()
 
     @staticmethod
     def _extract_html(path: Path) -> tuple[str, int]:

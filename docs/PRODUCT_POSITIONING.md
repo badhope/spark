@@ -4,7 +4,7 @@
 
 ## 一句话
 
-**Spark 是一个浏览器原生、跨平台、开源可扩展的 AI 编程应用。**
+**Spark 是一个浏览器原生、跨平台、源码可见、可扩展的 AI 编程应用。**
 
 同一套 Agent 能力运行在浏览器、终端、桌面壳、IDE 与 API 中；模型、工具、Skills、MCP、主题、工作流与部署方式都可替换、可自托管。
 
@@ -29,9 +29,9 @@
 
 当前已落地的是 Playwright 五引擎（Chromium / Chrome / Edge / Firefox / WebKit）的 24 个 `browser_*` 工具、持久化 Profile、CDP 接管、按域名授权、敏感站点确认、trace 与 Chromium 性能指标，以及 Web 工作台里的网页/阅读模式入口。扩展桥是官方 Playwright MCP 的 `--extension` 预设加独立验收手册；更深的跨会话管理仍是后续项，不把“全浏览器能力”写成已完成。
 
-### 3. 高度开源、自定义属性强
+### 3. 源码可见、自定义属性强
 
-- MIT 许可，客户端与服务端都可改、可自托管、可二次分发。
+- PolyForm Noncommercial 1.0.0：可学习、研究、修改与非商业自托管；商用需单独授权，不自动获得二次分发权。
 - 可替换：模型 provider、工具、MCP server、Skills、斜杠命令、插件、主题、工作流、前端壳。
 - 可编程：MCP / ACP / A2A 三种协议；插件有 manifest、权限、签名与代码包摘要；工作流是 YAML DAG；Agent 角色可用 `.claude/agents/*.md` 声明。
 - 可审计：审批、沙箱、检查点、成本台账、OTel trace/metric/log 都是产品能力，不是附加 demo。
@@ -46,8 +46,8 @@
 
 ## 对外推荐口径
 
-- 中文：**浏览器原生、跨平台、开源可扩展的 AI 编程应用。**
-- English: **A browser-native, cross-platform, open-source, extensible AI coding application.**
+- 中文：**浏览器原生、跨平台、源码可见、可扩展的 AI 编程应用。**
+- English: **A browser-native, cross-platform, source-available, extensible AI coding application.**
 - 一句话解释：**把 Agent 放进浏览器，把浏览器变成 Agent 的手；模型、工具和界面都由你替换。**
 
 ## 与竞品的区隔
