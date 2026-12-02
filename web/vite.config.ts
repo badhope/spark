@@ -45,6 +45,7 @@ export default defineConfig({
     // and open the backend port directly (it enforces X-Spark-Token).
     host: '127.0.0.1',
     port: 5173,
+    allowedHosts: ['dev.badhope.top', 'localhost'],
     strictPort: false,
     proxy: {
       '/api': {
