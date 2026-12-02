@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.0.4] - 2026-12-03
+
+### Removed
+
+- 模型页删除本地模型目录（`LocalModelsSection`）、成本与缓存、韧性 Key/回退模型/小模型、模型档案列表与新建档案。
+- 高级页删除 runtime replay/updater 开关；MVP 不再提供这两项配置面。
+- 前端设置 chunk 从 65.60KB 降到 48.63KB（gzip 15.65KB → 11.66KB）；参与构建模块 383。
+
+### Changed
+
+- 模型页收敛为：Mock 演示开关、Provider、常用预设、Base URL、Model、API Key、API Key 环境变量、推理强度、测试连接。
+- 高级页新增“上下文管理”（自动压缩阈值、上下文预算、保留最近原文、历史字符预算、片段上限），ContextMeter 深链不再落到空页。
+- 保存载荷删除 `mcp_servers`、`queue_*`、`goal_auto_turns`、模型档案韧性字段、`replay`/`updater`；保留 `context` 与 `hooks`。
+
 ## [1.0.3] - 2026-12-03
 
 ### Removed

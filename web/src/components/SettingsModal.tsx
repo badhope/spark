@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { CostReport, FullConfig, HookEntry, ModelProfile, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
-import { fetchConfig, fetchCostReport, fetchProviderPresets, saveSettings, testConnection, listModelProfiles, saveModelProfile, deleteModelProfile, activateModelProfile, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, saveApprovalProfile, deleteApprovalProfile, activateApprovalProfile, setDemoMode, type HealthRow } from "../api"
+import type { FullConfig, HookEntry, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
+import { fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, saveApprovalProfile, deleteApprovalProfile, activateApprovalProfile, setDemoMode, type HealthRow } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
-import LocalModelsSection from "./LocalModelsSection"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
-import { RingGauge, StatCard } from "./Visuals"
 import { IconCheck, IconCommand, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { useSessionStore } from "../store/sessionStore"
@@ -257,18 +255,10 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [probe, setProbe] = useState<ProbeResult | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState("")
   const [notice, setNotice] = useState("")
-  const [busy, setBusy] = useState<"save" | "test" | "profile" | null>(null)
-  const [profiles, setProfiles] = useState<ModelProfile[]>([])
+  const [busy, setBusy] = useState<"save" | "test" | null>(null)
   const [presets, setPresets] = useState<ProviderPreset[]>(DEFAULT_PRESETS)
-  const [costReport, setCostReport] = useState<CostReport | null>(null)
-  const [showProfileForm, setShowProfileForm] = useState(false)
   const [demoBusy, setDemoBusy] = useState(false)
-  const [profileForm, setProfileForm] = useState({ id: "", name: "", provider: "openai_compat", base_url: "", model: "", api_key: "", api_key_env: "", api_keysText: "", fallbackModelsText: "", small_model: "" })
   const [protectedText, setProtectedText] = useState("")
-  const [providerApiKeysText, setProviderApiKeysText] = useState("")
-  const [providerFallbackText, setProviderFallbackText] = useState("")
-  const [providerSmallModel, setProviderSmallModel] = useState("")
-  const resilienceDirty = useRef({ api_keys: false, fallback_models: false, small_model: false })
   const [hookRows, setHookRows] = useState<HookEntry[]>([])
   // Raw argument text per row, so quotes survive typing; rows are re-split on
   // every change but the input keeps what the user actually typed.
@@ -293,7 +283,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   // 与数据到达后的渲染 hook 数量不一致，React 直接抛 #310 白屏。
   const [notifyOn, setNotifyOn] = useState(() => notificationsEnabled())
   const [notifyPerm, setNotifyPerm] = useState(() => notificationPermission())
-  const dirtyRef = useRef({ cfg: false, advanced: false })
+  const dirtyRef = useRef({ cfg: false })
   // Loaded env-var name, so an untouched field is never re-submitted (a legacy
   // config value that fails today's validation must not break unrelated saves).
   const apiKeyEnvRef = useRef("")
@@ -303,14 +293,9 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     setCfg((c) => (c ? { ...c, agent: { ...c.agent, ...patch } } : c))
   }
 
-  function patchReplay(patch: Partial<NonNullable<FullConfig["replay"]>>) {
-    dirtyRef.current.advanced = true
-    setCfg((c) => (c ? { ...c, replay: { ...(c.replay ?? { enabled: true }), ...patch } } : c))
-  }
-
-  function patchUpdater(patch: Partial<NonNullable<FullConfig["updater"]>>) {
-    dirtyRef.current.advanced = true
-    setCfg((c) => (c ? { ...c, updater: { ...(c.updater ?? { mode: "notify" }), ...patch } } : c))
+  function patchContext(patch: Partial<FullConfig["context"]>) {
+    dirtyRef.current.cfg = true
+    setCfg((c) => (c ? { ...c, context: { ...c.context, ...patch } } : c))
   }
 
   function patchHook(i: number, patch: Partial<HookEntry>) {
@@ -318,29 +303,10 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     setHookRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
   }
 
-  async function refreshCost() {
-    try {
-      setCostReport(await fetchCostReport())
-    } catch {
-      // Cost is informational; a failed read must not block settings edits.
-    }
-  }
-
-  async function refreshProfiles() {
-    try {
-      const data = await listModelProfiles()
-      setProfiles(data.profiles)
-    } catch (e) {
-      setNotice(t("model.loadFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    }
-  }
-
   useEffect(() => {
-    refreshProfiles()
     fetchProviderPresets()
       .then((d) => { if (d.presets?.length) setPresets(d.presets) })
       .catch(() => undefined)
-    fetchCostReport().then(setCostReport).catch(() => undefined)
     fetchConfig()
       .then((data) => {
         if (!dirtyRef.current.cfg) setCfg(data)
@@ -355,7 +321,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
     // 挂载时初始化一次：open 时组件才挂载，语言切换不应重拉配置
-    // （会覆盖用户尚未保存的编辑）。refreshProfiles 是组件内 useCallback，
+    // （会覆盖用户尚未保存的编辑）。
     // 加入依赖会随重渲染反复触发网络请求。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose])
@@ -373,9 +339,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           // Empty means "keep the stored key": the backend falls back to
           // cfg.provider.api_key / the env var when this is blank.
           api_key: apiKeyInput.trim(),
-          ...(resilienceDirty.current.api_keys ? { api_keys: providerApiKeysText.split("\n").map((s) => s.trim()).filter(Boolean) } : {}),
-          ...(resilienceDirty.current.fallback_models ? { fallback_models: providerFallbackText.split("\n").map((s) => s.trim()).filter(Boolean) } : {}),
-          ...(resilienceDirty.current.small_model ? { small_model: providerSmallModel.trim() } : {}),
           // 环境变量名是可编辑字段；只有用户确实改过才提交，避免把历史配置
           // 里不合法的名字在无关保存时再次送上校验。
           ...(cfg.provider.api_key_env !== undefined && cfg.provider.api_key_env !== apiKeyEnvRef.current
@@ -407,28 +370,27 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           ...(cfg.agent.network_access !== undefined ? { network_access: cfg.agent.network_access } : {}),
           ...(cfg.agent.format_on_write !== undefined ? { format_on_write: cfg.agent.format_on_write } : {}),
         },
-        ...(dirtyRef.current.advanced && cfg.replay ? { replay: { enabled: cfg.replay.enabled } } : {}),
-        ...(dirtyRef.current.advanced && cfg.updater ? { updater: { mode: cfg.updater.mode } } : {}),
+        context: {
+          compact_threshold: cfg.context.compact_threshold,
+          max_context_tokens: cfg.context.max_context_tokens,
+          keep_recent_messages: cfg.context.keep_recent_messages,
+          history_budget_chars: cfg.context.history_budget_chars,
+          max_fragment_chars: cfg.context.max_fragment_chars,
+        },
         hooks: hookRows,
       }
       const data = await saveSettings(payload)
       // Re-base the form on what the backend actually stored, so masked echoes
       // and server-side normalisation are reflected without a reload.
       setCfg(data.config)
-      fetchCostReport().then(setCostReport).catch(() => undefined)
       setProtectedText(data.config.agent.protected_paths?.join("\n") ?? "")
       setHookRows((data.config.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
       // Saved settings are authoritative: drop per-row raw buffers so a
       // re-saved row cannot resurrect stale text.
       setArgsText({})
-      resilienceDirty.current = { api_keys: false, fallback_models: false, small_model: false }
-      setProviderApiKeysText("")
-      setProviderFallbackText("")
-      setProviderSmallModel("")
       apiKeyEnvRef.current = data.config.provider.api_key_env ?? ""
       setNotice(t("settings.saved", lang))
       dirtyRef.current.cfg = false
-      dirtyRef.current.advanced = false
       onSaved(data.status)
       useSessionStore.getState().refreshSessions()
     } catch (e) {
@@ -464,50 +426,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setProbe(res)
     } catch (e) {
       setNotice(t("settings.testFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function handleSaveProfile() {
-    setBusy("profile")
-    setNotice("")
-    try {
-      const res = await saveModelProfile({
-        id: profileForm.id || undefined,
-        name: profileForm.name,
-        provider: profileForm.provider,
-        base_url: profileForm.base_url,
-        model: profileForm.model,
-        api_key: profileForm.api_key || undefined,
-        api_key_env: profileForm.api_key_env.trim(),
-        // 留空 = 保持该档案已有韧性（掩码回显不参与保存）
-        ...(profileForm.api_keysText.trim() ? { api_keys: profileForm.api_keysText.split("\n").map((s) => s.trim()).filter(Boolean) } : {}),
-        ...(profileForm.fallbackModelsText.trim() ? { fallback_models: profileForm.fallbackModelsText.split("\n").map((s) => s.trim()).filter(Boolean) } : {}),
-        ...(profileForm.small_model.trim() ? { small_model: profileForm.small_model.trim() } : {}),
-      })
-      await refreshProfiles()
-      const act = await activateModelProfile(res.id)
-      onSaved(act.status)
-      setShowProfileForm(false)
-      setProfileForm({ id: "", name: "", provider: "openai_compat", base_url: "", model: "", api_key: "", api_key_env: "", api_keysText: "", fallbackModelsText: "", small_model: "" })
-      setNotice(t("model.saved", lang))
-    } catch (e) {
-      setNotice(t("settings.saveFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function handleActivate(p: ModelProfile) {
-    setBusy("profile")
-    try {
-      const act = await activateModelProfile(p.id)
-      onSaved(act.status)
-      await refreshProfiles()
-      setNotice(t("model.switched", lang, { name: p.name }))
-    } catch (e) {
-      setNotice(t("settings.switchFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
     } finally {
       setBusy(null)
     }
@@ -610,28 +528,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setNotice(t("settings.switchFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
     } finally {
       setRuleBusy(false)
-    }
-  }
-
-  function handleDeleteProfile(profile: ModelProfile) {
-    requestConfirm({
-      title: t("settings.confirmDeleteProfileTitle", lang),
-      message: t("settings.confirmDeleteProfileMessage", lang, { name: profile.name || profile.id }),
-      confirmLabel: t("common.delete", lang),
-      danger: true,
-      onConfirm: () => void deleteProfileNow(profile.id),
-    })
-  }
-
-  async function deleteProfileNow(id: string) {
-    setBusy("profile")
-    try {
-      await deleteModelProfile(id)
-      await refreshProfiles()
-    } catch (e) {
-      setNotice(t("settings.deleteFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setBusy(null)
     }
   }
 
@@ -848,15 +744,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </Button>
                 </div>
               </section>
-              <LocalModelsSection
-                lang={lang}
-                onActivated={(name, config, status) => {
-                  dirtyRef.current.cfg = false
-                  setCfg(config)
-                  setNotice(lang === "zh" ? `已启用本地模型 ${name}，无需 API Key` : `Local model ${name} is active`)
-                  onSaved(status)
-                }}
-              />
               <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-ink">{t("settings.currentModel", lang)}</h3>
@@ -937,184 +824,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 )}
               </section>
 
-              <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-ink">{lang === "zh" ? "成本与缓存" : "Cost & cache"}</h3>
-                  <Button size="sm" variant="outline" onClick={() => void refreshCost()}>
-                    {lang === "zh" ? "刷新" : "Refresh"}
-                  </Button>
-                </div>
-                {costReport?.session ? (
-                  <>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <StatCard
-                        label={lang === "zh" ? "总 token" : "Total tokens"}
-                        value={costReport.session.total_tokens.toLocaleString()}
-                        hint={`${costReport.session.calls} ${lang === "zh" ? "次调用" : "calls"}`}
-                        tone="accent"
-                      />
-                      <div className="stat-card">
-                        <div className="stat-label">{lang === "zh" ? "缓存命中" : "Cache hit"}</div>
-                        <div className="mt-1 flex items-center justify-between gap-2">
-                          <div>
-                            <div className="stat-value text-ok">{((costReport.session.cache_hit_rate ?? 0) * 100).toFixed(1)}%</div>
-                            <div className="stat-hint mt-1.5">{costReport.session.cache_read_tokens ?? 0} cached</div>
-                          </div>
-                          <RingGauge value={(costReport.session.cache_hit_rate ?? 0) * 100} size={42} tone="ok" />
-                        </div>
-                        <div className="meter-track mt-2">
-                          <div className="meter-fill ok" style={{ width: `${Math.min(100, (costReport.session.cache_hit_rate ?? 0) * 100)}%` }} />
-                        </div>
-                      </div>
-                      <StatCard
-                        label={lang === "zh" ? "调用次数" : "Calls"}
-                        value={costReport.session.calls}
-                        hint={lang === "zh" ? "本会话" : "this session"}
-                      />
-                      <StatCard
-                        label={lang === "zh" ? "本会话成本" : "Session cost"}
-                        value={costReport.session.cost_usd == null ? "—" : `$${costReport.session.cost_usd.toFixed(4)}`}
-                        hint={costReport.budget_usd ? `${lang === "zh" ? "预算" : "Budget"} $${costReport.budget_usd.toFixed(2)}` : undefined}
-                        tone={costReport.budget_usd && (costReport.session.cost_usd ?? 0) >= costReport.budget_usd ? "err" : "neutral"}
-                        progress={costReport.budget_usd ? ((costReport.session.cost_usd ?? 0) / costReport.budget_usd) * 100 : undefined}
-                      />
-                    </div>
-                    <Field label={lang === "zh" ? "会话成本上限（USD，0 = 不限）" : "Session cost cap (USD, 0 = off)"}>
-                      <TextInput
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={cfg.agent.max_session_cost_usd ?? 0}
-                        onChange={(e) => patchAgent({ max_session_cost_usd: Math.max(0, Number(e.target.value) || 0) })}
-                      />
-                    </Field>
-                    {costReport.by_model.length > 0 && (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-[11px]">
-                          <thead>
-                            <tr className="border-b border-line text-left text-ink3">
-                              <th className="py-1 pr-2 font-medium">Model</th>
-                              <th className="py-1 pr-2 font-medium">Calls</th>
-                              <th className="py-1 pr-2 font-medium">Tokens</th>
-                              <th className="py-1 font-medium">Cost</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {costReport.by_model.map((row) => (
-                              <tr key={`${row.provider}:${row.model}`} className="border-b border-line/60 last:border-0">
-                                <td className="py-1 pr-2 font-mono text-ink">{row.model}</td>
-                                <td className="py-1 pr-2 text-ink2">{row.calls}</td>
-                                <td className="py-1 pr-2 font-mono text-ink2">{row.total_tokens.toLocaleString()}</td>
-                                <td className="py-1 font-mono text-ink2">
-                                  {row.cost_usd == null ? "—" : `$${row.cost_usd.toFixed(4)}`}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    <p className="text-[11px] leading-relaxed text-ink3">
-                      {lang === "zh"
-                        ? "缓存命中按 provider 返回的 cache read / cached tokens 统计；未知价格显示 —，不会伪造成 0。"
-                        : "Cache hit uses provider-reported cache read / cached tokens; unknown prices show —, never a fake zero."}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xs text-ink3">{lang === "zh" ? "暂无调用记录。" : "No calls yet."}</p>
-                )}
-              </section>
-
-              <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-semibold text-ink">{t("model.resilience", lang)}</h3>
-                <p className="text-xs leading-relaxed text-ink3">{t("model.resilienceDesc", lang)}</p>
-                <Field label={t("model.apiKeys", lang)} hint={cfg.provider.api_keys_count > 0 ? t("model.apiKeysHint", lang, { n: cfg.provider.api_keys_count }) : undefined}>
-                  <TextArea value={providerApiKeysText} onChange={(e) => { dirtyRef.current.cfg = true; resilienceDirty.current.api_keys = true; setProviderApiKeysText(e.target.value) }} placeholder={t("model.apiKeysPh", lang)} rows={2} />
-                  <Button size="sm" variant="ghost" onClick={() => { dirtyRef.current.cfg = true; resilienceDirty.current.api_keys = true; setProviderApiKeysText("") }}>{t("model.clearValue", lang)}</Button>
-                </Field>
-                <Field label={t("model.fallbackModels", lang)}>
-                  <TextArea value={providerFallbackText} onChange={(e) => { dirtyRef.current.cfg = true; resilienceDirty.current.fallback_models = true; setProviderFallbackText(e.target.value) }} placeholder={t("model.fallbackModelsPh", lang)} rows={2} />
-                  <Button size="sm" variant="ghost" onClick={() => { dirtyRef.current.cfg = true; resilienceDirty.current.fallback_models = true; setProviderFallbackText("") }}>{t("model.clearValue", lang)}</Button>
-                </Field>
-                <Field label={t("model.smallModel", lang)}>
-                  <TextInput value={providerSmallModel} onChange={(e) => { dirtyRef.current.cfg = true; resilienceDirty.current.small_model = true; setProviderSmallModel(e.target.value) }} placeholder={t("model.smallModelPh", lang)} />
-                  <Button size="sm" variant="ghost" onClick={() => { dirtyRef.current.cfg = true; resilienceDirty.current.small_model = true; setProviderSmallModel("") }}>{t("model.clearValue", lang)}</Button>
-                </Field>
-              </section>
-
-              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-ink">{t("model.profiles", lang)}</h3>
-                  <Button size="sm" variant="soft" onClick={() => setShowProfileForm((v) => !v)}>
-                    <IconPlus size={12} /> {t("common.add", lang)}
-                  </Button>
-                </div>
-
-                {showProfileForm && (
-                  <div className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel2 p-3">
-                    <Field label={t("model.displayName", lang)}>
-                      <TextInput value={profileForm.name} onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))} placeholder={t("model.displayNamePh", lang)} />
-                    </Field>
-                    <Field label={t("model.provider", lang)}>
-                      <Select value={profileForm.provider} onChange={(e) => setProfileForm((p) => ({ ...p, provider: e.target.value }))}>
-                        {PROVIDER_OPTIONS.map(([value, label]) => (
-                          <option key={value} value={value}>{t(label, lang)}</option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label={t("model.baseUrl", lang)}>
-                      <TextInput value={profileForm.base_url} onChange={(e) => setProfileForm((p) => ({ ...p, base_url: e.target.value }))} placeholder={t("model.baseUrlPh", lang)} />
-                    </Field>
-                    <Field label={t("model.model", lang)}>
-                      <TextInput value={profileForm.model} onChange={(e) => setProfileForm((p) => ({ ...p, model: e.target.value }))} placeholder={t("model.modelPh", lang)} />
-                    </Field>
-                    <Field label={t("model.apiKey", lang)}>
-                      <TextInput value={profileForm.api_key} onChange={(e) => setProfileForm((p) => ({ ...p, api_key: e.target.value }))} placeholder={t("model.apiKeyPhNew", lang)} type="password" />
-                    </Field>
-                    <Field label={t("model.profileEnv", lang)} hint={t("model.profileEnvHint", lang)}>
-                      <TextInput value={profileForm.api_key_env} onChange={(e) => setProfileForm((p) => ({ ...p, api_key_env: e.target.value }))} placeholder="SPARK_API_KEY" />
-                    </Field>
-                    <Field label={t("model.apiKeys", lang)} hint={t("model.apiKeysProfileHint", lang)}>
-                      <TextArea value={profileForm.api_keysText} onChange={(e) => setProfileForm((p) => ({ ...p, api_keysText: e.target.value }))} placeholder={t("model.apiKeysPh", lang)} rows={2} />
-                    </Field>
-                    <Field label={t("model.fallbackModels", lang)}>
-                      <TextArea value={profileForm.fallbackModelsText} onChange={(e) => setProfileForm((p) => ({ ...p, fallbackModelsText: e.target.value }))} placeholder={t("model.fallbackModelsPh", lang)} rows={2} />
-                    </Field>
-                    <Field label={t("model.smallModel", lang)}>
-                      <TextInput value={profileForm.small_model} onChange={(e) => setProfileForm((p) => ({ ...p, small_model: e.target.value }))} placeholder={t("model.smallModelPh", lang)} />
-                    </Field>
-                    <div className="flex gap-2">
-                      <Button variant="primary" full onClick={handleSaveProfile} disabled={busy === "profile" || !profileForm.name || !profileForm.model || (!profileForm.base_url && !["anthropic", "openai", "gemini", "bedrock"].includes(profileForm.provider))}>
-                        {busy === "profile" ? <Spinner size={12} /> : t("settings.saveAndActivate", lang)}
-                      </Button>
-                      <Button variant="ghost" onClick={() => setShowProfileForm(false)}>{t("common.cancel", lang)}</Button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
-                  {profiles.length === 0 && <p className="py-2 text-xs text-ink3">{t("model.noProfiles", lang)}</p>}
-                  {profiles.map((p) => (
-                    <div key={p.id} className={cls("flex items-center gap-2.5 rounded-lg border px-3 py-2", p.active ? "border-accent/50 bg-accent-soft/50" : "border-line bg-panel2")}>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-ink">
-                          {p.name}
-                          {p.active && <Badge tone="accent" className="ml-1.5">{t("model.active", lang)}</Badge>}
-                        </p>
-                        <p className="truncate font-mono text-[10.5px] text-ink3">{p.model} · {p.base_url}</p>
-                      </div>
-                      {!p.active && (
-                        <Button size="sm" variant="soft" onClick={() => handleActivate(p)} disabled={busy === "profile"}>
-                          {t("model.use", lang)}
-                        </Button>
-                      )}
-                      <IconButton title={t("settings.deleteProfile", lang)} onClick={() => handleDeleteProfile(p)} className="h-7 w-7 text-ink3 hover:text-err">
-                        <IconTrash size={12} />
-                      </IconButton>
-                    </div>
-                  ))}
-                </div>
-              </section>
             </div>
           )}
 
@@ -1482,31 +1191,58 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 <p className="text-xs leading-relaxed text-ink3">{t("advanced.desc", lang)}</p>
               </section>
 
-              {(cfg.replay !== undefined || cfg.updater !== undefined) && (
-                <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                  <h3 className="text-sm font-semibold text-ink">{t("advanced.runtime", lang)}</h3>
-                  {cfg.replay && (
-                    <label className="flex items-start justify-between gap-3">
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-[12.5px] text-ink">{t("advanced.replayEnabled", lang)}</span>
-                        <span className="text-[10.5px] leading-snug text-ink3">{t("advanced.replayHint", lang)}</span>
-                      </span>
-                      <Toggle checked={cfg.replay.enabled} onChange={(v) => patchReplay({ enabled: v })} />
-                    </label>
-                  )}
-                  {cfg.updater && (
-                    <Field label={t("advanced.updaterMode", lang)} hint={<span className="text-[10px] text-ink3">{t("advanced.updaterHint", lang)}</span>}>
-                      <Select
-                        value={cfg.updater.mode}
-                        onChange={(e) => patchUpdater({ mode: e.target.value as "notify" | "off" })}
-                      >
-                        <option value="notify">{t("advanced.updaterNotify", lang)}</option>
-                        <option value="off">{t("advanced.updaterOff", lang)}</option>
-                      </Select>
-                    </Field>
-                  )}
-                </section>
-              )}
+              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">{t("project.contextMgmt", lang)}</h3>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-ink3">{t("project.contextDesc", lang)}</p>
+                </div>
+                <Field label={t("project.compactThreshold", lang)}>
+                  <div className="flex items-center gap-2">
+                    <TextInput
+                      type="number"
+                      min={10}
+                      max={100}
+                      value={Math.round((cfg.context.compact_threshold ?? 0.85) * 100)}
+                      onChange={(e) => patchContext({ compact_threshold: Math.min(1, Math.max(0.1, (Number(e.target.value) || 85) / 100)) })}
+                    />
+                    <span className="text-xs text-ink3">%</span>
+                  </div>
+                </Field>
+                <Field label={t("project.contextBudget", lang)}>
+                  <TextInput
+                    type="number"
+                    min={1024}
+                    value={cfg.context.max_context_tokens ?? 32768}
+                    onChange={(e) => patchContext({ max_context_tokens: Math.max(1024, Number(e.target.value) || 32768) })}
+                  />
+                </Field>
+                <Field label={t("project.keepRecent", lang)}>
+                  <TextInput
+                    type="number"
+                    min={1}
+                    max={64}
+                    value={cfg.context.keep_recent_messages ?? 8}
+                    onChange={(e) => patchContext({ keep_recent_messages: Math.max(1, Math.min(64, Number(e.target.value) || 8)) })}
+                  />
+                </Field>
+                <Field label={t("project.historyBudget", lang)}>
+                  <TextInput
+                    type="number"
+                    min={1000}
+                    value={cfg.context.history_budget_chars}
+                    onChange={(e) => patchContext({ history_budget_chars: Math.max(1000, Number(e.target.value) || 1000) })}
+                  />
+                </Field>
+                <Field label={t("project.fragmentLimit", lang)}>
+                  <TextInput
+                    type="number"
+                    min={500}
+                    max={60000}
+                    value={cfg.context.max_fragment_chars ?? 8000}
+                    onChange={(e) => patchContext({ max_fragment_chars: Math.min(60000, Math.max(500, Number(e.target.value) || 8000)) })}
+                  />
+                </Field>
+              </section>
 
               {cfg.permission_rules !== undefined && (
                 <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">

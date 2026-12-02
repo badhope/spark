@@ -67,14 +67,6 @@ def test_mvp_settings_save_does_not_resend_removed_surfaces() -> None:
         assert key not in save
 
 
-def test_resilience_fields_allow_explicit_empty_values() -> None:
-    src = _read("components/SettingsModal.tsx")
-    save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
-    for key in ("api_keys", "fallback_models", "small_model"):
-        assert f"resilienceDirty.current.{key}" in save
-        assert f"resilienceDirty.current.{key} = true" in src
-
-
 def test_dev_proxy_keeps_backend_origin_for_csrf_guard() -> None:
     src = (ROOT / "web" / "vite.config.ts").read_text(encoding="utf-8")
     assert "const backendOrigin = new URL(backendTarget).origin" in src
@@ -84,14 +76,13 @@ def test_dev_proxy_keeps_backend_origin_for_csrf_guard() -> None:
     assert "proxyReq.setHeader('origin', backendOrigin)" in src
 
 
-def test_profile_form_explicitly_binds_environment_variable() -> None:
+def test_mvp_model_page_stays_one_endpoint() -> None:
+    """MVP model config is one endpoint; local model catalog and profiles are 1.1+."""
     src = _read("components/SettingsModal.tsx")
-    save = src[src.index("async function handleSaveProfile()"):src.index("async function handleActivate(")]
-    form = src[src.index("{showProfileForm && ("):src.index("{profiles.length === 0")]
-    assert 'api_key_env: profileForm.api_key_env.trim()' in save
-    assert 'value={profileForm.api_key_env}' in form
-    assert 'api_key_env: e.target.value' in form
-    assert 'api_key_env: ""' in src
+    assert "LocalModelsSection" not in src
+    assert "model.profiles" not in src
+    assert "成本与缓存" not in src
+    assert "model.resilience" not in src
 
 
 def test_mvp_settings_controls_reach_the_payload() -> None:
@@ -100,8 +91,6 @@ def test_mvp_settings_controls_reach_the_payload() -> None:
     save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
     for key in (
         "api_key_env",
-        "replay",
-        "updater",
         "auto_review",
         "network_access",
         "format_on_write",
