@@ -941,7 +941,21 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     }
   }
 
-  async function removeRule(index: number) {
+  function removeRule(index: number) {
+    const rule = cfg?.permission_rules?.[index]
+    requestConfirm({
+      title: t("advanced.confirmDeleteRuleTitle", lang),
+      message: t("advanced.confirmDeleteRuleMessage", lang, {
+        tool: rule?.tool || "—",
+        resource: rule?.resource || "—",
+      }),
+      confirmLabel: t("common.delete", lang),
+      danger: true,
+      onConfirm: () => void deleteRule(index),
+    })
+  }
+
+  async function deleteRule(index: number) {
     setRuleBusy(true)
     try {
       await deletePermissionRule(index)
@@ -971,7 +985,17 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     }
   }
 
-  async function removeProfile(id: string) {
+  function removeProfile(id: string) {
+    requestConfirm({
+      title: t("advanced.confirmDeleteProfileTitle", lang),
+      message: t("advanced.confirmDeleteProfileMessage", lang),
+      confirmLabel: t("common.delete", lang),
+      danger: true,
+      onConfirm: () => void deleteApprovalProfileNow(id),
+    })
+  }
+
+  async function deleteApprovalProfileNow(id: string) {
     setRuleBusy(true)
     try {
       await deleteApprovalProfile(id)
@@ -997,7 +1021,17 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     }
   }
 
-  async function handleDeleteProfile(id: string) {
+  function handleDeleteProfile(profile: ModelProfile) {
+    requestConfirm({
+      title: t("settings.confirmDeleteProfileTitle", lang),
+      message: t("settings.confirmDeleteProfileMessage", lang, { name: profile.name || profile.id }),
+      confirmLabel: t("common.delete", lang),
+      danger: true,
+      onConfirm: () => void deleteProfileNow(profile.id),
+    })
+  }
+
+  async function deleteProfileNow(id: string) {
     setBusy("profile")
     try {
       await deleteModelProfile(id)
@@ -1497,7 +1531,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                           {t("model.use", lang)}
                         </Button>
                       )}
-                      <IconButton title={t("settings.deleteProfile", lang)} onClick={() => handleDeleteProfile(p.id)} className="h-7 w-7 text-ink3 hover:text-err">
+                      <IconButton title={t("settings.deleteProfile", lang)} onClick={() => handleDeleteProfile(p)} className="h-7 w-7 text-ink3 hover:text-err">
                         <IconTrash size={12} />
                       </IconButton>
                     </div>
