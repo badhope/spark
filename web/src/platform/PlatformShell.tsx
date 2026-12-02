@@ -22,6 +22,7 @@ import {
   IconStop,
 } from "../components/icons"
 import { CapabilitiesPage } from "./CapabilitiesPage"
+import { DevicesPage } from "./DevicesPage"
 import { OverviewPage } from "./OverviewPage"
 import { ProfilePage } from "./ProfilePage"
 import { ProjectsPage } from "./ProjectsPage"
@@ -91,6 +92,8 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
       <SessionsPage onOpenSession={openSession} onNewSession={newSession} />
     ) : page === "capabilities" ? (
       <CapabilitiesPage />
+    ) : page === "devices" ? (
+      <DevicesPage onBack={() => setPage("profile")} />
     ) : page === "profile" ? (
       <ProfilePage />
     ) : (

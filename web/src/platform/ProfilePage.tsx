@@ -83,14 +83,14 @@ export function ProfilePage() {
             title="手机访问"
             desc="生成一次性配对码，在手机上打开同一个工作区。"
             action="管理设备"
-            onClick={() => openSettingsAt("remote")}
+            onClick={() => setPage("devices")}
           />
           <Row
             icon={<IconKey size={16} />}
             title="设备与令牌"
             desc="当前浏览器通过设备令牌鉴权，可随时吊销。"
             action="查看设备"
-            onClick={() => openSettingsAt("security")}
+            onClick={() => setPage("devices")}
           />
         </div>
       </section>

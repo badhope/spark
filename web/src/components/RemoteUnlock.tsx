@@ -1,7 +1,8 @@
+// i18n-exempt: 登录入口中文首发；F2 拆 i18n 命名空间时统一迁移
 import { useEffect, useRef, useState } from "react"
 import { claimPairing, isAuthError, setRemoteToken } from "../api"
 import { Button, Spinner } from "./ui"
-import { IconKey, IconSpark } from "./icons"
+import { IconCheck, IconKey, IconLayers, IconSmartphone, IconSpark } from "./icons"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
 
@@ -108,70 +109,151 @@ export function RemoteUnlock() {
   }
 
   return (
-    <div className="flex h-full min-h-screen items-center justify-center bg-canvas p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-line bg-panel p-5 shadow-[var(--shadow)]">
-        <div className="flex items-center gap-2">
-          <IconSpark size={20} className="text-accent" />
-          <h1 className="text-[17px] font-semibold text-ink">{t("remote.title", lang)}</h1>
+    <div className="grid min-h-[100dvh] bg-canvas lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative hidden overflow-hidden bg-[#0c0e13] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -left-24 top-10 h-[360px] w-[360px] rounded-full bg-accent/25 blur-[90px]" />
+        <div className="pointer-events-none absolute -right-16 bottom-0 h-[300px] w-[300px] rounded-full bg-[#3b5bff]/20 blur-[100px]" />
+
+        <div className="relative flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-[14px] font-bold text-on-accent">S</span>
+          <div>
+            <p className="text-[15px] font-semibold leading-tight tracking-[-0.01em]">Spark</p>
+            <p className="text-[9.5px] uppercase tracking-[0.18em] text-white/50">AI Workbench</p>
+          </div>
         </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-ink3">{t("remote.desc", lang)}</p>
 
-        {!manual ? (
-          <>
-            {autoCode && busy ? (
-              <div className="mt-5 flex flex-col items-center gap-3 rounded-xl border border-line bg-panel2 px-4 py-5 text-center">
-                <Spinner size={20} />
-                <p className="text-[12px] font-medium text-ink2">{t("remote.pairing", lang)}</p>
-                <p className="font-mono text-[11px] tracking-[0.2em] text-ink3">{autoCode}</p>
+        <div className="relative max-w-[440px]">
+          <p className="text-[10.5px] uppercase tracking-[0.18em] text-white/45">自托管 · 私有部署</p>
+          <h1 className="mt-3 text-[30px] font-semibold leading-[1.25] tracking-[-0.025em]">
+            把 AI 编程智能体，
+            <br />
+            部署在你自己的服务器上。
+          </h1>
+          <p className="mt-4 text-[13px] leading-relaxed text-white/60">
+            项目、会话、工具调用与代码改动都留在你的机器上。手机和电脑只是接入同一工作区的终端。
+          </p>
+          <ul className="mt-7 space-y-2.5 text-[12.5px] text-white/70">
+            {[
+              "按工作目录组织的项目与会话",
+              "智能体、技能、MCP 与模型路由统一管理",
+              "设备独立令牌，随时吊销",
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent/15 text-accent">
+                  <IconCheck size={10} />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="relative flex items-center gap-4 text-[10.5px] text-white/35">
+          <span className="flex items-center gap-1"><IconLayers size={12} /> 自托管</span>
+          <span className="flex items-center gap-1"><IconKey size={12} /> 设备令牌</span>
+          <span className="flex items-center gap-1"><IconSmartphone size={12} /> 手机接入</span>
+        </div>
+      </aside>
+
+      <main className="flex items-start justify-center px-5 pb-8 pt-[14vh] sm:px-8 lg:items-center lg:pt-8">
+        <div className="w-full max-w-[380px]">
+          <div className="mb-6 flex items-center gap-2 lg:hidden">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-[14px] font-bold text-on-accent">S</span>
+            <div>
+              <p className="text-[15px] font-semibold leading-tight text-ink">Spark</p>
+              <p className="text-[9px] uppercase tracking-[0.16em] text-ink3">AI Workbench</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <IconSpark size={18} className="text-accent" />
+            <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">连接到工作区</h2>
+          </div>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-ink3">
+            这台设备还没有访问权限。使用服务器上生成的一次性配对码接入。
+          </p>
+
+          {autoCode && busy ? (
+            <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-line bg-panel px-5 py-8 text-center">
+              <Spinner size={22} />
+              <p className="text-[12.5px] font-medium text-ink2">正在配对这台设备…</p>
+              <p className="font-mono text-[12px] tracking-[0.22em] text-ink3">{autoCode}</p>
+            </div>
+          ) : (
+            <>
+              <div className="mt-6 grid grid-cols-2 rounded-lg border border-line bg-panel p-1">
+                {[
+                  { key: false, label: "配对码" },
+                  { key: true, label: "设备令牌" },
+                ].map((tab) => (
+                  <button
+                    key={tab.label}
+                    type="button"
+                    onClick={() => setManual(tab.key)}
+                    className={`h-8 rounded-md text-[12px] font-medium transition-colors ${
+                      manual === tab.key ? "bg-selected text-ink" : "text-ink3 hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-            ) : (
-              <>
-                <label className="mt-4 block text-[11px] font-medium text-ink2">{t("remote.code", lang)}</label>
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void pair()
-                  }}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="000000"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-line bg-panel2 px-3 text-center font-mono text-[20px] tracking-[0.25em] text-ink outline-none placeholder:text-ink3 focus:border-accent"
-                />
-                <Button className="mt-3 w-full" variant="primary" onClick={() => void pair()} disabled={busy || code.length !== 6}>
-                  {busy ? <Spinner size={12} /> : t("remote.pair", lang)}
-                </Button>
-              </>
-            )}
-            <button type="button" onClick={() => setManual(true)} className="mt-3 flex w-full items-center justify-center gap-1 text-[11px] text-ink3 hover:text-ink2">
-              <IconKey size={12} /> {t("remote.useToken", lang)}
-            </button>
-          </>
-        ) : (
-          <>
-            <label className="mt-4 block text-[11px] font-medium text-ink2">{t("remote.token", lang)}</label>
-            <input
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") saveManualToken()
-              }}
-              placeholder={t("remote.tokenPh", lang)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-line bg-panel2 px-3 font-mono text-[12px] text-ink outline-none placeholder:text-ink3 focus:border-accent"
-            />
-            <Button className="mt-3 w-full" variant="primary" onClick={saveManualToken} disabled={!token.trim()}>
-              {t("remote.saveToken", lang)}
-            </Button>
-            <button type="button" onClick={() => setManual(false)} className="mt-3 w-full text-[11px] text-ink3 hover:text-ink2">
-              {t("remote.backToCode", lang)}
-            </button>
-          </>
-        )}
 
-        {err && <p className="mt-3 break-words text-[11px] text-err">{err}</p>}
-        {isAuthError(err) && <p className="mt-1 text-[10px] text-ink3">{t("remote.expired", lang)}</p>}
-        <p className="mt-4 border-t border-line pt-3 text-[10px] leading-relaxed text-ink3">{t("remote.hint", lang)}</p>
-      </div>
+              {!manual ? (
+                <div className="mt-4">
+                  <label className="block text-[11px] font-medium text-ink2">六位配对码</label>
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void pair()
+                    }}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="000000"
+                    className="mt-1.5 h-12 w-full rounded-xl border border-line bg-panel px-3 text-center font-mono text-[22px] tracking-[0.28em] text-ink outline-none placeholder:text-ink3/60 focus:border-accent"
+                  />
+                  <Button className="mt-3 w-full" variant="primary" onClick={() => void pair()} disabled={busy || code.length !== 6}>
+                    {busy ? <Spinner size={12} /> : null}
+                    配对并进入
+                  </Button>
+                  <p className="mt-2 text-center text-[10.5px] text-ink3">
+                    配对码在服务器上生成：设备与访问 → 生成配对码
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-4">
+                  <label className="block text-[11px] font-medium text-ink2">设备令牌</label>
+                  <input
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") saveManualToken()
+                    }}
+                    placeholder="spark_..."
+                    className="mt-1.5 h-11 w-full rounded-xl border border-line bg-panel px-3 font-mono text-[12px] text-ink outline-none placeholder:text-ink3 focus:border-accent"
+                  />
+                  <Button className="mt-3 w-full" variant="primary" onClick={saveManualToken} disabled={!token.trim()}>
+                    保存令牌并进入
+                  </Button>
+                  <p className="mt-2 text-center text-[10.5px] text-ink3">用于应急访问；日常接入请优先使用配对码。</p>
+                </div>
+              )}
+            </>
+          )}
+
+          {err && (
+            <div className="mt-4 rounded-lg border border-err/30 bg-err/5 px-3 py-2 text-[11px] text-err">
+              <p className="break-words">{err}</p>
+              {isAuthError(err) && <p className="mt-1 text-[10px] text-ink3">配对码或令牌可能已过期，请重新生成。</p>}
+            </div>
+          )}
+
+          <p className="mt-6 border-t border-line pt-4 text-[10.5px] leading-relaxed text-ink3">
+            令牌只保存在当前浏览器，不会写入地址栏，也不会发送给第三方。你可以在「我的 → 设备与访问」中随时吊销。
+          </p>
+        </div>
+      </main>
     </div>
   )
 }

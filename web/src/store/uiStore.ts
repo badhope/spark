@@ -10,7 +10,7 @@ export type WorkbenchTab = "files" | "changes" | "run" | "web" | "trace" | "task
 export type MobileTab = "home" | "chat"
 
 /** Platform-level surface. Desktop and phone share one information architecture. */
-export type PlatformPage = "overview" | "projects" | "sessions" | "capabilities" | "profile" | "chat"
+export type PlatformPage = "overview" | "projects" | "sessions" | "capabilities" | "profile" | "devices" | "chat"
 
 export type SettingsTab =
   | "model"
@@ -123,7 +123,7 @@ export const useUiStore = create<UiState>((set) => ({
   platformPage: (() => {
     try {
       const v = localStorage.getItem("spark-page")
-      if (v === "projects" || v === "sessions" || v === "capabilities" || v === "profile" || v === "chat") return v as PlatformPage
+      if (v === "projects" || v === "sessions" || v === "capabilities" || v === "profile" || v === "devices" || v === "chat") return v as PlatformPage
     } catch { /* ignore */ }
     return "overview" as PlatformPage
   })(),

@@ -36,7 +36,13 @@ export default function App() {
   const closeSettings = useUiStore((s) => s.closeSettings)
   const toasts = useUiStore((s) => s.toasts)
   const dismissToast = useUiStore((s) => s.dismissToast)
-  const [remoteAuth, setRemoteAuth] = useState(false)
+  const [remoteAuth, setRemoteAuth] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("login") === "1"
+    } catch {
+      return false
+    }
+  })
 
   useEffect(() => {
     // A token in the URL is a one-shot handoff from `spark web` (or a QR code).

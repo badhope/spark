@@ -46,7 +46,7 @@ export function Button({ variant = "ghost", size = "md", full, className, childr
   const v =
     variant === "primary"
       ? // 主按钮：渐变底 + 一层同色光晕，扫光只在 hover 触发（见 index.css）
-        "btn-primary text-on-accent glow-accent hover:brightness-110 active:brightness-95"
+        "btn-primary text-on-accent glow-accent hover:brightness-110 active:brightness-95 disabled:bg-none"
       : variant === "soft"
         ? "bg-accent-soft text-accent hover:bg-accent/25"
         : variant === "danger"
