@@ -24,7 +24,11 @@
 
 ### 3. Repomix
 
-沿用已有 `repomix` 精选（`npx repomix --mcp`），未改协议；本轮没有做真实大仓库打包 E2E，只保留精选入口。
+沿用已有 `repomix` 精选（`npx repomix --mcp`），未改协议。本轮补了真实 CLI 打包验证：
+
+- `repomix 1.19.0` 打包示例仓库 → 1.8KB XML；
+- 打包 Spark `src/spark` + `docs/rebuild`：223 个文件、3.9MB XML、3.6s；
+- 只验证了 CLI 打包，没有启动 MCP server 做端到端调用。
 
 ### 4. 测试命令探测补 Go/Rust
 
@@ -79,6 +83,6 @@ go-clock         go          func $F($$$ARGS)      count=3
 
 - 三个外部仓库任务是“新增独立文件 + 独立测试”的小任务，不是跨文件重构；不能把 3/3 当作复杂重构能力证明。
 - Serena 的 21 工具暴露面已在真实 stdio 握手中确认；但 `find_symbol` 依赖 Serena 自己的 LSP。本机 `pyright` 初始化失败、`gopls` 未安装，**符号查询未在本轮通过**，不把工具暴露当成 LSP 可用。
-- Repomix 只有精选入口，没有真实大仓库打包 E2E。
+- Repomix 已验证 CLI 打包（223 文件/3.9MB/3.6s），但没有启动 `npx repomix --mcp` 做 MCP 端到端调用。
 - 本轮没有跑 3 个外部仓库的“修改既有函数 + 跨文件影响面”任务；这是 CP-03 v1.1 的下一层验收。
 - 外部仓库克隆与 autopilot 状态在 `/tmp/cp03-repos/`，不属于仓库交付物。

@@ -142,7 +142,7 @@ def _check_lsp(language: str, manifest: str) -> IntelCheck:
             f"lsp-{language}",
             f"{language} 语言服务器",
             True,
-            f"已找到 {found[0]}（项目清单 {manifest}）",
+            f"已找到 {found[0]}（项目清单 {manifest}）；未实际初始化，Serena 仍可能在 initialize 阶段失败",
         )
     return IntelCheck(
         f"lsp-{language}",

@@ -47,6 +47,7 @@ def test_go_project_with_gopls_is_ready(tmp_path: Path, monkeypatch) -> None:
     checks = {item["name"]: item for item in result["checks"]}
     assert result["ok"] is True
     assert checks["lsp-go"]["ok"] is True
+    assert "未实际初始化" in checks["lsp-go"]["detail"]
 
 
 def test_code_intel_cli_outputs_json(tmp_path: Path, monkeypatch) -> None:
