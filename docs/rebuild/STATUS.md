@@ -16,7 +16,7 @@ CP-03 已接入三块代码智能：`ast_grep` 原生结构化搜索（PATH 上�
 
 3 个外部仓库用真实 `spark autopilot` 跑“新增文件 + 新增测试”，均 2 轮通过、既有源码零改动：`benbjohnson/clock`（`go test ./...`）、`pallets/itsdangerous`（`python -m pytest -q`，299 passed）、`sindresorhus/p-limit`（`npm run test`，31 tests）。新增 `spark code-intel` 体检，按项目清单列出 ast-grep / Serena / Repomix / 语言服务器缺失项；相关测试 43 passed + 代码智能体检 4 passed，`ruff` 通过。
 
-**未收口**：Serena 的 LSP 符号查询依赖用户环境（本机 pyright 初始化失败、gopls 未装）；Repomix 只验证了 CLI 打包（223 文件/3.9MB），未跑 MCP server 端到端。跨文件重构已在 `benbjohnson/clock` 上跑通一次真实 `New → NewClock` 重命名（3 文件、2 轮、go test PASS）。新增 `spark code-intel` 体检，逐项列出这些前置依赖。详见 `docs/mvp/VERIFICATION-CP03.md`。
+**未收口**：Serena 的 LSP 符号查询依赖用户环境（本机 pyright 初始化失败、gopls 未装）；Repomix 已验证 CLI 打包（223 文件/3.9MB）和 MCP `pack_codebase` → `read_repomix_output` 端到端。跨文件重构已在 `benbjohnson/clock` 上跑通一次真实 `New → NewClock` 重命名（3 文件、2 轮、go test PASS）。新增 `spark code-intel` 体检，逐项列出这些前置依赖。详见 `docs/mvp/VERIFICATION-CP03.md`。
 
 ### CP-04 长任务闭环 v1 完成（2026-12-03）
 
