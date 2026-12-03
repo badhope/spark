@@ -1,18 +1,18 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.3.0"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.4.0"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.4.0-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>对话为第一界面。默认全局自动通过，安全边界仍然生效。</strong></p>
 
-Spark 1.3 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、默认让工具调用直接执行、能看到 diff、能回滚一轮，手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
+Spark 1.4 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、默认让工具调用直接执行、能看到 diff、能回滚一轮、能接 MCP server，手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
 
 “自动通过”不等于没有边界：deny 规则、保护路径和沙箱仍会拦截危险动作；需要人工确认时，关掉“全局自动通过”即可回到逐项审批。
 
@@ -85,7 +85,21 @@ uv run pytest -q
   <img src="docs/mvp/screenshots/mobile-browser-1.3.0.png" alt="手机：390×844 全屏网页视口" width="30%">
 </p>
 
-## 1.3 能做什么
+## MCP 服务器，作为完整设置切片接回
+
+设置 → 系统 → MCP 页会列出已配置 server，显示哪些真的启动成功、各自暴露多少工具；启动失败时保留错误原文。可以手动新建（stdio 填命令与参数，远程填 URL、请求头与超时），也可以浏览 MCP Registry：官方 registry 结果、Glama 评分、国内可用性，以及网络不可达时的离线样本。一键加入只负责预填表单，保存后由现有 `McpBridge` 重建连接。
+
+工具 allowlist 用空格分隔的 glob；留空保持“暴露全部工具”的兼容行为，只读工具仍不触发写审批。环境变量与 HTTP 敏感头以 `[REDACTED]` 回显，只有命令或 URL 未变时才恢复原值。
+
+<p align="center">
+  <img src="docs/mvp/screenshots/desktop-mcp-1.4.0.png" alt="桌面：MCP 服务器页与已连接状态" width="76%">
+</p>
+
+<p align="center">
+  <img src="docs/mvp/screenshots/mobile-mcp-1.4.0.png" alt="手机：390×844 MCP 服务器页" width="30%">
+</p>
+
+## 1.4 能做什么
 
 - **对话是唯一的第一界面。** 新建、切换、刷新恢复会话。
 - **文件、变更、真实终端与实时浏览器共用一个工作台。** 浏览工作区、预览文件、读 diff，执行命令，或直接操作一个 Playwright 页面。
@@ -115,7 +129,7 @@ uv run pytest -q
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="手机会话：自动执行后的工具结果" width="30%">
 </p>
 
-## 1.3 暂不包含
+## 1.4 暂不包含
 
 1.0 把旧的 0.x 界面撤掉，而不是留着一半能用。执行图、MCP 市场、Skills、Prompts、插件、记忆、知识库、Wiki、自动化、队列/成本面板、Turn 回放、多模型档案、远程配对都**不在本版本**。后续 minor 会以完整切片接回，每块都有自己的测试与验收。
 
@@ -131,10 +145,10 @@ uv run pytest -q
 - `1.0.x` — patch：删死面、收紧 MVP、修行为。
 - `1.2.0` — minor：接回内置终端这一完整切片。
 - `1.3.0` — minor：接回内置浏览器这一完整切片。
-- `1.4.0` — minor：接回下一个完整能力切片。
+- `1.4.0` — minor：接回 MCP 服务器管理与 Registry 一键加入。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.3.0.md`](docs/mvp/VERIFICATION-1.3.0.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.4.0.md`](docs/mvp/VERIFICATION-1.4.0.md)。
 
 ## 安全与许可证
 

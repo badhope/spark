@@ -15,6 +15,7 @@ export type SettingsTab =
   | "display"
   | "shortcuts"
   | "security"
+  | "mcp"
   | "advanced"
 
 export interface ToastItem {

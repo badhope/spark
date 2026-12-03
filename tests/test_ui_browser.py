@@ -158,6 +158,33 @@ def test_settings_all_tabs_render_without_errors(page) -> None:
     assert not problems, problems
 
 
+def test_mcp_settings_adds_row_and_opens_registry(page) -> None:
+    """1.4 MCP page: empty state, add-server form and Registry entry work."""
+    page, base = page
+    page.goto(f"{base}/?onboarding=skip&panel=settings&tab=mcp", wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    dialog = page.get_by_role("dialog")
+    dialog.wait_for(state="visible")
+    text = dialog.inner_text()
+    assert "MCP 服务器" in text
+    assert "还没有 MCP server" in text
+
+    dialog.get_by_role("button", name="添加服务器").click()
+    page.wait_for_timeout(250)
+    assert dialog.locator('input[aria-label="名称"]').count() == 1
+    assert "传输方式" in dialog.inner_text()
+    assert dialog.locator('input[placeholder="read_* write_file"]').count() == 1
+
+    dialog.get_by_role("button", name="从 Registry 浏览").click()
+    page.wait_for_timeout(500)
+    dialogs = page.get_by_role("dialog")
+    assert dialogs.count() == 2
+    assert "浏览 MCP Registry" in dialogs.last.inner_text()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    assert page.get_by_role("dialog").count() == 1
+
+
 def test_settings_controls_are_clickable(page) -> None:
     """Click the controls on every settings tab and keep going through re-renders.
 

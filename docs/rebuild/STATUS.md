@@ -1,6 +1,12 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.3.0 MVP
+## 0. 当前发布线：1.4.0 MVP
+
+1.4.0 接回 MCP 服务器管理：设置「系统」组新增 MCP 页，支持列表、新增、删除与 stdio / sse / streamable_http；每个 server 可配只读工具与 allowlist。`/api/config` 返回每 server 的 `connected` 与工具数，设置页显示「已连接 · N 个工具」或「未连接」，并保留启动错误。Registry 浏览恢复，支持官方 registry、Glama 评分、国内可用性与离线样本，stdio / remote 条目一键预填。
+
+验收：MCP / 设置后端 60 passed、产品定位 5 passed、MCP 设置 UI 1 passed、设置页全 tab 渲染与控制点击 3 passed；前端 i18n 537 keys / 510 `t()` 全解析；临时 stdio demo 服务实测 `/api/config` 返回 `mcp_status=[{name:"demo", connected:true, tools:1}]`。截图见 `docs/mvp/screenshots/desktop-mcp-1.4.0.png` / `mobile-mcp-1.4.0.png`，完整记录见 `docs/mvp/VERIFICATION-1.4.0.md`。
+
+### 1.3.0 基线
 
 1.3.0 接回内置浏览器：工作台第四页签、桌面工具菜单与命令面板、手机头部「网页」入口都能打开实时 Playwright 视口。面板与 Agent 工具共享同一个 page；地址栏支持网址与 Bing 搜索，后退/前进/刷新、点击截图坐标、向页面焦点输入文本与回车均转发到后端。截图按 revision 轮询，浏览器启动失败时给出安装提示、「重试」与关闭 worker 接口。
 

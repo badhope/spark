@@ -26,6 +26,8 @@ export const RightPanel = () => {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [terminalSeen, setTerminalSeen] = useState(false)
   const [browserSeen, setBrowserSeen] = useState(false)
+  // 浏览器工具栏折叠时，工作台的页签头也让位给页面；右上角胶囊可重新展开。
+  const [browserChromeFolded, setBrowserChromeFolded] = useState(false)
   const [stack, setStack] = useState<string[]>([])
   const [entries, setEntries] = useState<FsEntry[] | null>(null)
   const [fileQuery, setFileQuery] = useState("")
@@ -75,12 +77,15 @@ export const RightPanel = () => {
       // reopening on the files tab would start a shell nobody can see.
       setTerminalSeen(false)
       setBrowserSeen(false)
+      setBrowserChromeFolded(false)
       return
     }
     if (!(MVP_WORKBENCH_TABS as readonly string[]).includes(tab)) setTab("files")
     if (tab === "terminal") setTerminalSeen(true)
     if (tab === "browser") setBrowserSeen(true)
   }, [open, tab, setTab])
+
+  const hideWorkbenchHeader = tab === "browser" && browserChromeFolded
 
   if (!open) {
     return (
@@ -147,7 +152,8 @@ export const RightPanel = () => {
           "lg:shadow-none",
         )}
       >
-      {/* 面板头：tab 切换 + 关闭 */}
+      {/* 面板头：tab 切换 + 关闭；浏览器折叠时整行让位给页面 */}
+      {!hideWorkbenchHeader && (
       <div className="flex items-center gap-1 border-b border-line px-2 py-2">
         <div className="flex flex-1 items-center gap-1">
           {(
@@ -182,6 +188,7 @@ export const RightPanel = () => {
           <IconX size={14} />
         </button>
       </div>
+      )}
 
       {/* 文件树 tab */}
       {tab === "files" && !previewOpen && (
@@ -363,7 +370,11 @@ export const RightPanel = () => {
               <p className="px-3 py-2 text-[11px] text-ink3">{t("common.loading", lang)}</p>
             }
           >
-            <BrowserPanel active={tab === "browser"} />
+            <BrowserPanel
+              active={tab === "browser"}
+              onFoldChange={setBrowserChromeFolded}
+              onCollapse={() => setOpen(false)}
+            />
           </Suspense>
         </div>
       )}

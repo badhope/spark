@@ -169,6 +169,7 @@ export interface FullConfig {
   }
   mcp_servers: McpServer[]
   mcp_errors: string[]
+  mcp_status?: { name: string; connected: boolean; tools: number }[]
   hooks: HookEntry[]
   memory?: {
     enabled: boolean

@@ -129,9 +129,13 @@ export function Toggle({
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <label htmlFor={htmlFor} className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex items-center justify-between text-[12px] font-medium text-ink2">
-        <span>{label}</span>
-        {hint}
+      <span className="flex min-w-0 flex-col gap-0.5 text-[12px] font-medium text-ink2 sm:flex-row sm:items-center sm:justify-between">
+        <span className="shrink-0">{label}</span>
+        {hint && (
+          <span className="min-w-0 text-[10.5px] font-normal leading-snug text-ink3 sm:max-w-[65%] sm:text-right">
+            {hint}
+          </span>
+        )}
       </span>
       {children}
     </label>

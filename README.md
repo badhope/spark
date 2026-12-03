@@ -1,18 +1,18 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.3.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.4.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.4.0-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>Conversation first. Global auto-approve by default, with the guardrails still on.</strong></p>
 
-Spark 1.3 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
+Spark 1.4 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, connect MCP servers, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
 
 Auto-approve is not a free pass: deny rules, protected paths and the sandbox still block dangerous actions. Turn the global switch off when you want per-action approval.
 
@@ -85,7 +85,21 @@ If the browser fails to start (Playwright missing or a bad CDP setting), the pan
   <img src="docs/mvp/screenshots/mobile-browser-1.3.0.png" alt="Mobile: full-screen web viewport at 390x844" width="30%">
 </p>
 
-## What 1.3 does
+## MCP servers, back as a real settings slice
+
+The Settings → System → MCP page lists configured servers, shows which ones actually started and how many tools each exposes, and keeps the startup error text when one fails. Add a server manually (stdio command/args, or a remote URL with headers/timeout), or browse the MCP Registry: official registry results, Glama score, China availability, and an offline fallback. One click pre-fills the form; saving restarts the existing `McpBridge`.
+
+Tool allowlists use space-separated globs. Empty keeps the compatible "expose everything" behavior; readonly tools still skip write approval. Secrets in env vars and HTTP headers are shown as `[REDACTED]` and only restored when the command or URL is unchanged.
+
+<p align="center">
+  <img src="docs/mvp/screenshots/desktop-mcp-1.4.0.png" alt="Desktop: MCP servers page with connected status" width="76%">
+</p>
+
+<p align="center">
+  <img src="docs/mvp/screenshots/mobile-mcp-1.4.0.png" alt="Mobile: MCP servers page at 390x844" width="30%">
+</p>
+
+## What 1.4 does
 
 - **Conversation is the first interface.** Sessions are created, switched and restored after refresh.
 - **Files, changes, a real terminal and a live browser share one workbench.** Browse the workspace, preview a file, read the diff, run a command in the PTY, or operate a Playwright page.
@@ -115,7 +129,7 @@ The real boundaries remain: deny rules, protected paths, and the sandbox. Auto-a
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="Mobile session with an auto-executed tool result" width="30%">
 </p>
 
-## What 1.3 is not yet
+## What 1.4 is not yet
 
 1.0 removed the old 0.x surface instead of carrying it half-working. Execution graph, MCP marketplace, Skills, Prompts, plugins, memory, knowledge base, Wiki, automations, queue/cost panels, turn replay, multi-model profiles and remote pairing are **not in this release**. They will come back as complete slices in later minor versions, behind their own tests and acceptance.
 
@@ -131,10 +145,10 @@ Current gaps:
 - `1.0.x` — patch: remove dead surfaces, tighten MVP, fix behavior.
 - `1.2.0` — minor: the built-in terminal returns as a complete slice.
 - `1.3.0` — minor: the built-in browser returns as a complete slice.
-- `1.4.0` — minor: the next complete capability slice.
+- `1.4.0` — minor: MCP server management and registry add return as a complete slice.
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.3.0.md`](docs/mvp/VERIFICATION-1.3.0.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.4.0.md`](docs/mvp/VERIFICATION-1.4.0.md).
 
 ## Safety and license
 

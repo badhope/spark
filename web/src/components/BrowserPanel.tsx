@@ -7,7 +7,7 @@ import {
   browserState,
   type BrowserLiveState,
 } from "../api"
-import { IconChevronRight, IconExternal, IconGlobe, IconRefresh, IconSend } from "./icons"
+import { IconChevronDown, IconChevronRight, IconExternal, IconGlobe, IconRefresh, IconSend, IconX } from "./icons"
 import { Spinner } from "./ui"
 import { t } from "../i18n"
 import { useUiStore } from "../store/uiStore"
@@ -17,7 +17,15 @@ import { useUiStore } from "../store/uiStore"
  * the same page; the panel only forwards navigation, clicks, keys and text.
  * It never starts a second browser.
  */
-export function BrowserPanel({ active = true }: { active?: boolean }) {
+export function BrowserPanel({
+  active = true,
+  onFoldChange,
+  onCollapse,
+}: {
+  active?: boolean
+  onFoldChange?: (folded: boolean) => void
+  onCollapse?: () => void
+}) {
   const lang = useUiStore((s) => s.lang)
   const [live, setLive] = useState<BrowserLiveState | null>(null)
   const [shot, setShot] = useState("")
@@ -25,6 +33,8 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  // 折叠后只留页面本身：地址栏、状态条和底部输入都收起，用右上角小胶囊展开。
+  const [folded, setFolded] = useState(false)
   const shotRev = useRef(-1)
   const shotRef = useRef("")
   const homeStarted = useRef(false)
@@ -34,6 +44,13 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
     if (!live?.url || document.activeElement === urlRef.current) return
     setUrl(live.url)
   }, [live?.url])
+
+  // 离开网页页签时恢复展开，避免下一次进入时页签头仍被折叠吞掉。
+  useEffect(() => {
+    if (active || !folded) return
+    setFolded(false)
+    onFoldChange?.(false)
+  }, [active, folded, onFoldChange])
 
   useEffect(() => {
     if (!active) {
@@ -161,9 +178,11 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
 
   const hasError = Boolean(error || live?.error)
   const title = live?.title || live?.url || t("browser.inactive", lang)
+  const chromeHidden = folded && !hasError
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-panel">
+    <div className="relative flex min-h-0 flex-1 flex-col bg-panel">
+      {!chromeHidden && (
       <div className="flex items-center gap-1 border-b border-line p-2">
         <button
           type="button"
@@ -219,7 +238,9 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
           {t("browser.open", lang)}
         </button>
       </div>
+      )}
 
+      {!chromeHidden && (
       <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-[10px] text-ink3">
         <span className={clsDot(live?.active, hasError)} />
         <span className="min-w-0 flex-1 truncate">{title}</span>
@@ -236,8 +257,38 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
           </a>
         )}
       </div>
+      )}
 
-      <div className="relative min-h-0 flex-1 overflow-auto bg-panel2 p-2">
+      <div className={chromeHidden ? "relative min-h-0 flex-1 overflow-auto bg-panel2" : "relative min-h-0 flex-1 overflow-auto bg-panel2 p-2"}>
+        <div className="absolute top-2 right-2 z-20 flex items-center gap-1">
+          <button
+            type="button"
+            data-testid="browser-fold"
+            title={folded ? t("browser.expandChrome", lang) : t("browser.foldChrome", lang)}
+            aria-label={folded ? t("browser.expandChrome", lang) : t("browser.foldChrome", lang)}
+            onClick={() => {
+              const next = !folded
+              setFolded(next)
+              onFoldChange?.(next)
+            }}
+            className="flex h-7 items-center gap-1 rounded-full border border-line bg-panel/95 px-2 text-[10px] text-ink2 shadow-sm backdrop-blur transition-colors hover:border-accent hover:text-accent"
+          >
+            <IconChevronDown size={12} className={folded ? "" : "rotate-180"} />
+            {folded && <span>{t("browser.expandChrome", lang)}</span>}
+          </button>
+          {folded && onCollapse && (
+            <button
+              type="button"
+              data-testid="browser-collapse-panel"
+              title={t("rightPanel.close", lang)}
+              aria-label={t("rightPanel.close", lang)}
+              onClick={onCollapse}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-panel/95 text-ink3 shadow-sm backdrop-blur transition-colors hover:border-err/50 hover:text-err"
+            >
+              <IconX size={12} />
+            </button>
+          )}
+        </div>
         {hasError ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
             <IconGlobe size={26} className="text-err" />
@@ -269,7 +320,7 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
               onClick={clickViewport}
               className="block w-full cursor-crosshair rounded-lg border border-line bg-white shadow-sm"
             />
-            <p className="text-center text-[10px] text-ink3">{t("browser.clickHint", lang)}</p>
+            {!chromeHidden && <p className="text-center text-[10px] text-ink3">{t("browser.clickHint", lang)}</p>}
           </div>
         ) : live?.active ? (
           <div className="flex h-full items-center justify-center gap-2 text-ink3">
@@ -284,6 +335,7 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
         )}
       </div>
 
+      {!chromeHidden && (
       <div className="flex items-center gap-1 border-t border-line p-2">
         <input
           value={text}
@@ -319,6 +371,7 @@ export function BrowserPanel({ active = true }: { active?: boolean }) {
           <IconSend size={12} />
         </button>
       </div>
+      )}
     </div>
   )
 }

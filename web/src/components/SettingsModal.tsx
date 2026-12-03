@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { FullConfig, HookEntry, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
-import { fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow } from "../api"
+import type { FullConfig, HookEntry, McpServer, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
+import { fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
+import { McpRegistryModal } from "./McpRegistryModal"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
-import { IconCheck, IconCommand, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
+import { IconCheck, IconChevronDown, IconCommand, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
@@ -45,6 +46,7 @@ type Tab =
   | "security"
   | "display"
   | "shortcuts"
+  | "mcp"
   | "advanced"
 
 // Server presets are authoritative; this fallback only keeps the select usable
@@ -110,6 +112,7 @@ const TAB_GROUPS: {
     icon: <IconSettings size={15} />,
     tabs: [
       { key: "security", labelKey: "tab.security", icon: <IconKey size={14} /> },
+      { key: "mcp", labelKey: "tab.mcp", icon: <IconGlobe size={14} /> },
       { key: "advanced", labelKey: "tab.advanced", icon: <IconStethoscope size={14} /> },
     ],
   },
@@ -258,11 +261,20 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [busy, setBusy] = useState<"save" | "test" | null>(null)
   const [presets, setPresets] = useState<ProviderPreset[]>(DEFAULT_PRESETS)
   const [demoBusy, setDemoBusy] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const [protectedText, setProtectedText] = useState("")
   const [hookRows, setHookRows] = useState<HookEntry[]>([])
+  const [mcpRows, setMcpRows] = useState<McpServer[]>([])
+  const [mcpErrors, setMcpErrors] = useState<string[]>([])
+  const [mcpStatus, setMcpStatus] = useState<{ name: string; connected: boolean; tools: number }[]>([])
+  const [mcpBusy, setMcpBusy] = useState(false)
+  const [showRegistry, setShowRegistry] = useState(false)
   // Raw argument text per row, so quotes survive typing; rows are re-split on
   // every change but the input keeps what the user actually typed.
   const [argsText, setArgsText] = useState<Record<number, string>>({})
+  // Raw HTTP header text per MCP server (keyed by name), so a half-typed
+  // "Authorization:" line is not parsed away mid-keystroke.
+  const [headerText, setHeaderText] = useState<Record<string, string>>({})
   // 治理面：权限规则/审批档案走各自的即时端点（与模型档案同构），
   // 不塞进 /api/settings 的统一保存——它们是安全边界变更，需要独立反馈。
   const [ruleBusy, setRuleBusy] = useState(false)
@@ -282,7 +294,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   // 与数据到达后的渲染 hook 数量不一致，React 直接抛 #310 白屏。
   const [notifyOn, setNotifyOn] = useState(() => notificationsEnabled())
   const [notifyPerm, setNotifyPerm] = useState(() => notificationPermission())
-  const dirtyRef = useRef({ cfg: false })
+  const dirtyRef = useRef({ cfg: false, mcp: false })
   // Loaded env-var name, so an untouched field is never re-submitted (a legacy
   // config value that fails today's validation must not break unrelated saves).
   const apiKeyEnvRef = useRef("")
@@ -302,6 +314,81 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     setHookRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
   }
 
+  function headersToText(headers: Record<string, string> | undefined): string {
+    return Object.entries(headers ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n")
+  }
+
+  function textToHeaders(raw: string): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const line of raw.split("\n")) {
+      const idx = line.indexOf(":")
+      if (idx <= 0) continue
+      const key = line.slice(0, idx).trim()
+      if (key) out[key] = line.slice(idx + 1).trim()
+    }
+    return out
+  }
+
+  function patchMcp(i: number, patch: Partial<McpServer>) {
+    dirtyRef.current.mcp = true
+    setMcpRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
+  }
+
+  async function refreshMcpStatus() {
+    setMcpBusy(true)
+    try {
+      const data = await fetchConfig()
+      setMcpErrors(data.mcp_errors ?? [])
+      setMcpStatus(data.mcp_status ?? [])
+      if (!dirtyRef.current.mcp) {
+        setMcpRows(data.mcp_servers.map((s) => ({
+          ...s,
+          args: [...s.args],
+          readonly_tools: [...s.readonly_tools],
+          allowed_tools: [...(s.allowed_tools ?? [])],
+        })))
+        setHeaderText(Object.fromEntries(data.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
+      }
+      setNotice(t("mcp.healthOk", lang, { n: data.mcp_servers.length }))
+    } catch (e) {
+      setNotice(t("settings.loadFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
+    } finally {
+      setMcpBusy(false)
+    }
+  }
+
+  function handleRegistryPick(item: McpRegistryItem) {
+    if (busy === "save") return
+    const remoteUrl = item.remote_url?.trim() || ""
+    if (!item.suggested_command && !remoteUrl) return
+    dirtyRef.current.mcp = true
+    const base = (item.name || item.title || "mcp").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "")
+    const env: Record<string, string> = {}
+    for (const field of item.required_env ?? []) {
+      if (field.required) env[field.name] = ""
+    }
+    const isRemote = !item.suggested_command
+    setMcpRows((rows) => {
+      const taken = new Set(rows.map((r) => r.name))
+      let name = base || "mcp"
+      for (let n = 2; taken.has(name); n += 1) name = `${base}-${n}`
+      return [
+        ...rows,
+        {
+          name,
+          command: isRemote ? "" : item.suggested_command!,
+          args: isRemote ? [] : [...item.suggested_args],
+          env,
+          readonly_tools: [...(item.suggested_readonly_tools ?? [])],
+          allowed_tools: [...(item.suggested_allowed_tools ?? [])],
+          transport: isRemote ? "streamable_http" : "stdio",
+          http: isRemote ? { url: remoteUrl, headers: {}, timeout_sec: 30 } : null,
+        },
+      ]
+    })
+    setShowRegistry(false)
+  }
+
   useEffect(() => {
     fetchProviderPresets()
       .then((d) => { if (d.presets?.length) setPresets(d.presets) })
@@ -309,6 +396,17 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     fetchConfig()
       .then((data) => {
         if (!dirtyRef.current.cfg) setCfg(data)
+        if (!dirtyRef.current.mcp) {
+          setMcpRows(data.mcp_servers.map((s) => ({
+            ...s,
+            args: [...s.args],
+            readonly_tools: [...s.readonly_tools],
+            allowed_tools: [...(s.allowed_tools ?? [])],
+          })))
+          setHeaderText(Object.fromEntries(data.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
+          setMcpErrors(data.mcp_errors ?? [])
+          setMcpStatus(data.mcp_status ?? [])
+        }
         setProtectedText(data.agent.protected_paths?.join("\n") ?? "")
         setHookRows((data.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
         apiKeyEnvRef.current = data.provider.api_key_env ?? ""
@@ -377,6 +475,13 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           max_fragment_chars: cfg.context.max_fragment_chars,
         },
         hooks: hookRows,
+        mcp_servers: mcpRows.map((row) => ({
+          ...row,
+          env_replace: true,
+          env: Object.fromEntries(
+            Object.entries(row.env ?? {}).filter(([, value]) => String(value).trim() !== ""),
+          ),
+        })),
       }
       const data = await saveSettings(payload)
       // Re-base the form on what the backend actually stored, so masked echoes
@@ -384,12 +489,26 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setCfg(data.config)
       setProtectedText(data.config.agent.protected_paths?.join("\n") ?? "")
       setHookRows((data.config.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
+      setMcpRows(data.config.mcp_servers.map((s) => ({
+        ...s,
+        args: [...s.args],
+        readonly_tools: [...s.readonly_tools],
+        allowed_tools: [...(s.allowed_tools ?? [])],
+      })))
+      setHeaderText(Object.fromEntries(data.config.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
+      setMcpErrors(data.mcp_errors ?? [])
+      setMcpStatus(data.config.mcp_status ?? [])
       // Saved settings are authoritative: drop per-row raw buffers so a
       // re-saved row cannot resurrect stale text.
       setArgsText({})
       apiKeyEnvRef.current = data.config.provider.api_key_env ?? ""
-      setNotice(t("settings.saved", lang))
+      if (data.mcp_errors && data.mcp_errors.length > 0) {
+        setNotice(t("settings.savedWithMcpErrors", lang, { errors: data.mcp_errors.join("; ") }))
+      } else {
+        setNotice(t("settings.saved", lang))
+      }
       dirtyRef.current.cfg = false
+      dirtyRef.current.mcp = false
       onSaved(data.status)
       useSessionStore.getState().refreshSessions()
     } catch (e) {
@@ -650,52 +769,59 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
 
           {tab === "model" && (
             <div className="flex flex-col gap-4">
-              <section className="rounded-lg border border-line bg-panel p-3" data-testid="demo-mode-switch">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[12px] font-semibold text-ink">
+              <section className="flex flex-col gap-1 rounded-xl border border-line bg-panel px-3 py-2.5" data-testid="demo-mode-switch">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className={cls("h-1.5 w-1.5 shrink-0 rounded-full", cfg?.provider.name === "mock" ? "bg-warn" : "bg-ok")} />
+                    <span className="truncate text-[12.5px] font-semibold text-ink">
                       {cfg?.provider.name === "mock" ? (lang === "zh" ? "当前：Mock 展示模式" : "Current: Mock demo mode") : (lang === "zh" ? "当前：真实模型模式" : "Current: live model mode")}
-                    </div>
-                    <div className="mt-1 text-[11px] text-ink2">
-                      {lang === "zh"
-                        ? "Mock 只用脚本演示界面，不会伪装成真实回答。进入/退出都不丢配置；缺 Key、模型未下载、连接失败会如实报错。"
-                        : "Mock only scripts the UI; it never pretends to be a real reply. Switching preserves config; missing keys, models and connections are reported honestly."}
-                    </div>
+                    </span>
                   </div>
-                  <Button
-                    data-testid="demo-mode-toggle"
-                    variant={cfg?.provider.name === "mock" ? "primary" : "ghost"}
-                    disabled={demoBusy}
-                    onClick={() => {
-                      const next = !(cfg?.provider.name === "mock")
-                      setDemoBusy(true)
-                      setNotice("")
-                      void setDemoMode(next)
-                        .then(async (data) => {
-                          const fresh = await fetchConfig()
-                          setCfg(fresh)
-                          onSaved(data.status)
-                          setNotice(next
-                            ? (lang === "zh" ? "已进入 Mock 展示模式：脚本回复，不连接真实模型" : "Mock demo mode: scripted replies, no real model")
-                            : (lang === "zh" ? "已退出演示，恢复真实模型配置" : "Demo exited; live model config restored"))
-                        })
-                        .catch((e) => setNotice(lang === "zh" ? `切换失败：${e instanceof Error ? e.message : String(e)}` : `Switch failed: ${e instanceof Error ? e.message : String(e)}`))
-                        .finally(() => setDemoBusy(false))
-                    }}
-                  >
-                    {cfg?.provider.name === "mock"
-                      ? (lang === "zh" ? "退出演示，恢复真实模型" : "Exit demo, restore live model")
-                      : (lang === "zh" ? "进入 Mock 展示模式" : "Enter Mock demo mode")}
+                <Button
+                  data-testid="demo-mode-toggle"
+                  variant={cfg?.provider.name === "mock" ? "primary" : "ghost"}
+                  disabled={demoBusy}
+                  className="shrink-0 whitespace-nowrap"
+                  onClick={() => {
+                    const next = !(cfg?.provider.name === "mock")
+                    setDemoBusy(true)
+                    setNotice("")
+                    void setDemoMode(next)
+                      .then(async (data) => {
+                        const fresh = await fetchConfig()
+                        setCfg(fresh)
+                        onSaved(data.status)
+                        setNotice(next
+                          ? (lang === "zh" ? "已进入 Mock 展示模式：脚本回复，不连接真实模型" : "Mock demo mode: scripted replies, no real model")
+                          : (lang === "zh" ? "已退出演示，恢复真实模型配置" : "Demo exited; live model config restored"))
+                      })
+                      .catch((e) => setNotice(lang === "zh" ? `切换失败：${e instanceof Error ? e.message : String(e)}` : `Switch failed: ${e instanceof Error ? e.message : String(e)}`))
+                      .finally(() => setDemoBusy(false))
+                  }}
+                >
+                  {cfg?.provider.name === "mock"
+                    ? (lang === "zh" ? "退出演示，恢复真实模型" : "Exit demo, restore live model")
+                    : (lang === "zh" ? "进入 Mock 展示模式" : "Enter Mock demo mode")}
                   </Button>
                 </div>
+                <p className="truncate text-[10.5px] text-ink3" title={lang === "zh" ? "Mock 只用脚本演示界面，不会伪装成真实回答。进入/退出都不丢配置；缺 Key、模型未下载、连接失败会如实报错。" : "Mock only scripts the UI; it never pretends to be a real reply. Switching preserves config; missing keys, models and connections are reported honestly."}>
+                  {cfg?.provider.name === "mock"
+                    ? (lang === "zh" ? "脚本回复，退出恢复真实模型" : "Scripted replies; exit restores the live model")
+                    : (lang === "zh" ? "Mock 仅演示界面，不改真实配置" : "Mock UI only; the live config stays untouched")}
+                </p>
               </section>
               <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <h3 className="text-sm font-semibold text-ink">{t("settings.currentModel", lang)}</h3>
                   <Button size="sm" variant="outline" onClick={handleTest} disabled={busy === "test"}>
                     {busy === "test" ? <Spinner size={11} /> : t("model.testConnection", lang)}
                   </Button>
                 </div>
+                {probe && (
+                  <div className={cls("rounded-lg border px-3 py-2 text-xs", probe.ok ? "border-ok/40 bg-ok/8 text-ok" : "border-err/40 bg-err/8 text-err")}>
+                    {probe.ok ? t("settings.testOk", lang, { latency: probe.latency_ms ?? 0, model: probe.model ?? "" }) : t("settings.testFail", lang, { error: probe.error ?? "" })}
+                  </div>
+                )}
                 {cfg.provider.name === "mock" && (
                   <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn">
                     {t("model.mockNotice", lang)}
@@ -742,31 +868,45 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     placeholder={cfg.provider.has_api_key ? t("model.apiKeyKeep", lang, { masked: cfg.provider.api_key_masked }) : t("model.apiKeyPhNew", lang)}
                   />
                 </Field>
-                {cfg.provider.api_key_env !== undefined && (
-                  <Field label={t("model.apiKeyEnv", lang)} hint={t("model.apiKeyEnvEditableHint", lang)}>
-                    <TextInput
-                      value={cfg.provider.api_key_env}
-                      onChange={(e) => {
-                        dirtyRef.current.cfg = true
-                        setCfg((c) => (c ? { ...c, provider: { ...c.provider, api_key_env: e.target.value } } : c))
-                      }}
-                      placeholder="SPARK_API_KEY"
-                      className="font-mono"
-                    />
-                  </Field>
-                )}
-                <Field label={t("settings.effort", lang)} hint={t("settings.effortDesc", lang)}>
-                  <Select value={cfg.agent.effort ?? "medium"} onChange={(e) => patchAgent({ effort: e.target.value as "low" | "medium" | "high" })}>
-                    <option value="low">{t("settings.effortLow", lang)}</option>
-                    <option value="medium">{t("settings.effortMedium", lang)}</option>
-                    <option value="high">{t("settings.effortHigh", lang)}</option>
-                  </Select>
-                </Field>
-                {probe && (
-                  <div className={cls("rounded-lg border px-3 py-2 text-xs", probe.ok ? "border-ok/40 bg-ok/8 text-ok" : "border-err/40 bg-err/8 text-err")}>
-                    {probe.ok ? t("settings.testOk", lang, { latency: probe.latency_ms ?? 0, model: probe.model ?? "" }) : t("settings.testFail", lang, { error: probe.error ?? "" })}
-                  </div>
-                )}
+                <div className="overflow-hidden rounded-xl border border-line bg-panel2/30">
+                  <button
+                    type="button"
+                    data-testid="model-advanced-toggle"
+                    aria-expanded={advancedOpen}
+                    onClick={() => setAdvancedOpen((v) => !v)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
+                  >
+                    <span className="text-[12px] font-semibold text-ink">{t("model.advanced", lang)}</span>
+                    <span className="flex items-center gap-1 text-[10.5px] text-ink3">
+                      {t("model.advancedHint", lang)}
+                      <IconChevronDown size={12} className={cls("transition-transform", advancedOpen && "rotate-180")} />
+                    </span>
+                  </button>
+                  {advancedOpen && (
+                    <div className="flex flex-col gap-2.5 border-t border-line px-3 pb-3 pt-3">
+                      {cfg.provider.api_key_env !== undefined && (
+                        <Field label={t("model.apiKeyEnv", lang)} hint={t("model.apiKeyEnvEditableHint", lang)}>
+                          <TextInput
+                            value={cfg.provider.api_key_env}
+                            onChange={(e) => {
+                              dirtyRef.current.cfg = true
+                              setCfg((c) => (c ? { ...c, provider: { ...c.provider, api_key_env: e.target.value } } : c))
+                            }}
+                            placeholder={t("model.apiKeyEnvPh", lang)}
+                            className="font-mono"
+                          />
+                        </Field>
+                      )}
+                      <Field label={t("settings.effort", lang)} hint={t("settings.effortDesc", lang)}>
+                        <Select value={cfg.agent.effort ?? "medium"} onChange={(e) => patchAgent({ effort: e.target.value as "low" | "medium" | "high" })}>
+                          <option value="low">{t("settings.effortLow", lang)}</option>
+                          <option value="medium">{t("settings.effortMedium", lang)}</option>
+                          <option value="high">{t("settings.effortHigh", lang)}</option>
+                        </Select>
+                      </Field>
+                    </div>
+                  )}
+                </div>
               </section>
 
             </div>
@@ -1120,6 +1260,184 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
 
           {tab === "shortcuts" && <ShortcutsSection />}
 
+          {tab === "mcp" && (
+            <fieldset disabled={busy === "save"} className="flex flex-col gap-4">
+              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-ink">{t("mcp.title", lang)}</h3>
+                  {mcpErrors.length > 0 ? (
+                    <Badge tone="err">{t("mcp.healthError", lang, { n: mcpErrors.length })}</Badge>
+                  ) : mcpRows.length > 0 ? (
+                    <Badge tone="ok">{t("mcp.healthOkShort", lang, { n: mcpRows.length })}</Badge>
+                  ) : null}
+                  <Button size="sm" variant="soft" className="ml-auto" onClick={() => void refreshMcpStatus()} disabled={mcpBusy}>
+                    {mcpBusy ? <Spinner size={11} /> : <IconRefresh size={11} />} {t("mcp.refresh", lang)}
+                  </Button>
+                </div>
+                <p className="text-xs leading-relaxed text-ink3">{t("mcp.desc", lang)}</p>
+                {mcpErrors.length > 0 && (
+                  <div className="flex flex-col gap-1 rounded-lg border border-err/30 bg-err/5 p-2.5 text-[11.5px] leading-relaxed text-err">
+                    <span className="font-medium">{t("mcp.errorTitle", lang)}</span>
+                    {mcpErrors.map((err, i) => <span key={i} className="break-all">{err}</span>)}
+                  </div>
+                )}
+                <div className="flex flex-col gap-2">
+                  {mcpRows.length === 0 && (
+                    <p className="rounded-lg border border-dashed border-line bg-panel2/40 px-3 py-4 text-center text-[11.5px] text-ink3">{t("mcp.empty", lang)}</p>
+                  )}
+                  {mcpRows.map((s, i) => (
+                    <div key={i} className="flex flex-col gap-2 rounded-lg border border-line bg-panel2 p-3">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-hover text-ink2">
+                          <IconGlobe size={13} />
+                        </span>
+                        <TextInput
+                          value={s.name}
+                          onChange={(e) => patchMcp(i, { name: e.target.value })}
+                          placeholder={t("mcp.namePh", lang)}
+                          className="h-7 min-w-0 flex-1 text-[12.5px] font-medium"
+                          aria-label={t("mcp.name", lang)}
+                        />
+                        <Badge tone={(s.transport ?? "stdio") === "stdio" ? "neutral" : "accent"}>
+                          {s.transport ?? "stdio"}
+                        </Badge>
+                        {(() => {
+                          const st = mcpStatus.find((item) => item.name === s.name)
+                          if (!st) return null
+                          return st.connected ? (
+                            <Badge tone="ok">{t("mcp.connected", lang, { n: st.tools })}</Badge>
+                          ) : (
+                            <Badge tone="warn">{t("mcp.disconnected", lang)}</Badge>
+                          )
+                        })()}
+                        <IconButton type="button" title={t("common.delete", lang)} onClick={() => { dirtyRef.current.mcp = true; setMcpRows((rows) => rows.filter((_, idx) => idx !== i)) }} className="h-7 w-7 text-ink3 hover:text-err">
+                          <IconTrash size={12} />
+                        </IconButton>
+                      </div>
+                      <Field label={t("mcp.transport", lang)}>
+                        <Select
+                          value={s.transport ?? "stdio"}
+                          onChange={(e) => {
+                            const transport = e.target.value as McpServer["transport"]
+                            patchMcp(i, {
+                              transport,
+                              http: transport === "stdio" ? null : s.http ?? { url: "", headers: {}, timeout_sec: 30 },
+                            })
+                          }}
+                        >
+                          <option value="stdio">stdio</option>
+                          <option value="sse">sse</option>
+                          <option value="streamable_http">streamable_http</option>
+                        </Select>
+                      </Field>
+                      {(s.transport ?? "stdio") === "stdio" ? (
+                        <div className="grid grid-cols-1 gap-2">
+                          <Field label={t("common.command", lang)}>
+                            <TextInput value={s.command} onChange={(e) => patchMcp(i, { command: e.target.value })} placeholder={t("mcp.commandPh", lang)} />
+                          </Field>
+                          <Field label={t("common.args", lang)}>
+                            <TextInput value={s.args.join(" ")} onChange={(e) => patchMcp(i, { args: e.target.value.split(/\s+/).filter(Boolean) })} placeholder={t("mcp.argsPh", lang)} />
+                          </Field>
+                        </div>
+                      ) : (
+                        <Field label={t("mcp.url", lang)}>
+                          <TextInput
+                            value={s.http?.url ?? ""}
+                            onChange={(e) => patchMcp(i, {
+                              http: { url: e.target.value, headers: s.http?.headers ?? {}, timeout_sec: s.http?.timeout_sec ?? 30 },
+                            })}
+                            placeholder="https://example.com/mcp"
+                          />
+                        </Field>
+                      )}
+                      <Field label={t("mcp.allowedTools", lang)} hint={t("mcp.allowedToolsHint", lang)}>
+                        <TextInput
+                          value={(s.allowed_tools ?? []).join(" ")}
+                          onChange={(e) => patchMcp(i, { allowed_tools: e.target.value.split(/\s+/).filter(Boolean) })}
+                          placeholder="read_* write_file"
+                          className="font-mono"
+                        />
+                      </Field>
+                      <Field label={t("mcp.readonly", lang)} hint={t("mcp.readonlyHint", lang)}>
+                        <TextInput value={s.readonly_tools.join(" ")} onChange={(e) => patchMcp(i, { readonly_tools: e.target.value.split(/\s+/).filter(Boolean) })} placeholder={t("mcp.readonlyPh", lang)} />
+                      </Field>
+                      {(s.transport ?? "stdio") !== "stdio" && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px]">
+                          <Field label={t("mcp.headers", lang)} hint={t("mcp.headersHint", lang)}>
+                            <TextArea
+                              rows={2}
+                              value={headerText[s.name] ?? headersToText(s.http?.headers)}
+                              onChange={(e) => {
+                                const raw = e.target.value
+                                setHeaderText((m) => ({ ...m, [s.name]: raw }))
+                                patchMcp(i, {
+                                  http: {
+                                    url: s.http?.url ?? "",
+                                    headers: textToHeaders(raw),
+                                    timeout_sec: s.http?.timeout_sec ?? 30,
+                                  },
+                                })
+                              }}
+                              placeholder={t("mcp.headersPh", lang)}
+                              className="font-mono text-xs"
+                            />
+                          </Field>
+                          <Field label={t("mcp.timeout", lang)}>
+                            <TextInput
+                              type="number"
+                              min={1}
+                              max={600}
+                              value={s.http?.timeout_sec ?? 30}
+                              onChange={(e) => {
+                                const raw = e.target.value
+                                if (raw === "") return
+                                patchMcp(i, {
+                                  http: {
+                                    url: s.http?.url ?? "",
+                                    headers: s.http?.headers ?? {},
+                                    timeout_sec: Math.min(600, Math.max(1, Number(raw))),
+                                  },
+                                })
+                              }}
+                            />
+                          </Field>
+                        </div>
+                      )}
+                      {s.env && Object.keys(s.env).length > 0 && (
+                        <div className="flex flex-col gap-2 rounded-lg border border-warn/30 bg-warn/5 p-2.5">
+                          <p className="text-[11px] text-warn">{t("mcp.envHint", lang)}</p>
+                          {Object.keys(s.env).map((key) => (
+                            <Field key={key} label={key}>
+                              <TextInput
+                                type="password"
+                                autoComplete="off"
+                                value={s.env?.[key] ?? ""}
+                                onChange={(e) => patchMcp(i, { env: { ...(s.env ?? {}), [key]: e.target.value } })}
+                                placeholder={t("mcp.envPh", lang)}
+                              />
+                            </Field>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <Button type="button" size="sm" variant="soft" onClick={() => {
+                      dirtyRef.current.mcp = true
+                      setMcpRows((rows) => [...rows, { name: `mcp-${rows.length + 1}`, command: "", args: [], env: {}, readonly_tools: [], allowed_tools: [], transport: "stdio", http: null }])
+                    }}>
+                      <IconPlus size={12} /> {t("mcp.add", lang)}
+                    </Button>
+                    <Button type="button" size="sm" variant="soft" onClick={() => setShowRegistry(true)}>
+                      <IconGlobe size={12} /> {t("mcp.browseRegistry", lang)}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-[11px] leading-relaxed text-ink3">{t("mcp.saveHint", lang)}</p>
+              </section>
+            </fieldset>
+          )}
+
           {tab === "advanced" && (
             <div className="flex flex-col gap-4">
               <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
@@ -1241,6 +1559,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           <div className="flex items-center gap-2 border-t border-line bg-panel2 px-4 py-3">
             <Button
               variant="ghost"
+              className="whitespace-nowrap"
               onClick={() =>
                 requestConfirm({
                   title: t("settings.resetUiTitle", lang),
@@ -1276,6 +1595,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           </div>
         </div>
       </aside>
+      {showRegistry && <McpRegistryModal onClose={() => setShowRegistry(false)} onPick={handleRegistryPick} />}
     </div>
   )
 }

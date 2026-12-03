@@ -1540,6 +1540,8 @@ class SparkWebState:
             save_config(self.cfg)
 
     def full_config(self) -> dict:
+        bridge = self.mcp_bridge
+        bridge_servers = getattr(bridge, "servers", {}) if bridge else {}
         return {
             "workdir": str(self.workdir),
             "provider": {
@@ -1666,6 +1668,16 @@ class SparkWebState:
                 for s in self.cfg.mcp_servers
             ],
             "mcp_errors": list(self.mcp_bridge.errors) if self.mcp_bridge else [],
+            # Per-server startup state so the settings page can show which
+            # configured servers are actually live, instead of only a count.
+            "mcp_status": [
+                {
+                    "name": server.name,
+                    "connected": server.name in bridge_servers,
+                    "tools": len(getattr(bridge_servers.get(server.name), "tools", [])),
+                }
+                for server in self.cfg.mcp_servers
+            ],
             "hooks": [
                 {
                     "event": h.event,

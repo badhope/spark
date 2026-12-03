@@ -3,6 +3,29 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.4.0] - 2026-12-03
+
+### Added
+
+- 设置「系统」组接回 **MCP 服务器**页：列出已配置 server，支持新增、删除、改名，stdio / sse / streamable_http 三种传输；stdio 填命令与参数，远程填 URL、请求头和超时。
+- 每个 server 可配置只读工具与工具 allowlist；allowlist 支持空格分隔的 glob，留空保持“暴露该 server 全部工具”的兼容行为。环境变量按需展示并按掩码回显，HTTP 敏感头保持 `[REDACTED]`，保存时只恢复同一命令/同一 URL 的原值。
+- `/api/config` 增加 `mcp_status`：每个已配置 server 的 `connected` 与工具数量；设置页显示「已连接 · N 个工具」或「未连接」，并保留启动错误列表与「刷新状态」。
+- 恢复 MCP Registry 浏览：调用 `/api/mcp/registry/search`，显示官方 registry + Glama 评分 + 国内可用性；网络不可达时展示离线样本。stdio / remote 条目均可一键加入当前表单，保存后由既有 `McpBridge` 重建连接。
+- 设置页同时完成 1.3.1 UI 打磨：浏览器工具栏/右栏可折叠，手机端 Field 标签与 hint 上下排列，设置页演示条收窄、测试结果上移、环境变量与推理强度收进「高级设置」。
+
+### Verified
+
+- MCP / 设置后端回归 **60 passed**，产品定位 **5 passed**，MCP 设置 UI 新用例 **1 passed**；设置页全 tab 渲染与控制点击 **3 passed**。
+- 前端构建通过，i18n gate **537 keys aligned / 510 `t()` resolved**，无硬编码中文 UI；SettingsModal 独立 chunk 约 59KB。
+- 临时 MCP stdio demo 服务实测：`/api/config` 返回 `mcp_status=[{name:"demo", connected:true, tools:1}]`，设置页显示「已连接 · 1 个工具」。
+- 截图：`docs/mvp/screenshots/desktop-mcp-1.4.0.png`、`mobile-mcp-1.4.0.png`。
+
+### Boundary
+
+- 1.4.0 是 MCP 工具网关 v1 的第一切片：恢复配置与发现入口，不改动既有审批链。工具调用仍走 Spark 的 `mcp__server__tool` 注册与 policy；`allowed_tools` 为空时保持历史行为。
+- 内置精选入口未接回（旧版 8 个预设尚未迁入）；审计事件与冷启动 p95 指标未在本版本给出数据。Registry 一键加入依赖本机有对应命令（npx / uvx / 可执行文件）。
+- 远程 MCP 仍受网络与鉴权影响；本版本不做公共插件市场、OAuth 托管或 server 版本治理。
+
 ## [1.3.0] - 2026-12-03
 
 ### Added
