@@ -71,6 +71,17 @@ ts-plimit        javascript  function $F($$$ARGS)  count=3
 go-clock         go          func $F($$$ARGS)      count=3
 ```
 
+## 跨文件影响面与重命名
+
+在 `benbjohnson/clock`（基线 `fa525c8`）上补一次真实跨文件重构：
+
+- `find_symbol("New", mode="impact", depth=2)` 读出 1 个定义、12 个调用点；
+- `spark autopilot` 将 `New` 重命名为 `NewClock`，同步修改 `clock.go`、`clock_test.go`、`README.md` 三处；
+- 2 轮通过，`go test ./...` PASS；diff 为 15 insertions / 15 deletions，没有重写无关代码；
+- 模型端点过程中出现 429 重试，但最终完成，成本仍为 `$0.0000`。
+
+这证明“跨文件影响面可读 + 工具改代码 + 独立测试回灌”能走通；仍不等于大型架构重构。
+
 ## 测试
 
 | 范围 | 结果 |
@@ -81,7 +92,7 @@ go-clock         go          func $F($$$ARGS)      count=3
 
 ## 边界（不冒充完成）
 
-- 三个外部仓库任务是“新增独立文件 + 独立测试”的小任务，不是跨文件重构；不能把 3/3 当作复杂重构能力证明。
+- 三个外部仓库的“新增独立文件”任务和一次 `New → NewClock` 跨文件重命名已通过；后者是真实跨文件改动，但仍不是大型架构重构。
 - Serena 的 21 工具暴露面已在真实 stdio 握手中确认；但 `find_symbol` 依赖 Serena 自己的 LSP。本机 `pyright` 初始化失败、`gopls` 未安装，**符号查询未在本轮通过**，不把工具暴露当成 LSP 可用。
 - Repomix 已验证 CLI 打包（223 文件/3.9MB/3.6s），但没有启动 `npx repomix --mcp` 做 MCP 端到端调用。
 - 本轮没有跑 3 个外部仓库的“修改既有函数 + 跨文件影响面”任务；这是 CP-03 v1.1 的下一层验收。
