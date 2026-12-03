@@ -60,10 +60,15 @@ def test_share_command_is_in_the_palette() -> None:
 
 
 def test_mvp_settings_save_does_not_resend_removed_surfaces() -> None:
-    """Hidden 0.x settings must not be silently written back by the MVP save."""
+    """Hidden 0.x settings must not be silently written back by the MVP save.
+
+    1.4.0 把 MCP 设置页接回来了，`mcp_servers` 是当前保存面的一部分；
+    队列/Goal/嵌入/Agents/沙箱旧开关仍是隐藏面，不能偷偷回写。
+    """
     src = _read("components/SettingsModal.tsx")
     save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
-    for key in ("mcp_servers", "queue_daily_limit", "goal_auto_turns", "embedding_api_key", "agents_md", "workdir_only"):
+    assert "mcp_servers" in save
+    for key in ("queue_daily_limit", "goal_auto_turns", "embedding_api_key", "agents_md", "workdir_only"):
         assert key not in save
 
 
