@@ -35,6 +35,18 @@
 
 没有这两个信号时，autopilot 的独立验证会报 “no command”，外部 Go/Rust 仓库永远无法通过验收。
 
+### 5. `spark code-intel` 体检
+
+`src/spark/code_intel.py` + `spark code-intel` 命令把 CP-03 的外部依赖拆成可读检查项：
+
+- `ast-grep` 是否在 PATH；只有 `sg` 时明确提示可能是 Linux `setgroups`，不直接使用；
+- `uvx` / `git` 是否满足 Serena 首次安装；
+- `repomix` 或 `npx` 是否可用；
+- 按 `pyproject.toml` / `package.json` / `go.mod` / `Cargo.toml` / `CMakeLists.txt` 推断项目语言，并检查 `pyright-langserver` / `typescript-language-server` / `gopls` / `rust-analyzer` / `clangd`；
+- 始终单独列出 Spark 原生 `find_symbol`（tree-sitter）可用，不把外部 LSP 缺失说成“代码智能完全不可用”。
+
+`--json` 给脚本；`--strict` 在外部深度检索全部不可用时返回非 0。
+
 ## 3 个外部仓库闭环
 
 用真实 `spark autopilot`（provider `openai_compat` / `glm-4.5-flash`，`--no-network`）在三个外部仓库各跑一个“新增文件 + 新增测试”任务；均未改既有源码/测试。
@@ -60,6 +72,7 @@ go-clock         go          func $F($$$ARGS)      count=3
 | 范围 | 结果 |
 | --- | --- |
 | `test_ast_grep.py` + registry/精选 + tool preset + worktree + turn metrics | **43 passed**（16.17s） |
+| `test_code_intel_doctor.py` | **4 passed**（14.05s） |
 | `ruff check` 改动文件 | All checks passed |
 
 ## 边界（不冒充完成）

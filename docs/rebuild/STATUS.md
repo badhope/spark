@@ -14,7 +14,7 @@
 
 CP-03 已接入三块代码智能：`ast_grep` 原生结构化搜索（PATH 上缺二进制时给安装提示，不静默回退 grep）、`serena` 精选（修正新版 REPL 接口与 uvx TLS 后，真实 stdio 握手暴露 21 个工具）、已有 `repomix` 精选。`detect_test_command` 补了 `go.mod` / `Cargo.toml`，Go/Rust 仓库才能被 autopilot 独立验证。
 
-3 个外部仓库用真实 `spark autopilot` 跑“新增文件 + 新增测试”，均 2 轮通过、既有源码零改动：`benbjohnson/clock`（`go test ./...`）、`pallets/itsdangerous`（`python -m pytest -q`，299 passed）、`sindresorhus/p-limit`（`npm run test`，31 tests）。相关测试 43 passed，`ruff` 通过。
+3 个外部仓库用真实 `spark autopilot` 跑“新增文件 + 新增测试”，均 2 轮通过、既有源码零改动：`benbjohnson/clock`（`go test ./...`）、`pallets/itsdangerous`（`python -m pytest -q`，299 passed）、`sindresorhus/p-limit`（`npm run test`，31 tests）。新增 `spark code-intel` 体检，按项目清单列出 ast-grep / Serena / Repomix / 语言服务器缺失项；相关测试 43 passed + 代码智能体检 4 passed，`ruff` 通过。
 
 **未收口**：Serena 的 LSP 符号查询依赖用户环境（本机 pyright 初始化失败、gopls 未装）；Repomix 无大仓库 E2E；未跑跨文件重构。详见 `docs/mvp/VERIFICATION-CP03.md`。
 

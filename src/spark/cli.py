@@ -2304,6 +2304,40 @@ def browser_doctor_cmd(
         raise typer.Exit(1)
 
 
+@app.command("code-intel")
+def code_intel_cmd(
+    workdir: Path = typer.Option(Path("."), "--workdir"),
+    as_json: bool = typer.Option(False, "--json", help="输出机器可读 JSON"),
+    strict: bool = typer.Option(False, "--strict", help="外部代码智能全部不可用时返回非 0"),
+) -> None:
+    """检查 ast-grep / Serena / Repomix 与项目语言服务器。"""
+    import json as _json
+
+    from spark.code_intel import diagnose_code_intel
+
+    result = diagnose_code_intel(workdir)
+    if as_json:
+        typer.echo(_json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        typer.echo(banner("代码智能体检"))
+        for check in result["checks"]:
+            mark = "[ok]" if check["ok"] else "[bad]"
+            typer.echo(f"  {mark} {check['label']}：{check['detail']}")
+            if not check["ok"] and check["hint"]:
+                typer.echo(f"       修复：{check['hint']}")
+        if result["languages"]:
+            typer.echo(
+                "  项目语言："
+                + "、".join(item["language"] for item in result["languages"])
+            )
+        if result["ok"]:
+            typer.echo("  结论：至少一条外部深度检索可用；原生 find_symbol 始终可用。")
+        else:
+            typer.echo("  结论：外部深度检索未就绪；仍可用原生 find_symbol。")
+    if strict and not result["ok"]:
+        raise typer.Exit(1)
+
+
 def _doctor_fix(config: Path | None, resolved: Path) -> None:
     from spark import selfheal
 
