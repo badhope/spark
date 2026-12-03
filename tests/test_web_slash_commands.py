@@ -155,6 +155,25 @@ def test_goal_auto_continue_emits_extra_turns(server) -> None:
     assert state.store.get_active_goal(state.session_id) is not None
 
 
+def test_goal_can_run_twenty_extra_turns_without_reapproval(server) -> None:
+    """CP-04：单任务跨 20+ 回合，且全自动续跑不需要人工审批。"""
+    _, state, port = server
+    state.cfg.agent.goal_auto_turns = 20
+    state.cfg.agent.show_metrics = True
+    _events_of(port, "/goal 连续推进二十轮的小目标")
+    try:
+        events = _stream_events(port, "开始推进")
+        types = _types(events)
+        assert types.count("goal_auto_continue") == 20
+        assert types.count("turn_end") >= 21
+        metrics = [e["data"] for e in events if e.get("type") == "metrics"]
+        assert len(metrics) >= 21
+        assert all(item["interventions"] == 0 for item in metrics)
+        assert state.store.get_active_goal(state.session_id) is not None
+    finally:
+        _events_of(port, "/goal cancel")
+
+
 def test_goal_evidence_gate(server) -> None:
     """complete=true 无证据必须被拒绝；带证据才放行（证据门槛是硬约束）。"""
     _, state, port = server

@@ -97,7 +97,7 @@ MCP 解决工具接入，ACP 解决编辑器接入，A2A 解决 Agent 间委派�
 | CP-01b 浏览器能力层 v1.1（安全与观测） | 按域名 `allow/read/prompt/deny`；内置敏感站点兜底；trace 起停；Chromium 性能指标；扩展桥官方 MCP 预设与验收手册；`spark browser-doctor` | 规则回环、旧 `allow_always` 不能绕过 deny、敏感站点写动作必审批、trace zip 可读、WebKit 体检可复现 | **已落地**；扩展桥依赖用户安装官方浏览器扩展 | 扩展桥的网络拦截归浏览器/MCP，不冒充内置 worker 的 SSRF 防线 |
 | CP-02 MCP 工具网关 v1 | 内置精选 10 个、健康检查、工具 allowlist、失败降级、审计事件 | 每个 server 可一键加入/禁用；工具调用不绕过审批；冷启动 p95 有数据。**已完成**：设置页、Registry 一键预填、逐 server 健康状态、allowlist；旧 8 个内置精选迁回并扩到 10 个；MCP 设置/启动/调用审计；`mcp_boot` + 冷启动采样脚本，详见 `docs/mvp/VERIFICATION-CP02.md` | 不做公共插件市场上架审核 |
 | CP-03 代码智能 v1 | **第一版已交付**：`ast_grep` 原生工具、Serena 精选、Repomix 精选；LSP 兜底 | 3 个外部仓库完成“新增文件→改→测”闭环（Go/Python/JS 各 1 个，autopilot 2 轮通过）；Serena 真实暴露 21 工具。**未完成**：Serena LSP 符号查询、Repomix 大仓库 E2E、跨文件重构；详见 `docs/mvp/VERIFICATION-CP03.md` | 不重写 LSP，不默认常驻大索引 |
-| CP-04 长任务闭环 v1 | Goal 计划-执行-验收、失败回滚、队列预算 | 单任务可跨 20+ 回合，失败能回滚并续跑；人工介入次数可统计 | 不做无确认的全自动后台跑 |
+| CP-04 长任务闭环 v1 | **已完成**：Goal 计划-执行-验收、检查点回滚、token budget、队列；新增 `interventions` 计数 | Mock 下单次请求 20 次 `goal_auto_continue` / 21 次 `turn_end`，每轮人工介入 0；检查点回滚与审批挂起恢复通过，详见 `docs/mvp/VERIFICATION-CP04.md` | 不做无确认的全自动后台跑；`goal_auto_turns ≤ 20` 仍是硬上限 |
 
 ### 先做（按顺序）
 
@@ -105,7 +105,7 @@ MCP 解决工具接入，ACP 解决编辑器接入，A2A 解决 Agent 间委派�
 2. **MCP 工具网关 v1**：设置页、Registry 一键加入与逐 server 健康状态已落地；下一步把内置精选扩到 10 个左右，补审计事件与冷启动 p95 数据，保持工具调用不绕过审批。
 3. **代码智能 v1（第一版已交付，未完全收口）**：`ast_grep` 原生工具、Serena/Repomix 精选已接入；3 个外部仓库的“新增→改→测”闭环通过。Serena LSP 符号查询、Repomix 大仓库 E2E、跨文件重构仍待补，详见 `docs/mvp/VERIFICATION-CP03.md`。
 4. **长任务闭环 v1**：Goal 计划-执行-验收、失败回滚、队列预算；先把“有人监督也能跑很久”做稳。
-5. **跨平台交付 v1**：Web/CLI 一键安装、自更新、崩溃恢复；签名/公证按平台能力逐步补。
+5. **跨平台交付 v1（链路已验收，产物未签）**：`install.sh` / `install.ps1` 一键安装、`spark update` 自更新、TurnCheckpointer 崩溃恢复已有测试；未在真实三平台 Release 产物上安装，签名/公证后置。详见 `docs/mvp/VERIFICATION-CP05.md`。
 
 ### 暂不做
 

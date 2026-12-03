@@ -18,9 +18,15 @@ CP-03 已接入三块代码智能：`ast_grep` 原生结构化搜索（PATH 上�
 
 **未收口**：Serena 的 LSP 符号查询依赖用户环境（本机 pyright 初始化失败、gopls 未装）；Repomix 无大仓库 E2E；未跑跨文件重构。详见 `docs/mvp/VERIFICATION-CP03.md`。
 
-### CP-04 长任务（进行中）
+### CP-04 长任务闭环 v1 完成（2026-12-03）
 
-Turn metrics 已增加 `interventions`：`approval_needed` 事件在 `_run_tool` 包装层计数并写入 turn metrics，先让“人工介入次数”可统计。20+ 回合、失败回滚续跑的验收证据尚未补齐，不标完成。
+Turn metrics 增加 `interventions`，`approval_needed` 在 `_run_tool` 包装层计数并随 turn metrics 持久化。新增 21 轮自动续跑测试：`goal_auto_turns=20`，单次请求产生 20 次 `goal_auto_continue`、≥21 次 `turn_end`，每轮 `interventions=0`。检查点回滚与审批挂起恢复复跑通过。测试：slash/Goal 10 passed、回滚+恢复 6 passed、turn metrics 2 passed。详见 `docs/mvp/VERIFICATION-CP04.md`。
+
+### CP-05 跨平台交付 v1 链路验收（2026-12-03）
+
+一键安装与自更新链路已有：`scripts/install.sh` / `install.ps1` 从 Release 取产物、强制 SHA256SUMS、不 sudo；`spark update` 支持 stable/canary、`--check`、`--api-url`、强制 HTTPS 与 SHA256、替换前备份，源码/pip 安装明确拒绝走二进制自更新。崩溃恢复沿用 TurnCheckpointer：审批挂起可同库 resume、正常 turn 清理、丢弃挂起 turn 清理、工作区检查点可回滚。
+
+测试：updater 27 passed、回滚+恢复 6 passed、`install.sh` 语法通过。**边界**：未在真实 Release 产物上跑三平台安装；无代码签名/macOS notarization/Windows Authenticode；详见 `docs/mvp/VERIFICATION-CP05.md`。
 
 ### 1.3.0 基线
 
