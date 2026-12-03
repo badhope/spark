@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spark-agent"
-version = "1.1.1"
+version = "1.2.0"
 description = "Browser-native, cross-platform, source-available AI coding application with auditable guardrails"
 readme = "README.md"
 license = { text = "PolyForm-Noncommercial-1.0.0" }
@@ -42,6 +42,8 @@ dependencies = [
     "qrcode>=8.0,<9.0",
     "pywebpush>=2.5,<3.0",
     "filelock>=4.2.1,<5",
+    "ptyprocess>=0.7; sys_platform != 'win32'",
+    "pywinpty>=3.1; sys_platform == 'win32'",
     "textual>=0.80,<1.0",
     "tomlkit>=0.13,<1.0",
     "tree-sitter>=0.26.1,<0.27",

@@ -6253,7 +6253,7 @@ wheels = [
 
 [[package]]
 name = "spark-agent"
-version = "0.15.9"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "agent-client-protocol" },
@@ -6271,9 +6271,11 @@ dependencies = [
     { name = "mcp" },
     { name = "nbformat" },
     { name = "packaging" },
+    { name = "ptyprocess", marker = "sys_platform != 'win32'" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pywebpush" },
+    { name = "pywinpty", marker = "sys_platform == 'win32'" },
     { name = "qrcode" },
     { name = "textual" },
     { name = "tomlkit" },
@@ -6408,6 +6410,7 @@ requires-dist = [
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.6" },
     { name = "psutil", marker = "extra == 'platform'", specifier = ">=7.2" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.3.9" },
+    { name = "ptyprocess", marker = "sys_platform != 'win32'", specifier = ">=0.7" },
     { name = "ptyprocess", marker = "sys_platform != 'win32' and extra == 'pty'", specifier = ">=0.7" },
     { name = "pydantic", specifier = ">=2.14.3,<3.0" },
     { name = "pydantic-settings", specifier = ">=2.16.3,<3.0" },
@@ -6423,6 +6426,7 @@ requires-dist = [
     { name = "pywebpush", specifier = ">=2.5,<3.0" },
     { name = "pywebview", marker = "sys_platform != 'linux' and extra == 'desktop'", specifier = ">=5.0" },
     { name = "pywebview", extras = ["qt"], marker = "sys_platform == 'linux' and extra == 'desktop'", specifier = ">=5.0" },
+    { name = "pywinpty", marker = "sys_platform == 'win32'", specifier = ">=3.1" },
     { name = "pywinpty", marker = "sys_platform == 'win32' and extra == 'pty'", specifier = ">=3.1" },
     { name = "qrcode", specifier = ">=8.0,<9.0" },
     { name = "rapidocr-onnxruntime", marker = "extra == 'office'", specifier = ">=1.4" },

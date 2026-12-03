@@ -585,6 +585,79 @@ export async function fetchFsRead(
   return readJson(await fetchWithTimeout(`/api/fs/read?path=${encodeURIComponent(path)}`))
 }
 
+export interface PtyOpenInfo {
+  tab_id: string
+  cwd: string
+  alive: boolean
+  rows: number
+  cols: number
+}
+
+export async function ptyOpen(tabId: string, cwd: string, rows: number, cols: number): Promise<PtyOpenInfo> {
+  return readJson(
+    await fetchWithTimeout("/api/pty/open", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tab_id: tabId, cwd, rows, cols }),
+    }),
+  )
+}
+
+export async function ptyWrite(tabId: string, data: string): Promise<{ ok: boolean }> {
+  return readJson(
+    await fetchWithTimeout("/api/pty/write", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tab_id: tabId, data }),
+    }),
+  )
+}
+
+export async function ptyResize(tabId: string, rows: number, cols: number): Promise<{ ok: boolean }> {
+  return readJson(
+    await fetchWithTimeout("/api/pty/resize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tab_id: tabId, rows, cols }),
+    }),
+  )
+}
+
+export async function ptyClose(tabId: string): Promise<{ ok: boolean }> {
+  return readJson(
+    await fetchWithTimeout("/api/pty/close", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tab_id: tabId }),
+    }),
+  )
+}
+
+/** PTY SSE has no fixed request deadline: it stays open for the shell's life. */
+export async function openPtyStream(tabId: string, signal: AbortSignal): Promise<Response> {
+  const headers = new Headers({ Accept: "text/event-stream" })
+  const token = getRemoteToken()
+  if (token) headers.set("X-Spark-Token", token)
+  const res = await fetch(`/api/pty/stream?tab_id=${encodeURIComponent(tabId)}`, {
+    headers,
+    signal,
+    cache: "no-store",
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    let detail = text.slice(0, 180)
+    try {
+      detail = (JSON.parse(text) as { error?: string }).error || detail
+    } catch {
+      /* non-JSON proxy error */
+    }
+    const err = new Error(detail || `HTTP ${res.status}`) as Error & { status?: number }
+    err.status = res.status
+    throw err
+  }
+  return res
+}
+
 export async function streamChat(
   prompt: string,
   onEvent: (ev: ChatEvent) => void,

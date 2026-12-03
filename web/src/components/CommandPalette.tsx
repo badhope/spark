@@ -16,6 +16,7 @@ import {
   IconPlus,
   IconSettings,
   IconSun,
+  IconTerminal,
 } from "./icons"
 import type { Theme } from "../theme"
 
@@ -134,6 +135,17 @@ export const CommandPalette = memo(function CommandPalette() {
         icon: <IconFile size={15} />,
         run: () => {
           openWorkbench("files")
+          setOpen(false)
+        },
+      },
+      {
+        id: "terminal",
+        group: t("palette.groupGeneral", lang),
+        title: t("workbench.terminal", lang),
+        hint: "",
+        icon: <IconTerminal size={15} />,
+        run: () => {
+          openWorkbench("terminal")
           setOpen(false)
         },
       },

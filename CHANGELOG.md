@@ -3,6 +3,31 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.2.0] - 2026-12-03
+
+### Added
+
+- 工作台接回内置终端：`TerminalPanel` 使用 xterm.js + FitAddon，经 SSE 消费 `pty_data` / `pty_exit`，按键与窗口尺寸转发到真实 PTY；后端 shell 的 cwd 被限制在会话工作区内。
+- 桌面入口：工作台第三个页签、头部工具菜单、命令面板与 Ctrl + 反引号 快捷键；手机入口：头部终端按钮打开全屏终端，关闭即结束 shell。
+- 终端失败态：PTY 缺失时返回明确安装提示与「重开终端」，shell 退出后显示 `Shell 已退出` 并可重开；切走页签保持连接，关闭页签回收。
+- `ptyprocess`（Linux/macOS）与 `pywinpty`（Windows）进入核心依赖，默认 `uv sync` 后终端不再返回 501。
+
+### Changed
+
+- `tests/test_product_positioning.py` 从“工作台只能有文件/变更”改为允许 `TerminalPanel`，同时继续禁止 ExecutionGraph / WorkbenchPanel 回到主界面。
+- `RightPanel` 在终端页签加宽到 500px，文件/变更仍为 340px。
+
+### Verified
+
+- PTY 后端测试 **10 passed**；核心回归 **65 passed**；前端 i18n 464 keys / 414 `t()` 全解析，387 modules，主包 278.80KB（gzip 84.01KB）。
+- 8126 真实 Provider 环境手工验收：桌面 1440×900 执行 `pwd && echo SPARK_TERMINAL_OK`，输出 `/home/user/SparkProjects` 与 `SPARK_TERMINAL_OK`；手机 390×844 全屏终端执行 `echo MOBILE_TERM_OK` 并回显。
+- 截图：`docs/mvp/screenshots/desktop-terminal-1.2.0.png`、`mobile-terminal-1.2.0.png`；全量回归见 `docs/mvp/VERIFICATION-1.2.0.md`。
+
+### Boundary
+
+- 1.2.0 只做一个终端页签；多标签、命令历史搜索与持久化终端未进入本版本。
+- 终端命令按产品设计不走逐项审批；cwd 沙箱不是完整 OS 沙箱，shell 内的绝对路径写入仍取决于宿主权限。
+
 ## [1.1.1] - 2026-12-03
 
 ### Fixed

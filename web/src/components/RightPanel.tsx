@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { fetchFsRead, fetchFsTree, type FsEntry } from "../api"
 import { ChangesPanel } from "./ChangesPanel"
-import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconFile, IconFileDiff, IconFolder, IconSearch, IconX } from "./icons"
+import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconFile, IconFileDiff, IconFolder, IconSearch, IconTerminal, IconX } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
 import { CodePreview } from "./CodePreview"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { MVP_WORKBENCH_TABS } from "../mvp"
+
+const TerminalPanel = lazy(() => import("./TerminalPanel"))
 
 
 /** 右侧 MVP 工作台：文件树 / 文件预览 / 变更。
@@ -20,8 +22,10 @@ export const RightPanel = () => {
   const tab = useUiStore((s) => s.workbenchTab)
   const setTab = useUiStore((s) => s.setWorkbenchTab)
   const workdir = useSessionStore((s) => s.status?.workdir ?? "")
+  const sessionId = useSessionStore((s) => s.status?.session_id ?? "")
 
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [terminalSeen, setTerminalSeen] = useState(false)
   const [stack, setStack] = useState<string[]>([])
   const [entries, setEntries] = useState<FsEntry[] | null>(null)
   const [fileQuery, setFileQuery] = useState("")
@@ -66,8 +70,15 @@ export const RightPanel = () => {
   }, [open, loadDir])
 
   useEffect(() => {
+    if (!open) {
+      // Closing the workbench must also drop the hidden terminal. Otherwise
+      // reopening on the files tab would start a shell nobody can see.
+      setTerminalSeen(false)
+      return
+    }
     if (!(MVP_WORKBENCH_TABS as readonly string[]).includes(tab)) setTab("files")
-  }, [tab, setTab])
+    if (tab === "terminal") setTerminalSeen(true)
+  }, [open, tab, setTab])
 
   if (!open) {
     return (
@@ -129,7 +140,9 @@ export const RightPanel = () => {
         data-testid="workbench"
         aria-label={t("rightPanel.title", lang)}
         className={cls(
-          "fixed inset-y-0 right-0 z-40 flex w-[min(92vw,380px)] shrink-0 flex-col border-l border-line bg-panel shadow-2xl lg:static lg:z-auto lg:w-[340px] lg:shadow-none",
+          "fixed inset-y-0 right-0 z-40 flex w-[min(92vw,380px)] shrink-0 flex-col border-l border-line bg-panel shadow-2xl lg:static lg:z-auto",
+          tab === "terminal" ? "lg:w-[500px]" : "lg:w-[340px]",
+          "lg:shadow-none",
         )}
       >
       {/* 面板头：tab 切换 + 关闭 */}
@@ -139,6 +152,7 @@ export const RightPanel = () => {
             [
               ["files", "workbench.files", <IconFolder key="f" size={12} />],
               ["changes", "workbench.changes", <IconFileDiff key="c" size={12} />],
+              ["terminal", "workbench.terminal", <IconTerminal key="t" size={12} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -326,6 +340,18 @@ export const RightPanel = () => {
       )}
 
       {tab === "changes" && <ChangesPanel active />}
+
+      {terminalSeen && (
+        <div className={cls("min-h-0 flex-1 flex-col", tab === "terminal" ? "flex" : "hidden")}>
+          <Suspense
+            fallback={
+              <p className="px-3 py-2 text-[11px] text-ink3">{t("common.loading", lang)}</p>
+            }
+          >
+            <TerminalPanel sessionId={sessionId || "current"} active={tab === "terminal"} />
+          </Suspense>
+        </div>
+      )}
 
       </aside>
     </>

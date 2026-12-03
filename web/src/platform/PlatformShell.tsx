@@ -1,5 +1,5 @@
 // i18n-exempt: 平台壳层中文首发；F2 拆 i18n 命名空间时统一迁移
-import { memo, useEffect, useRef, useState } from "react"
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
 import { markSessionRead } from "../lib/sessionRead"
@@ -10,9 +10,11 @@ import { Header } from "../components/Header"
 import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { RightPanel } from "../components/RightPanel"
 import { Spinner } from "../components/ui"
-import { IconMenu, IconPlus, IconStop } from "../components/icons"
+import { IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
 import { ProfilePage } from "./ProfilePage"
 import { ConversationSidebar } from "./ConversationSidebar"
+
+const TerminalPanel = lazy(() => import("../components/TerminalPanel"))
 
 /**
  * 对话优先的壳层：对话永远是主界面。
@@ -32,6 +34,9 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   const streaming = useChatStore((s) => s.streaming)
   const pushToast = useUiStore((s) => s.pushToast)
   const setRightPanelOpen = useUiStore((s) => s.setRightPanelOpen)
+  const rightPanelOpen = useUiStore((s) => s.rightPanelOpen)
+  const workbenchTab = useUiStore((s) => s.workbenchTab)
+  const openWorkbench = useUiStore((s) => s.openWorkbench)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawerRef = useRef<HTMLDialogElement>(null)
 
@@ -133,6 +138,14 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
                 <p className="truncate text-[13px] font-semibold text-ink">{currentTitle}</p>
                 <p className="truncate text-[10px] text-ink3">{status?.model || "连接中…"}</p>
               </div>
+              <button
+                type="button"
+                onClick={() => openWorkbench("terminal")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
+                aria-label="终端"
+              >
+                <IconTerminal size={16} />
+              </button>
               {streaming ? (
                 <button
                   type="button"
@@ -193,6 +206,27 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
             />
           </div>
         </dialog>
+
+        {rightPanelOpen && workbenchTab === "terminal" && (
+          <div className="fixed inset-0 z-50 flex flex-col bg-panel">
+            <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
+              <button
+                type="button"
+                onClick={() => setRightPanelOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-ink2"
+                aria-label="关闭终端"
+              >
+                <IconX size={17} />
+              </button>
+              <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">终端</p>
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <Suspense fallback={<div className="p-4 text-[11px] text-ink3">加载终端…</div>}>
+                <TerminalPanel sessionId={status?.session_id || "current"} />
+              </Suspense>
+            </div>
+          </div>
+        )}
       </div>
     )
   }

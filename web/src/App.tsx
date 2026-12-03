@@ -148,6 +148,10 @@ export default function App() {
         e.preventDefault()
         useUiStore.getState().toggleSidebar()
       }
+      if (matchesBinding(e, b.terminal)) {
+        e.preventDefault()
+        useUiStore.getState().openWorkbench("terminal")
+      }
       // 循环最近模型（opencode F2 / Shift+F2 的 Web 等价物）
       if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault()

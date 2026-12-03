@@ -1,6 +1,12 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.1.1 MVP
+## 0. 当前发布线：1.2.0 MVP
+
+1.2.0 接回内置终端：工作台、桌面菜单、命令面板、Ctrl + 反引号 与手机头部都能打开真实 PTY；xterm.js 通过 SSE 消费字节流，输入与 resize 转发到后端，shell 的 cwd 限制在会话工作区内。PTY 依赖进入核心安装，缺失时显示安装提示与「重开终端」，shell 退出有明确状态。
+
+验收：PTY 后端 10 passed；核心回归 65 passed；全量 1,955 passed、19 skipped、0 failed；真实 Provider Web E2E 2 passed；桌面 1440×900 与手机 390×844 均手工执行命令并回显，截图 `desktop-terminal-1.2.0.png` / `mobile-terminal-1.2.0.png`。详情见 `docs/mvp/VERIFICATION-1.2.0.md`。
+
+### 1.1.1 基线
 
 1.1.1 修正工作区默认值：从 Spark 源码仓库启动 `spark web` / `spark desktop` 时，不再把 Spark 自己的代码交给 Agent，而是切到独立工作区 `~/SparkProjects` 并打印原因；显式 `--workdir` 或 `SPARK_WORKDIR` 仍优先。验收改用独立项目 `~/SparkProjects/notes-app` 重跑真实 Provider，桌面与手机截图同步替换。
 
