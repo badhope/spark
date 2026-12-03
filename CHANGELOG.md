@@ -3,6 +3,19 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.1.1] - 2026-12-03
+
+### Fixed
+
+- `spark web` / `spark desktop` 不再默认把 Spark 自己的源码目录交给 Agent：从源码仓库启动时，工作区自动切到 `~/SparkProjects` 并打印原因；显式 `--workdir` 或 `SPARK_WORKDIR` 可覆盖。普通用户项目目录仍保持当前目录。
+- 新增 `tests/test_workdir_defaults.py`，覆盖源码目录识别、显式目录优先、环境变量与普通项目四种路径。
+- 修复后台任务持久化竞态：短命令可能在 `INSERT` 之前就完成并 `UPDATE`，导致落库行没有输出；现在先插入任务行，再启动读取线程。
+- 用独立示例项目 `~/SparkProjects/notes-app` 重跑真实 Provider 验收，替换 README 与验收截图，避免再拿 Spark 自己的代码当演示项目。
+
+### Verified
+
+- 真实 Provider Web E2E **2 passed**；工作区单测 **4 passed**；核心回归、前端构建与全量回归见 `docs/mvp/VERIFICATION-1.1.1.md`。
+
 ## [1.1.0] - 2026-12-03
 
 ### Changed

@@ -169,6 +169,50 @@ def _store() -> "SessionStore":
     return SessionStore(default_home() / "sessions.db")
 
 
+def _looks_like_spark_source(root: Path) -> bool:
+    """True when *root* is the Spark source checkout, not a user project."""
+    import tomllib
+
+    pyproject = root / "pyproject.toml"
+    package = root / "src" / "spark" / "__init__.py"
+    if not pyproject.is_file() or not package.is_file():
+        return False
+    try:
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (data.get("project") or {}).get("name") == "spark-agent"
+
+
+def _resolve_app_workdir(workdir: Path | None) -> tuple[Path, str | None]:
+    """Choose the workspace for ``spark web`` / ``spark desktop``.
+
+    Explicit ``--workdir`` wins. ``SPARK_WORKDIR`` is next. Otherwise the
+    current directory is used, except when that directory is Spark's own
+    source checkout: in that case the default is ``~/SparkProjects`` so the
+    agent does not start by pointing at its own code.
+    """
+    if workdir is not None:
+        return workdir.expanduser().resolve(), None
+
+    import os
+
+    env = os.environ.get("SPARK_WORKDIR", "").strip()
+    if env:
+        return Path(env).expanduser().resolve(), None
+
+    cwd = Path.cwd().resolve()
+    if not _looks_like_spark_source(cwd):
+        return cwd, None
+
+    target = (Path.home() / "SparkProjects").resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    return target, (
+        f"当前目录是 Spark 源码；为避免 Agent 修改自己的代码，工作区已切到 {target}。"
+        "要修改 Spark 本身，请显式传 --workdir ."
+    )
+
+
 def _resolve_session(
     store: SessionStore, workdir: Path, cfg: SparkConfig, resume: str | None
 ) -> str:
@@ -1364,7 +1408,13 @@ def update_cmd(
 
 @app.command("web")
 def web_cmd(
-    workdir: Path = typer.Option(Path("."), "--workdir"),
+    workdir: Path | None = typer.Option(
+        None,
+        "--workdir",
+        dir_okay=True,
+        file_okay=False,
+        help="工作目录；省略时源码目录自动切到 ~/SparkProjects",
+    ),
     approval: str | None = typer.Option(
         None,
         "--approval",
@@ -1399,7 +1449,9 @@ def web_cmd(
     ),
 ) -> None:
     try:
-        workdir = workdir.resolve()
+        workdir, notice = _resolve_app_workdir(workdir)
+        if notice:
+            typer.echo(f"✦ {notice}")
         cfg = _common_cfg(
             workdir, config, approval, model, provider,
             sandbox_mode=sandbox_mode, add_dirs=add_dir,
@@ -1667,7 +1719,11 @@ def acp_cmd(
 
 @app.command("desktop")
 def desktop_cmd(
-    workdir: Path = typer.Option(Path("."), "--workdir"),
+    workdir: Path | None = typer.Option(
+        None,
+        "--workdir",
+        help="工作目录；省略时源码目录自动切到 ~/SparkProjects",
+    ),
     approval: str | None = typer.Option(
         None,
         "--approval",
@@ -1689,7 +1745,9 @@ def desktop_cmd(
 ) -> None:
     """在原生窗口中打开 Spark（固定绑定 127.0.0.1；要暴露局域网请用 spark web）。"""
     try:
-        workdir = workdir.resolve()
+        workdir, notice = _resolve_app_workdir(workdir)
+        if notice:
+            typer.echo(f"✦ {notice}")
         cfg = _common_cfg(
             workdir, config, approval, model, provider, sandbox_mode=sandbox_mode
         )

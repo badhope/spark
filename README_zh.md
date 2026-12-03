@@ -1,18 +1,18 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.1.0"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.1.1"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.1.1-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>对话为第一界面。默认全局自动通过，安全边界仍然生效。</strong></p>
 
-Spark 1.0 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、默认让工具调用直接执行、能看到 diff、能回滚一轮、手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
+Spark 1.1 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、默认让工具调用直接执行、能看到 diff、能回滚一轮、手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
 
 “自动通过”不等于没有边界：deny 规则、保护路径和沙箱仍会拦截危险动作；需要人工确认时，关掉“全局自动通过”即可回到逐项审批。
 
@@ -24,10 +24,12 @@ uv run spark init          # 填一个 OpenAI 兼容端点和模型
 uv run spark web           # 本地打开 127.0.0.1
 ```
 
+从 Spark 自己的源码目录启动时，工作区会自动切到 `~/SparkProjects`，不会把 Spark 自己的代码交给 Agent；只有明确要开发 Spark 本身时，才显式传 `--workdir .`。
+
 暂时没有 Key？用显式的 Mock 演示，它不会假装在调用真实模型：
 
 ```bash
-uv run spark web --provider mock --model mock --workdir .
+uv run spark web --provider mock --model mock --workdir ~/SparkProjects
 # 输入：create file report.md
 # 默认全局自动通过：文件直接写入，不弹审批
 # 想看审批卡：设置 → Agent 关闭“全局自动通过”，再输入一次
@@ -47,11 +49,11 @@ uv run pytest -q
 对话主路径已用外部 OpenAI 兼容端点跑通：模型流式输出、调用 `list_dir`、回填工具结果并给出最终回答。Mock 只保留为离线演示。
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-real-external-1.1.0.png" alt="真实 Provider：流式文本与完成的 list_dir 工具调用" width="76%">
+  <img src="docs/mvp/screenshots/desktop-real-external-1.1.1.png" alt="真实 Provider：流式文本与完成的 list_dir 工具调用" width="76%">
 </p>
 
 <p align="center">
-  <img src="docs/mvp/screenshots/mobile-real-external-1.1.0.png" alt="真实 Provider 在 390×844 视口" width="30%">
+  <img src="docs/mvp/screenshots/mobile-real-external-1.1.1.png" alt="真实 Provider 在 390×844 视口" width="30%">
 </p>
 
 ## 1.1 能做什么
@@ -100,7 +102,7 @@ uv run pytest -q
 - `1.2.0` — minor：接回一个完整能力切片（浏览器自动化、终端或其他产品面）。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.1.0.md`](docs/mvp/VERIFICATION-1.1.0.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.1.1.md`](docs/mvp/VERIFICATION-1.1.1.md)。
 
 ## 安全与许可证
 

@@ -1,10 +1,14 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.1.0 MVP
+## 0. 当前发布线：1.1.1 MVP
 
-1.1.0 把真实 Provider 接回主路径：用外部公网 OpenAI 兼容端点完成 Web 全链路验收，真实模型流式输出、调用 `list_dir`、回填工具结果并给出最终回答，桌面 1440×900 与手机 390×844 均有截图。`tests/test_real_provider_smoke.py` 新增 Web Agent 工具调用用例，设置 `SPARK_REAL_BASE` 后执行。
+1.1.1 修正工作区默认值：从 Spark 源码仓库启动 `spark web` / `spark desktop` 时，不再把 Spark 自己的代码交给 Agent，而是切到独立工作区 `~/SparkProjects` 并打印原因；显式 `--workdir` 或 `SPARK_WORKDIR` 仍优先。验收改用独立项目 `~/SparkProjects/notes-app` 重跑真实 Provider，桌面与手机截图同步替换。
 
-验收：真实 Provider 测试 2 passed；核心回归 65 passed；全量执行 1,941 passed、22 skipped、0 failed；详情见 `docs/mvp/VERIFICATION-1.1.0.md`。
+验收：工作区单测 4 passed；真实 Provider Web E2E 2 passed；核心回归 65 passed；全量执行 1,945 passed、22 skipped、0 failed；详情见 `docs/mvp/VERIFICATION-1.1.1.md`。
+
+### 1.1.0 基线
+
+1.1.0 把真实 Provider 接回主路径：用外部公网 OpenAI 兼容端点完成 Web 全链路验收，真实模型流式输出、调用 `list_dir`、回填工具结果并给出最终回答，桌面 1440×900 与手机 390×844 均有截图。`tests/test_real_provider_smoke.py` 新增 Web Agent 工具调用用例，设置 `SPARK_REAL_BASE` 后执行。历史验收记录见 `docs/mvp/VERIFICATION-1.1.0.md`。
 
 ### 1.0.9 基线
 
@@ -61,7 +65,7 @@
 | 平台面 | `chat | profile`；设备页删除，侧栏入口改为“我的/设置” |
 | 顶部工具 | 只留文件、Fork、导出、分享；浏览器/执行图/终端入口移除 |
 | 构建 | `npm run build` 通过；i18n 455 key / 400 `t()`；主包 274.89KB |
-| 版本测试 | 1.1.0；真实 Provider E2E 2 项 + 核心 65 项通过；全量回归见验收记录 |
+| 版本测试 | 1.1.1；工作区默认 4 项 + 真实 Provider E2E 2 项 + 核心 65 项通过；全量回归见验收记录 |
 
 验收详情见 `docs/mvp/VERIFICATION-1.0.0.md`。
 

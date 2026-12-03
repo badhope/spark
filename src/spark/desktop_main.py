@@ -21,7 +21,11 @@ app = typer.Typer(
 
 @app.callback()
 def main(
-    workdir: Path = typer.Option(Path("."), "--workdir"),
+    workdir: Path | None = typer.Option(
+        None,
+        "--workdir",
+        help="工作目录；省略时源码目录自动切到 ~/SparkProjects",
+    ),
     approval: str | None = typer.Option(None, "--approval"),
     model: str | None = typer.Option(None, "--model"),
     provider: str | None = typer.Option(None, "--provider"),
@@ -35,7 +39,9 @@ def main(
     from spark.desktop import run_desktop
 
     try:
-        resolved = workdir.resolve()
+        resolved, notice = _cli._resolve_app_workdir(workdir)
+        if notice:
+            typer.echo(f"✦ {notice}")
         cfg = _cli._common_cfg(
             resolved, config, approval, model, provider, sandbox_mode=sandbox_mode
         )

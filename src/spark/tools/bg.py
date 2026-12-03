@@ -144,6 +144,10 @@ def _start_background(sandbox: WorkdirSandbox, command: str, cwd: str | None) ->
         job["finished_at"] = time.time()
         _persist_state(job)  # final flush: authoritative exit code + full output
 
+    # Insert the row before the reader starts. A fast command can otherwise
+    # finish and call UPDATE before this INSERT exists; SQLite would apply the
+    # UPDATE to zero rows, then the later INSERT would create an empty row.
+    _persist_new(job, str(cwd_path))
     threading.Thread(target=reader, daemon=True, name=f"bg-job-{job_id}").start()
     with JOBS_LOCK:
         JOBS[job_id] = job
@@ -152,7 +156,6 @@ def _start_background(sandbox: WorkdirSandbox, command: str, cwd: str | None) ->
         excess = max(0, len(finished) - MAX_JOBS)
         for jid in finished[:excess]:
             JOBS.pop(jid, None)
-    _persist_new(job, str(cwd_path))
     return job
 
 

@@ -1,18 +1,18 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.1.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.1.1"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.1.1-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>Conversation first. Global auto-approve by default, with the guardrails still on.</strong></p>
 
-Spark 1.0 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
+Spark 1.1 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
 
 Auto-approve is not a free pass: deny rules, protected paths and the sandbox still block dangerous actions. Turn the global switch off when you want per-action approval.
 
@@ -24,10 +24,12 @@ uv run spark init          # one OpenAI-compatible endpoint + model
 uv run spark web           # local UI on 127.0.0.1
 ```
 
+When you launch from Spark's own source checkout, the workspace automatically switches to `~/SparkProjects`; pass `--workdir .` only when you intend to develop Spark itself.
+
 No key yet? Use the explicit Mock demo, which never pretends to be a real model:
 
 ```bash
-uv run spark web --provider mock --model mock --workdir .
+uv run spark web --provider mock --model mock --workdir ~/SparkProjects
 # type: create file report.md
 # global auto-approve is on: the file is written without an approval card
 # want the card? Settings -> Agent -> turn off “Global auto-approve”, then try again
@@ -47,11 +49,11 @@ uv run pytest -q
 The chat path is exercised end to end against an external OpenAI-compatible endpoint: the model streams text, calls `list_dir`, receives the tool result, and renders the final answer. Mock remains only the offline demo.
 
 <p align="center">
-  <img src="docs/mvp/screenshots/desktop-real-external-1.1.0.png" alt="Real provider: streamed text and a completed list_dir tool call" width="76%">
+  <img src="docs/mvp/screenshots/desktop-real-external-1.1.1.png" alt="Real provider: streamed text and a completed list_dir tool call" width="76%">
 </p>
 
 <p align="center">
-  <img src="docs/mvp/screenshots/mobile-real-external-1.1.0.png" alt="Real provider on a 390x844 viewport" width="30%">
+  <img src="docs/mvp/screenshots/mobile-real-external-1.1.1.png" alt="Real provider on a 390x844 viewport" width="30%">
 </p>
 
 ## What 1.1 does
@@ -100,7 +102,7 @@ Current gaps:
 - `1.2.0` — minor: one complete capability slice returns (browser automation, terminal or another surface).
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.1.0.md`](docs/mvp/VERIFICATION-1.1.0.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.1.1.md`](docs/mvp/VERIFICATION-1.1.1.md).
 
 ## Safety and license
 
