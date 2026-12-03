@@ -1,6 +1,12 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.2.0 MVP
+## 0. 当前发布线：1.3.0 MVP
+
+1.3.0 接回内置浏览器：工作台第四页签、桌面工具菜单与命令面板、手机头部「网页」入口都能打开实时 Playwright 视口。面板与 Agent 工具共享同一个 page；地址栏支持网址与 Bing 搜索，后退/前进/刷新、点击截图坐标、向页面焦点输入文本与回车均转发到后端。截图按 revision 轮询，浏览器启动失败时给出安装提示、「重试」与关闭 worker 接口。
+
+验收：浏览器工具 21 passed、工作台 UI 11 passed、完整 UI 交互 3 passed、路由与定位 64 passed、核心回归 65 passed；前端 i18n 486 keys / 450 `t()` 全解析；桌面 1440×900 打开真实页面并验收点击 `SPARK_BROWSER_CLICK_OK` 与输入 `BROWSER_TYPE_OK`，手机 390×844 全屏网页 sheet 显示同一页。非浏览器全量首轮 1,973 passed、14 skipped、4 failed，4 项均为启用 Playwright 后暴露的 0.x 过期 UI 断言，已按 1.x 界面修正或标注跳过；完整记录与真实 Provider 边界见 `docs/mvp/VERIFICATION-1.3.0.md`。
+
+### 1.2.0 基线
 
 1.2.0 接回内置终端：工作台、桌面菜单、命令面板、Ctrl + 反引号 与手机头部都能打开真实 PTY；xterm.js 通过 SSE 消费字节流，输入与 resize 转发到后端，shell 的 cwd 限制在会话工作区内。PTY 依赖进入核心安装，缺失时显示安装提示与「重开终端」，shell 退出有明确状态。
 

@@ -138,7 +138,7 @@ def test_settings_all_tabs_render_without_errors(page) -> None:
     dialog = page.get_by_role("dialog")
     dialog.wait_for(state="visible")
     pages = dialog.locator("[data-settings-page]:visible")
-    assert pages.count() == 5, pages.count()
+    assert pages.count() == 3, pages.count()
     problems: list[str] = []
     for pi in range(pages.count()):
         pages.nth(pi).click()
@@ -169,7 +169,7 @@ def test_settings_controls_are_clickable(page) -> None:
     dialog = page.get_by_role("dialog")
     dialog.wait_for(state="visible")
     pages = dialog.locator("[data-settings-page]:visible")
-    assert pages.count() == 5, pages.count()
+    assert pages.count() == 3, pages.count()
     clicked = 0
     skipped: list[str] = []
     for pi in range(pages.count()):
@@ -240,7 +240,7 @@ def test_send_message_and_tool_call(page) -> None:
 
 def test_file_tree_and_preview(page) -> None:
     page, _base = page
-    page.get_by_title("工作台（文件 / 变更 / 终端 / 网页 / 追踪）").click()
+    page.get_by_title("工作台（文件 / 变更 / 终端 / 网页）").click()
     page.wait_for_timeout(500)
     workbench = page.get_by_test_id("workbench")
     readme = workbench.get_by_role("button").filter(has_text="README.md").first
@@ -253,7 +253,7 @@ def test_terminal_executes_command(page) -> None:
     from spark.platform_compat import pty_supported
 
     page, _base = page
-    _open_tool(page, "内置终端")
+    _open_tool(page, "终端")
     page.wait_for_timeout(800)
     if not pty_supported():
         # The UI is right to report the missing backend; asserting a command ran
@@ -313,13 +313,13 @@ def test_office_workbench_renders(tmp_path: Path) -> None:
         assert meeting.status_code == 201
 
 
-def test_workbench_five_tabs_render(page) -> None:
-    """Workbench is one surface with five stable tabs; none may be blank."""
+def test_workbench_four_tabs_render(page) -> None:
+    """Workbench is one surface with four stable tabs; none may be blank."""
     page, _base = page
     _open_tool(page, "文件查看器")
     workbench = page.get_by_test_id("workbench")
     assert workbench.count() == 1
-    for label in ("文件", "变更", "终端", "浏览器", "追踪"):
+    for label in ("文件", "变更", "终端", "网页"):
         button = workbench.get_by_title(label, exact=True).first
         assert button.count() >= 1, label
         button.click()

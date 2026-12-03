@@ -3,6 +3,29 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.3.0] - 2026-12-03
+
+### Added
+
+- 工作台接回内置浏览器：`BrowserPanel` 使用真实 Playwright 页面，后端 `browser_api` 暴露 state / shot / navigate / action / close；面板与 Agent 工具共享同一个 page，不启动第二个浏览器。
+- 地址栏空值打开 Bing 首页，裸词走 Bing 搜索；后退、前进、刷新、点击截图坐标、向页面焦点输入文本与回车都经后端转发。截图按 revision 轮询，未变化不重复下载。
+- 桌面入口：工作台第四页签、工具菜单与命令面板；手机入口：头部「网页」按钮打开全屏 sheet。工作台右栏在网页页签加宽到 560px。
+- 失败态：Playwright 缺失或 CDP 配置错误时显示安装提示与「重试」；新增 `close_worker` 与 `/api/browser/close`，重试先关闭旧 worker，改配置后无需重启 Spark。
+- `tests/test_browser.py` 新增 close 幂等测试，`tests/test_routes_sweep.py` 新增关闭路由测试；`tests/test_product_positioning.py` 与 `tests/test_ui_browser.py` 同步四页签与 BrowserPanel 断言。
+- Agent 设置页补回「浏览器站点规则」textarea：每行一条 `host=动作`，随 `/api/settings` 保存，修复 `test_browser_site_rules_roundtrip` 只有后端字段、没有真实控件的缺口。
+
+### Verified
+
+- 浏览器工具 **21 passed**，工作台 UI **11 passed**，完整 UI 交互 **3 passed**，设置站点规则 **1 passed**，路由与定位 **64 passed**，核心回归 **65 passed**；后端 `browser_open` / `live_state` / `live_screenshot` 在 `/tmp/spark-browser-smoke` 冒烟通过。
+- 非浏览器全量首轮 **1,973 passed、14 skipped、4 failed**（331.05s）。4 项均为启用 Playwright 后暴露的 0.x 过期 UI 断言：1 项并行抖动串行通过，2 项本地模型卡片在 1.x 壳层已不存在而标注 skip，1 项英文检查收窄到设置对话框后通过。完整统计与边界见 `docs/mvp/VERIFICATION-1.3.0.md`。
+- 8126 真实 Provider 环境手工验收：桌面 1440×900 在工作台「网页」页签打开本地验收页，点击按钮回显 `SPARK_BROWSER_CLICK_OK`，输入 `BROWSER_TYPE_OK` 并回显；手机 390×844 全屏网页 sheet 显示同一页面。
+- 截图：`docs/mvp/screenshots/desktop-browser-1.3.0.png`、`mobile-browser-1.3.0.png`；完整回归见 `docs/mvp/VERIFICATION-1.3.0.md`。
+
+### Boundary
+
+- 1.3.0 只做单页实时视口；多标签、下载管理、DevTools、录制回放与浏览器内独立登录态管理未进入本版本。
+- 浏览器页面仍受工作区沙箱与站点规则约束；`file://` 只允许工作区内的本地文件，远程页面通过 Playwright 的默认网络策略加载。
+
 ## [1.2.0] - 2026-12-03
 
 ### Added

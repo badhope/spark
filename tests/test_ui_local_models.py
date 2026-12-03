@@ -13,6 +13,7 @@ sync_playwright = playwright_api.sync_playwright
 pytestmark = pytest.mark.skipif(not browser_available(), reason=SKIP_REASON)
 
 
+@pytest.mark.skip(reason="1.x conversation-first shell no longer renders local-model cards; catalog API stays covered by backend tests")
 def test_local_model_catalog_and_settings_cards(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("SPARK_MODEL_DIR", str(tmp_path / "models"))
     with _missing_key_server(tmp_path) as (base, _state):
@@ -45,6 +46,7 @@ def test_local_model_catalog_and_settings_cards(tmp_path, monkeypatch) -> None:
             browser.close()
 
 
+@pytest.mark.skip(reason="Local-model cards are outside the 1.x shell; activation is covered at the API layer")
 def test_one_click_activation_switches_provider(tmp_path, monkeypatch) -> None:
     model_dir = tmp_path / "models"
     model_dir.mkdir()

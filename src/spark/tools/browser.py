@@ -1132,6 +1132,22 @@ def _get_worker(workdir: Path, cfg: Any | None = None) -> _Worker:
         return worker
 
 
+def close_worker(workdir: Path) -> bool:
+    """Close the shared browser for one workdir; the next action starts fresh.
+
+    The workbench uses this after a startup error so installing Playwright (or
+    fixing the CDP endpoint) can be retried without restarting Spark.
+    """
+    key = str(workdir.resolve())
+    with _lock:
+        worker = _workers.pop(key, None)
+    if worker is None:
+        return False
+    worker.close()
+    _touch()
+    return True
+
+
 def _close_all() -> None:
     with _lock:
         for worker in _workers.values():

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
-import { IconChevronDown, IconDownload, IconExternal, IconFile, IconFork, IconTerminal } from "./icons"
+import { IconChevronDown, IconDownload, IconExternal, IconFile, IconFork, IconGlobe, IconTerminal } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
 import { downloadShareHtml, downloadTranscript } from "../sessionExport"
@@ -60,6 +60,7 @@ export function HeaderToolsMenu() {
 
   const items: { label: string; hint?: string; icon: React.ReactNode; run: () => void }[] = [
     { label: t("files.title", lang), icon: <IconFile size={14} />, run: () => openWorkbench("files") },
+    { label: t("workbench.browser", lang), icon: <IconGlobe size={14} />, run: () => openWorkbench("browser") },
     { label: t("workbench.terminal", lang), icon: <IconTerminal size={14} />, run: () => openWorkbench("terminal") },
     {
       label: t("sidebar.fork", lang),

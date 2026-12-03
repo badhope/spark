@@ -1,18 +1,18 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.2.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.3.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.3.0-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>Conversation first. Global auto-approve by default, with the guardrails still on.</strong></p>
 
-Spark 1.2 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
+Spark 1.3 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
 
 Auto-approve is not a free pass: deny rules, protected paths and the sandbox still block dangerous actions. Turn the global switch off when you want per-action approval.
 
@@ -37,12 +37,15 @@ uv run spark web --provider mock --model mock --workdir ~/SparkProjects
 
 ## Development and tests
 
-The full test suite needs the control-plane, office-export and platform extras:
+The full test suite needs the control-plane, office-export and platform extras, plus the built-in browser:
 
 ```bash
 uv sync --python 3.12 --extra dev --extra enterprise --extra office --extra platform
+uv run playwright install chromium
 uv run pytest -q
 ```
+
+`playwright` lives in the `browser` extra; a plain `uv sync` does not install it. When the browser is missing, the panel shows an install hint instead of pretending a page opened.
 
 ## Real provider, not a demo
 
@@ -58,7 +61,7 @@ The chat path is exercised end to end against an external OpenAI-compatible endp
 
 ## Built-in terminal, real PTY
 
-The workbench now has a third tab: a real shell, not a command log. The browser streams PTY bytes over SSE, forwards keystrokes and resizes, and the backend confines the shell to the session workspace. Closing the tab ends the shell; reopening starts a new one.
+The workbench has a real shell tab, not a command log. The browser streams PTY bytes over SSE, forwards keystrokes and resizes, and the backend confines the shell to the session workspace. Closing the tab ends the shell; reopening starts a new one.
 
 <p align="center">
   <img src="docs/mvp/screenshots/desktop-terminal-1.2.0.png" alt="Desktop: built-in terminal running a real command" width="76%">
@@ -68,10 +71,24 @@ The workbench now has a third tab: a real shell, not a command log. The browser 
   <img src="docs/mvp/screenshots/mobile-terminal-1.2.0.png" alt="Mobile: full-screen terminal at 390x844" width="30%">
 </p>
 
-## What 1.2 does
+## Built-in browser, one page shared with the agent
+
+The fourth workbench tab is a live Playwright viewport, not a static screenshot. Agent tools and the panel drive the same page: the omnibox opens a URL or turns a bare phrase into a search; back, forward, reload, click-by-screenshot-coordinate, typed text into the focused page and Enter all go through the backend. Frames are polled by revision, so an unchanged page is not downloaded twice.
+
+If the browser fails to start (Playwright missing or a bad CDP setting), the panel shows an install hint and Retry; `/api/browser/close` closes the old worker first, so a config fix does not require restarting Spark. Desktop, the mobile header, the tools menu and the command palette all open it.
+
+<p align="center">
+  <img src="docs/mvp/screenshots/desktop-browser-1.3.0.png" alt="Desktop: web tab with a real page, click and typing both echoed" width="76%">
+</p>
+
+<p align="center">
+  <img src="docs/mvp/screenshots/mobile-browser-1.3.0.png" alt="Mobile: full-screen web viewport at 390x844" width="30%">
+</p>
+
+## What 1.3 does
 
 - **Conversation is the first interface.** Sessions are created, switched and restored after refresh.
-- **Files, changes and a real terminal share one workbench.** Browse the workspace, preview a file, read the diff, or run a command in the PTY.
+- **Files, changes, a real terminal and a live browser share one workbench.** Browse the workspace, preview a file, read the diff, run a command in the PTY, or operate a Playwright page.
 - **Global auto-approve is the default.** Writes and commands run immediately; deny rules, protected paths and the sandbox still apply. One switch in Settings brings per-action approval back.
 - **Every turn can be rolled back.** Checkpoints restore files and conversation together.
 - **Phone and desktop share one loop.** 390×844 and 1440×900 are both first-class layouts.
@@ -98,24 +115,26 @@ The real boundaries remain: deny rules, protected paths, and the sandbox. Auto-a
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="Mobile session with an auto-executed tool result" width="30%">
 </p>
 
-## What 1.2 is not yet
+## What 1.3 is not yet
 
-1.0 removed the old 0.x surface instead of carrying it half-working. Browser automation, execution graph, MCP marketplace, Skills, Prompts, plugins, memory, knowledge base, Wiki, automations, queue/cost panels, turn replay, multi-model profiles and remote pairing are **not in this release**. They will come back as complete slices in later minor versions, behind their own tests and acceptance.
+1.0 removed the old 0.x surface instead of carrying it half-working. Execution graph, MCP marketplace, Skills, Prompts, plugins, memory, knowledge base, Wiki, automations, queue/cost panels, turn replay, multi-model profiles and remote pairing are **not in this release**. They will come back as complete slices in later minor versions, behind their own tests and acceptance.
 
 Current gaps:
 
 - The real provider path is verified against a public keyless OpenAI-compatible endpoint: streaming, tool call and final answer. A commercial account with quota, billing and regional network is still a separate acceptance run.
-- The built-in terminal is verified on desktop and 390×844 viewport, not on physical phones. Terminal commands run without per-action approval by design; the shell cwd is still confined to the workspace.
+- The built-in terminal and browser are verified on desktop and a 390×844 viewport, not on physical phones. Terminal commands run without per-action approval by design; the shell cwd is still confined to the workspace.
+- The browser panel is a single-page viewport only; tabs, download management, DevTools and record/replay are out of scope here.
 - No server deployment in this release.
 
 ## Versioning
 
 - `1.0.x` — patch: remove dead surfaces, tighten MVP, fix behavior.
 - `1.2.0` — minor: the built-in terminal returns as a complete slice.
-- `1.3.0` — minor: the next complete capability slice.
+- `1.3.0` — minor: the built-in browser returns as a complete slice.
+- `1.4.0` — minor: the next complete capability slice.
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.2.0.md`](docs/mvp/VERIFICATION-1.2.0.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.3.0.md`](docs/mvp/VERIFICATION-1.3.0.md).
 
 ## Safety and license
 

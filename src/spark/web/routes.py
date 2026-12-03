@@ -106,6 +106,7 @@ from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state  # noqa: E402
 from spark.web.browser_api import (
     handle_browser_action,
+    handle_browser_close,
     handle_browser_navigate,
     handle_browser_shot,
     handle_browser_state,
@@ -431,6 +432,7 @@ def build_handler_class(html: str):
                 "/api/cancel",
                 "/api/browser/navigate",
                 "/api/browser/action",
+                "/api/browser/close",
                 "/api/sessions/new",
                 "/api/sessions/switch",
                 "/api/sessions/rename",
@@ -1148,6 +1150,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/shell": _handle_shell,
     "/api/browser/navigate": handle_browser_navigate,
     "/api/browser/action": handle_browser_action,
+    "/api/browser/close": handle_browser_close,
     "/api/pair/code": handle_pair_code,
     "/api/pair/claim": handle_pair_claim,
     "/api/pair/revoke": handle_pair_revoke,

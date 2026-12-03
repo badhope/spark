@@ -367,6 +367,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           ...(cfg.agent.auto_review !== undefined ? { auto_review: cfg.agent.auto_review } : {}),
           ...(cfg.agent.network_access !== undefined ? { network_access: cfg.agent.network_access } : {}),
           ...(cfg.agent.format_on_write !== undefined ? { format_on_write: cfg.agent.format_on_write } : {}),
+          ...(cfg.agent.browser_site_rules !== undefined ? { browser_site_rules: cfg.agent.browser_site_rules } : {}),
         },
         context: {
           compact_threshold: cfg.context.compact_threshold,
@@ -846,6 +847,19 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </span>
                   <Toggle checked={cfg.agent.format_on_write ?? false} onChange={(v) => patchAgent({ format_on_write: v })} />
                 </label>
+              </section>
+
+              <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
+                <h3 className="text-sm font-semibold text-ink">{t("agent.browserRules", lang)}</h3>
+                <p className="text-xs leading-relaxed text-ink3">{t("agent.browserRulesHint", lang)}</p>
+                <textarea
+                  value={(cfg.agent.browser_site_rules ?? []).join("\n")}
+                  onChange={(e) => patchAgent({ browser_site_rules: e.target.value.split("\n").map((v) => v.trim()).filter(Boolean) })}
+                  placeholder={t("agent.browserRulesPh", lang)}
+                  spellCheck={false}
+                  rows={3}
+                  className="w-full resize-y rounded-lg border border-line bg-panel2 px-3 py-2 font-mono text-[11.5px] text-ink outline-none placeholder:text-ink3 focus:border-accent"
+                />
               </section>
             </div>
           )}

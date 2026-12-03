@@ -593,6 +593,85 @@ export interface PtyOpenInfo {
   cols: number
 }
 
+export type BrowserLiveState = {
+  active: boolean
+  url?: string
+  title?: string
+  viewport?: { width?: number; height?: number }
+  tabs?: number
+  home?: string
+  search_engine?: string
+  search_url?: string
+  revision?: number
+  engine?: "chromium" | "chrome" | "msedge" | "firefox" | "webkit"
+  profile?: string
+  remote?: boolean
+  configured_engine?: "chromium" | "chrome" | "msedge" | "firefox" | "webkit"
+  configured_profile?: string
+  configured_remote?: boolean
+  headless?: boolean
+  restart_required?: boolean
+  error?: string
+}
+
+/** Sidebar live view state; does not start a browser when idle. */
+export async function browserState(): Promise<BrowserLiveState> {
+  return readJson(await fetchWithTimeout("/api/browser/state"))
+}
+
+export async function browserNavigate(url: string): Promise<{
+  ok: boolean
+  error?: string
+  revision?: number
+  url?: string
+  title?: string
+}> {
+  return readJson(
+    await fetchWithTimeout(
+      "/api/browser/navigate",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      },
+      90_000,
+    ),
+  )
+}
+
+export async function browserAction(
+  action: "back" | "forward" | "reload" | "click" | "type" | "key",
+  payload: { x?: number; y?: number; text?: string; key?: string } = {},
+): Promise<{ ok: boolean; error?: string; revision?: number }> {
+  return readJson(
+    await fetchWithTimeout("/api/browser/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, ...payload }),
+    }),
+  )
+}
+
+/** Fetch a screenshot with the auth header (an <img src> cannot send it remotely). */
+export async function browserShot(): Promise<string> {
+  const res = await fetchWithTimeout("/api/browser/shot", { cache: "no-store" })
+  if (res.status === 204) return ""
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const blob = await res.blob()
+  return URL.createObjectURL(blob)
+}
+
+/** Close the shared browser so a failed install/CDP setup can be retried. */
+export async function browserClose(): Promise<{ ok: boolean; closed: boolean; revision: number }> {
+  return readJson(
+    await fetchWithTimeout("/api/browser/close", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }),
+  )
+}
+
 export async function ptyOpen(tabId: string, cwd: string, rows: number, cols: number): Promise<PtyOpenInfo> {
   return readJson(
     await fetchWithTimeout("/api/pty/open", {

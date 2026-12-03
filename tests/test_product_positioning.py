@@ -78,10 +78,11 @@ def test_onboarding_copy_matches_default_auto_approve() -> None:
     assert "Global auto-approve is on by default" in text
 
 
-def test_mvp_workbench_surface_has_terminal_slice() -> None:
-    """1.2 adds the terminal slice; removed 0.x panels still stay out."""
+def test_mvp_workbench_surface_has_terminal_and_browser_slices() -> None:
+    """1.2 adds the terminal; 1.3 adds the browser viewport; 0.x panels stay out."""
     text = (ROOT / "web/src/components/RightPanel.tsx").read_text(encoding="utf-8")
     assert "TerminalPanel" in text
+    assert "BrowserPanel" in text
     assert "ExecutionGraph" not in text
     assert "WorkbenchPanel" not in text
     for name in ("Terminal", "ExecutionGraph", "WorkbenchPanel"):

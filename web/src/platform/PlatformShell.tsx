@@ -10,11 +10,12 @@ import { Header } from "../components/Header"
 import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { RightPanel } from "../components/RightPanel"
 import { Spinner } from "../components/ui"
-import { IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
+import { IconGlobe, IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
 import { ProfilePage } from "./ProfilePage"
 import { ConversationSidebar } from "./ConversationSidebar"
 
 const TerminalPanel = lazy(() => import("../components/TerminalPanel"))
+const BrowserPanel = lazy(() => import("../components/BrowserPanel"))
 
 /**
  * 对话优先的壳层：对话永远是主界面。
@@ -140,6 +141,14 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
               </div>
               <button
                 type="button"
+                onClick={() => openWorkbench("browser")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
+                aria-label="网页"
+              >
+                <IconGlobe size={16} />
+              </button>
+              <button
+                type="button"
                 onClick={() => openWorkbench("terminal")}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
                 aria-label="终端"
@@ -206,6 +215,27 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
             />
           </div>
         </dialog>
+
+        {rightPanelOpen && workbenchTab === "browser" && (
+          <div className="fixed inset-0 z-50 flex flex-col bg-panel">
+            <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
+              <button
+                type="button"
+                onClick={() => setRightPanelOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-ink2"
+                aria-label="关闭网页"
+              >
+                <IconX size={17} />
+              </button>
+              <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">网页</p>
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <Suspense fallback={<div className="p-4 text-[11px] text-ink3">加载网页…</div>}>
+                <BrowserPanel />
+              </Suspense>
+            </div>
+          </div>
+        )}
 
         {rightPanelOpen && workbenchTab === "terminal" && (
           <div className="fixed inset-0 z-50 flex flex-col bg-panel">

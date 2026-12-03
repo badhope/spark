@@ -1,0 +1,330 @@
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
+import {
+  browserAction,
+  browserClose,
+  browserNavigate,
+  browserShot,
+  browserState,
+  type BrowserLiveState,
+} from "../api"
+import { IconChevronRight, IconExternal, IconGlobe, IconRefresh, IconSend } from "./icons"
+import { Spinner } from "./ui"
+import { t } from "../i18n"
+import { useUiStore } from "../store/uiStore"
+
+/**
+ * Live Playwright viewport for the workbench. The agent and this panel share
+ * the same page; the panel only forwards navigation, clicks, keys and text.
+ * It never starts a second browser.
+ */
+export function BrowserPanel({ active = true }: { active?: boolean }) {
+  const lang = useUiStore((s) => s.lang)
+  const [live, setLive] = useState<BrowserLiveState | null>(null)
+  const [shot, setShot] = useState("")
+  const [url, setUrl] = useState("")
+  const [text, setText] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const shotRev = useRef(-1)
+  const shotRef = useRef("")
+  const homeStarted = useRef(false)
+  const urlRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!live?.url || document.activeElement === urlRef.current) return
+    setUrl(live.url)
+  }, [live?.url])
+
+  useEffect(() => {
+    if (!active) {
+      homeStarted.current = false
+      return
+    }
+    let cancelled = false
+    async function tick(): Promise<void> {
+      try {
+        const next = await browserState()
+        if (cancelled) return
+        setLive(next)
+        setError(next.error || "")
+        if (!next.active && !next.error && !homeStarted.current) {
+          homeStarted.current = true
+          setBusy(true)
+          try {
+            const opened = await browserNavigate("")
+            if (cancelled) return
+            if (!opened.ok) setError(opened.error || t("browser.openFailed", lang))
+            else if (opened.url) setUrl(opened.url)
+          } finally {
+            if (!cancelled) setBusy(false)
+          }
+        }
+        const rev = typeof next.revision === "number" ? next.revision : 0
+        if (next.active && !next.error && rev !== shotRev.current) {
+          shotRev.current = rev
+          const objectUrl = await browserShot()
+          if (cancelled) {
+            if (objectUrl) URL.revokeObjectURL(objectUrl)
+            return
+          }
+          if (objectUrl) {
+            setShot((previous) => {
+              if (previous) URL.revokeObjectURL(previous)
+              shotRef.current = objectUrl
+              return objectUrl
+            })
+          }
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e))
+      }
+    }
+    void tick()
+    const timer = window.setInterval(() => void tick(), 1500)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [active, lang])
+
+  useEffect(
+    () => () => {
+      if (shotRef.current) URL.revokeObjectURL(shotRef.current)
+    },
+    [],
+  )
+
+  async function navigate(target = url): Promise<void> {
+    setBusy(true)
+    setError("")
+    shotRev.current = -1
+    homeStarted.current = true
+    try {
+      const result = await browserNavigate(target)
+      if (!result.ok) throw new Error(result.error || t("browser.openFailed", lang))
+      if (result.url) setUrl(result.url)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function retry(): Promise<void> {
+    setBusy(true)
+    setError("")
+    setLive(null)
+    shotRev.current = -1
+    homeStarted.current = false
+    try {
+      await browserClose().catch(() => undefined)
+      const result = await browserNavigate("")
+      if (!result.ok) throw new Error(result.error || t("browser.openFailed", lang))
+      if (result.url) setUrl(result.url)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function act(
+    action: "back" | "forward" | "reload" | "click" | "type" | "key",
+    payload: { x?: number; y?: number; text?: string; key?: string } = {},
+  ): Promise<void> {
+    setBusy(true)
+    setError("")
+    try {
+      const result = await browserAction(action, payload)
+      if (!result.ok) throw new Error(result.error || t("browser.actionFailed", lang))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function clickViewport(event: ReactMouseEvent<HTMLImageElement>): void {
+    if (!live?.active || busy) return
+    const box = event.currentTarget.getBoundingClientRect()
+    if (!box.width || !box.height) return
+    const x = Math.max(0, Math.min(1000, ((event.clientX - box.left) / box.width) * 1000))
+    const y = Math.max(0, Math.min(1000, ((event.clientY - box.top) / box.height) * 1000))
+    void act("click", { x, y })
+  }
+
+  function sendText(value = text): void {
+    if (!value) return
+    setText("")
+    void act("type", { text: value })
+  }
+
+  const hasError = Boolean(error || live?.error)
+  const title = live?.title || live?.url || t("browser.inactive", lang)
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-panel">
+      <div className="flex items-center gap-1 border-b border-line p-2">
+        <button
+          type="button"
+          title={t("browser.back", lang)}
+          aria-label={t("browser.back", lang)}
+          onClick={() => void act("back")}
+          disabled={!live?.active || busy}
+          className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-ink3 hover:bg-hover hover:text-ink disabled:opacity-30"
+        >
+          <IconChevronRight size={14} className="rotate-180" />
+        </button>
+        <button
+          type="button"
+          title={t("browser.forward", lang)}
+          aria-label={t("browser.forward", lang)}
+          onClick={() => void act("forward")}
+          disabled={!live?.active || busy}
+          className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-ink3 hover:bg-hover hover:text-ink disabled:opacity-30"
+        >
+          <IconChevronRight size={14} />
+        </button>
+        <button
+          type="button"
+          title={t("browser.refresh", lang)}
+          aria-label={t("browser.refresh", lang)}
+          onClick={() => void act("reload")}
+          disabled={!live?.active || busy}
+          className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-ink3 hover:bg-hover hover:text-ink disabled:opacity-30"
+        >
+          <IconRefresh size={14} />
+        </button>
+        <input
+          ref={urlRef}
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              void navigate(e.currentTarget.value)
+            }
+          }}
+          placeholder={t("browser.urlPh", lang)}
+          aria-label={t("browser.urlPh", lang)}
+          spellCheck={false}
+          className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-panel2 px-2.5 font-mono text-[11.5px] text-ink outline-none placeholder:text-ink3 focus:border-accent"
+        />
+        <button
+          type="button"
+          onClick={() => void navigate()}
+          disabled={busy}
+          className="h-8 shrink-0 rounded-lg bg-accent px-2.5 text-[11.5px] font-medium text-white transition-colors hover:brightness-110 disabled:opacity-40"
+        >
+          {t("browser.open", lang)}
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-[10px] text-ink3">
+        <span className={clsDot(live?.active, hasError)} />
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        {live?.url && (
+          <a
+            href={live.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t("browser.openOriginal", lang)}
+            aria-label={t("browser.openOriginal", lang)}
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-hover hover:text-ink"
+          >
+            <IconExternal size={12} />
+          </a>
+        )}
+      </div>
+
+      <div className="relative min-h-0 flex-1 overflow-auto bg-panel2 p-2">
+        {hasError ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
+            <IconGlobe size={26} className="text-err" />
+            <p className="break-words text-[11px] text-err">{error || live?.error}</p>
+            <p className="text-[10px] text-ink3">{t("browser.errorHint", lang)}</p>
+            <p className="max-w-[320px] break-words rounded-md border border-line bg-panel px-2 py-1 font-mono text-[9.5px] text-ink3">
+              {t("browser.install", lang)}
+            </p>
+            <button
+              type="button"
+              onClick={() => void retry()}
+              disabled={busy}
+              className="mt-1 rounded-md border border-line bg-panel px-2.5 py-1 text-[11px] text-ink2 hover:border-accent hover:text-accent disabled:opacity-40"
+            >
+              {t("browser.retry", lang)}
+            </button>
+          </div>
+        ) : busy && !shot ? (
+          <div className="flex h-full items-center justify-center gap-2 text-ink3">
+            <Spinner size={14} className="text-accent" />
+            <span className="text-[11px]">{t("browser.starting", lang)}</span>
+          </div>
+        ) : live?.active && shot ? (
+          <div className="flex flex-col gap-2">
+            <img
+              src={shot}
+              alt={live.title || live.url || "browser"}
+              draggable={false}
+              onClick={clickViewport}
+              className="block w-full cursor-crosshair rounded-lg border border-line bg-white shadow-sm"
+            />
+            <p className="text-center text-[10px] text-ink3">{t("browser.clickHint", lang)}</p>
+          </div>
+        ) : live?.active ? (
+          <div className="flex h-full items-center justify-center gap-2 text-ink3">
+            <Spinner size={14} className="text-accent" />
+            <span className="text-[11px]">{t("browser.waiting", lang)}</span>
+          </div>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-ink3">
+            <IconGlobe size={28} />
+            <p className="text-[11px]">{t("browser.inactive", lang)}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1 border-t border-line p-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              sendText(e.currentTarget.value)
+            }
+          }}
+          placeholder={t("browser.typePh", lang)}
+          aria-label={t("browser.typePh", lang)}
+          className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-panel2 px-2.5 text-[11.5px] text-ink outline-none placeholder:text-ink3 focus:border-accent"
+        />
+        <button
+          type="button"
+          title={t("browser.enter", lang)}
+          aria-label={t("browser.enter", lang)}
+          onClick={() => void act("key", { key: "Enter" })}
+          disabled={!live?.active || busy}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink3 hover:bg-hover hover:text-ink disabled:opacity-30"
+        >
+          <span className="font-mono text-[10px]">↵</span>
+        </button>
+        <button
+          type="button"
+          title={t("browser.send", lang)}
+          aria-label={t("browser.send", lang)}
+          onClick={() => sendText()}
+          disabled={!live?.active || busy || !text}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-white disabled:opacity-30"
+        >
+          <IconSend size={12} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function clsDot(active?: boolean, hasError?: boolean): string {
+  return `inline-block h-1.5 w-1.5 rounded-full ${hasError ? "bg-err" : active ? "bg-ok" : "bg-ink3"}`
+}
+
+export default BrowserPanel

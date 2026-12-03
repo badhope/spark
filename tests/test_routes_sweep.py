@@ -507,6 +507,14 @@ def test_unknown_post_route_is_404(web) -> None:
     assert status == 404
 
 
+def test_browser_close_route_is_idempotent(web) -> None:
+    base, _, _ = web
+    status, body = _request(base, "/api/browser/close", {})
+    assert status == 200, body
+    assert body.get("ok") is True
+    assert body.get("closed") is False
+
+
 # ---------------------------------------------------------------------------
 # PTY routes (Windows: 501 with an explanation; POSIX: real session)
 # ---------------------------------------------------------------------------

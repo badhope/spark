@@ -67,6 +67,14 @@ def handle_browser_navigate(handler: Any, body: dict) -> None:
     handler._json(200, {"ok": True, **result.payload, "revision": live.get("revision", 0)})
 
 
+def handle_browser_close(handler: Any, body: dict) -> None:
+    state = _route_state(handler)
+    if not _device_write_allowed(handler, state):
+        return
+    closed = browser.close_worker(state.sandbox.root)
+    handler._json(200, {"ok": True, "closed": closed, "revision": browser.live_revision()})
+
+
 def handle_browser_action(handler: Any, body: dict) -> None:
     state = _route_state(handler)
     if not _device_write_allowed(handler, state):

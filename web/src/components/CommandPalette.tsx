@@ -17,6 +17,7 @@ import {
   IconSettings,
   IconSun,
   IconTerminal,
+  IconGlobe,
 } from "./icons"
 import type { Theme } from "../theme"
 
@@ -135,6 +136,17 @@ export const CommandPalette = memo(function CommandPalette() {
         icon: <IconFile size={15} />,
         run: () => {
           openWorkbench("files")
+          setOpen(false)
+        },
+      },
+      {
+        id: "browser",
+        group: t("palette.groupGeneral", lang),
+        title: t("workbench.browser", lang),
+        hint: "",
+        icon: <IconGlobe size={15} />,
+        run: () => {
+          openWorkbench("browser")
           setOpen(false)
         },
       },

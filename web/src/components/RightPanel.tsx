@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { fetchFsRead, fetchFsTree, type FsEntry } from "../api"
 import { ChangesPanel } from "./ChangesPanel"
-import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconFile, IconFileDiff, IconFolder, IconSearch, IconTerminal, IconX } from "./icons"
+import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconFile, IconFileDiff, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
 import { CodePreview } from "./CodePreview"
@@ -10,11 +10,10 @@ import { useUiStore } from "../store/uiStore"
 import { MVP_WORKBENCH_TABS } from "../mvp"
 
 const TerminalPanel = lazy(() => import("./TerminalPanel"))
+const BrowserPanel = lazy(() => import("./BrowserPanel"))
 
 
-/** 右侧 MVP 工作台：文件树 / 文件预览 / 变更。
- *
- */
+/** 右侧 MVP 工作台：文件、变更、终端与实时浏览器。 */
 export const RightPanel = () => {
   const open = useUiStore((s) => s.rightPanelOpen)
   const setOpen = useUiStore((s) => s.setRightPanelOpen)
@@ -26,6 +25,7 @@ export const RightPanel = () => {
 
   const [previewOpen, setPreviewOpen] = useState(false)
   const [terminalSeen, setTerminalSeen] = useState(false)
+  const [browserSeen, setBrowserSeen] = useState(false)
   const [stack, setStack] = useState<string[]>([])
   const [entries, setEntries] = useState<FsEntry[] | null>(null)
   const [fileQuery, setFileQuery] = useState("")
@@ -74,10 +74,12 @@ export const RightPanel = () => {
       // Closing the workbench must also drop the hidden terminal. Otherwise
       // reopening on the files tab would start a shell nobody can see.
       setTerminalSeen(false)
+      setBrowserSeen(false)
       return
     }
     if (!(MVP_WORKBENCH_TABS as readonly string[]).includes(tab)) setTab("files")
     if (tab === "terminal") setTerminalSeen(true)
+    if (tab === "browser") setBrowserSeen(true)
   }, [open, tab, setTab])
 
   if (!open) {
@@ -141,7 +143,7 @@ export const RightPanel = () => {
         aria-label={t("rightPanel.title", lang)}
         className={cls(
           "fixed inset-y-0 right-0 z-40 flex w-[min(92vw,380px)] shrink-0 flex-col border-l border-line bg-panel shadow-2xl lg:static lg:z-auto",
-          tab === "terminal" ? "lg:w-[500px]" : "lg:w-[340px]",
+          tab === "terminal" ? "lg:w-[500px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
           "lg:shadow-none",
         )}
       >
@@ -153,6 +155,7 @@ export const RightPanel = () => {
               ["files", "workbench.files", <IconFolder key="f" size={12} />],
               ["changes", "workbench.changes", <IconFileDiff key="c" size={12} />],
               ["terminal", "workbench.terminal", <IconTerminal key="t" size={12} />],
+              ["browser", "workbench.browser", <IconGlobe key="b" size={12} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -349,6 +352,18 @@ export const RightPanel = () => {
             }
           >
             <TerminalPanel sessionId={sessionId || "current"} active={tab === "terminal"} />
+          </Suspense>
+        </div>
+      )}
+
+      {browserSeen && (
+        <div className={cls("min-h-0 flex-1 flex-col", tab === "browser" ? "flex" : "hidden")}>
+          <Suspense
+            fallback={
+              <p className="px-3 py-2 text-[11px] text-ink3">{t("common.loading", lang)}</p>
+            }
+          >
+            <BrowserPanel active={tab === "browser"} />
           </Suspense>
         </div>
       )}

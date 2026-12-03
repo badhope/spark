@@ -607,3 +607,17 @@ def test_browser_trace_and_metrics(tmp_path: Path) -> None:
     metrics = browser.browser_metrics(ctx, browser.BrowserMetricsArgs())
     assert metrics.ok, metrics.payload
     assert {"Documents", "LayoutCount"} <= set(metrics.payload["metrics"])
+
+
+def test_close_worker_is_idempotent(tmp_path: Path, monkeypatch) -> None:
+    class FakeWorker:
+        closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    fake = FakeWorker()
+    monkeypatch.setitem(browser._workers, str(tmp_path.resolve()), fake)
+    assert browser.close_worker(tmp_path) is True
+    assert fake.closed is True
+    assert browser.close_worker(tmp_path) is False
