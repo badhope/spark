@@ -137,6 +137,12 @@ def detect_test_command(root: Path) -> str | None:
                 return f"npm run {name}"
     if (root / "Makefile").is_file():
         return "make test"
+    # Go/Rust repos often have no Makefile or package.json; without these the
+    # autopilot verifier reports "no command" and a real change can never pass.
+    if (root / "go.mod").is_file():
+        return "go test ./..."
+    if (root / "Cargo.toml").is_file():
+        return "cargo test"
     return None
 
 

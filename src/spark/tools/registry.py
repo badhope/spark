@@ -18,6 +18,7 @@ from spark.sandbox import WorkdirSandbox
 from spark.tools import (
     bg,
     browser,
+    astgrep,
     diagnostics,
     fs,
     gitops,
@@ -39,7 +40,7 @@ POST_WRITE_TOOLS = {"write_file", "apply_patch", "apply_edit"}
 # 浏览器 / LSP / PR / 工作流 / 后台任务等大块 schema 不进入每轮上下文。
 CODING_TOOL_ALLOWLIST = frozenset({
     "read_file", "list_dir", "write_file", "apply_patch", "apply_edit",
-    "run_shell", "semantic_search", "grep", "glob", "diagnostics",
+    "run_shell", "semantic_search", "grep", "glob", "ast_grep", "diagnostics",
     "find_symbol", "repo_context", "run_tests", "task", "ask_user",
     "update_plan", "git_status", "git_diff", "git_add", "git_commit",
     "load_skill",
@@ -395,6 +396,16 @@ class ToolRegistry:
                 },
                 exclude={"max_files", "deadline_sec"},
             ),
+            _schema("ast_grep",
+                "Structural search with ast-grep (syntax-tree patterns, not regex). "
+                "Use it to find every call/definition matching a code shape across files, "
+                "e.g. `$F($$$ARGS)` or `if ($COND) { $$$BODY }`. Requires the ast-grep "
+                "binary on PATH; the tool returns an install hint when it is missing.",
+                {"pattern": {"type": "string", "description": "ast-grep pattern; `$VAR` captures one node, `$$$` captures a sequence"},
+                 "lang": {"type": "string", "enum": ["python", "typescript", "tsx", "javascript", "go", "rust", "java", "c", "cpp", "csharp", "ruby", "php", "kotlin", "swift"]},
+                 "path": {"type": "string", "description": "file or subdirectory inside workdir, default '.'"},
+                 "max_results": {"type": "integer", "minimum": 1, "maximum": 200, "description": "default 50"}},
+                ["pattern", "lang"]),
             _schema_from_model(
                 "diagnostics",
                 "运行 lint/类型诊断（ruff + 可用时的 tsc），把编辑后的问题清单反馈给你。"
@@ -1101,6 +1112,9 @@ class ToolRegistry:
             "task_finish": lambda a: git_memory.task_finish(ctx.sandbox, git_memory.TaskFinishArgs.model_validate(a)),
             # --- search ---
             "grep": lambda a: search.grep_tool(ctx.sandbox, search.GrepArgs.model_validate(a)),
+            "ast_grep": lambda a: astgrep.ast_grep_tool(
+                ctx.sandbox, astgrep.AstGrepArgs.model_validate(a)
+            ),
             "semantic_search": lambda a: semantic.semantic_search(
                 ctx, semantic.SemanticSearchArgs.model_validate(a)
             ),

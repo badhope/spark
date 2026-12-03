@@ -8,7 +8,19 @@
 
 ### CP-02 完成（2026-12-03）
 
-1.4.0 的三个缺口已补齐：旧 8 个内置精选迁回并扩到 10 个（新增 `time`、`fetch`）；MCP 设置变更、server 启动/失败、工具调用/拒绝写入 `spark.audit`；`/api/config` 返回本进程 `mcp_boot` 的 last/p50/p95，`scripts/mcp_cold_start.py` 用全新进程采样跨进程冷启动。空查询不再访问 registry，设置页首屏直接显示精选。开发 VM 上 echo server 5 次冷启动：wall p50/p95 3049/3465ms，bridge 1263/1354ms；腾讯云 2C2G 需另测。测试：Registry/精选/指标 24 passed，MCP 审计/CLI 8 passed，settings 60 passed；前端 539 keys / 512 `t()`。详见 `docs/mvp/VERIFICATION-CP02.md`。
+1.4.0 的三个缺口已补齐：旧 8 个内置精选迁回并扩到 10 个（新增 `time`、`fetch`；CP-03 后 11 个）；MCP 设置变更、server 启动/失败、工具调用/拒绝写入 `spark.audit`；`/api/config` 返回本进程 `mcp_boot` 的 last/p50/p95，`scripts/mcp_cold_start.py` 用全新进程采样跨进程冷启动。空查询不再访问 registry，设置页首屏直接显示精选。开发 VM 上 echo server 5 次冷启动：wall p50/p95 3049/3465ms，bridge 1263/1354ms；腾讯云 2C2G 需另测。测试：Registry/精选/指标 24 passed，MCP 审计/CLI 8 passed，settings 60 passed；前端 539 keys / 512 `t()`。详见 `docs/mvp/VERIFICATION-CP02.md`。
+
+### CP-03 第一版交付（2026-12-03）
+
+CP-03 已接入三块代码智能：`ast_grep` 原生结构化搜索（PATH 上缺二进制时给安装提示，不静默回退 grep）、`serena` 精选（修正新版 REPL 接口与 uvx TLS 后，真实 stdio 握手暴露 21 个工具）、已有 `repomix` 精选。`detect_test_command` 补了 `go.mod` / `Cargo.toml`，Go/Rust 仓库才能被 autopilot 独立验证。
+
+3 个外部仓库用真实 `spark autopilot` 跑“新增文件 + 新增测试”，均 2 轮通过、既有源码零改动：`benbjohnson/clock`（`go test ./...`）、`pallets/itsdangerous`（`python -m pytest -q`，299 passed）、`sindresorhus/p-limit`（`npm run test`，31 tests）。相关测试 43 passed，`ruff` 通过。
+
+**未收口**：Serena 的 LSP 符号查询依赖用户环境（本机 pyright 初始化失败、gopls 未装）；Repomix 无大仓库 E2E；未跑跨文件重构。详见 `docs/mvp/VERIFICATION-CP03.md`。
+
+### CP-04 长任务（进行中）
+
+Turn metrics 已增加 `interventions`：`approval_needed` 事件在 `_run_tool` 包装层计数并写入 turn metrics，先让“人工介入次数”可统计。20+ 回合、失败回滚续跑的验收证据尚未补齐，不标完成。
 
 ### 1.3.0 基线
 

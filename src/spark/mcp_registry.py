@@ -391,6 +391,71 @@ BUILTIN_MCP_PRESETS: tuple[dict[str, Any], ...] = (
         allowed_tools=["fetch"],
         reasons=["PyPI package; local stdio; outbound requests follow host network policy"],
     ),
+    # CP-03：Serena 作为“深度代码智能”可选项，不替换 Spark 自有 LSP。
+    # 首次启动会从 GitHub 拉源码并建环境，故不默认启用，只进入精选表单。
+    _preset(
+        "serena",
+        "Serena 代码智能",
+        "Serena code intelligence",
+        "符号级查找、引用、类型层级与安全重构；需要 uv 与 Git，首次启动会下载 Serena 源码。",
+        "Symbol-level lookup, references, type hierarchy and safe refactoring; requires uv and Git, first run downloads Serena.",
+        command="uvx",
+        args=[
+            # --native-tls：uvx 自带的 rustls 在部分企业/代理 CA 下会报
+            # UnknownIssuer；不让首次安装直接死在这里。
+            "--native-tls",
+            "--from",
+            "git+https://github.com/oraios/serena",
+            "serena",
+            "start-mcp-server",
+            "--context",
+            "claude-code",
+            # 新版 Serena 默认 REPL 接口只暴露 serena_repl，白名单里的
+            # find_symbol / find_referencing_symbols 会全部落空；显式用 tools。
+            "--agent-interface",
+            "tools",
+            "--project",
+            ".",
+        ],
+        # 只读工具按 `--context claude-code --agent-interface tools` 的真实
+        # 暴露面列；旧版 ide-assistant 的 read_file/list_dir/search_for_pattern
+        # 在该上下文已被排除，不能再写进白名单冒充可用。
+        readonly_tools=[
+            "find_symbol",
+            "find_referencing_symbols",
+            "find_declaration",
+            "find_implementations",
+            "get_symbols_overview",
+            "get_diagnostics_for_file",
+            "read_memory",
+            "list_memories",
+            "initial_instructions",
+        ],
+        allowed_tools=[
+            "find_symbol",
+            "find_referencing_symbols",
+            "find_declaration",
+            "find_implementations",
+            "get_symbols_overview",
+            "get_diagnostics_for_file",
+            "read_memory",
+            "list_memories",
+            "initial_instructions",
+            "replace_symbol_body",
+            "insert_after_symbol",
+            "insert_before_symbol",
+            "rename_symbol",
+            "safe_delete_symbol",
+            "replace_content",
+            "replace_in_files",
+            "write_memory",
+            "edit_memory",
+            "delete_memory",
+            "rename_memory",
+        ],
+        repository_url="https://github.com/oraios/serena",
+        reasons=["uvx from Git; first run downloads the repo; LSP fallback stays built in"],
+    ),
 )
 
 

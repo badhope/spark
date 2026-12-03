@@ -327,7 +327,7 @@ def test_fetch_glama_rating_401_degrades(monkeypatch: pytest.MonkeyPatch) -> Non
 # ---------------------------------------------------------------------------
 
 
-def test_builtin_presets_keep_old_eight_and_reach_ten() -> None:
+def test_builtin_presets_keep_old_eight_and_curated_set() -> None:
     names = {item["name"] for item in BUILTIN_MCP_PRESETS}
     # 旧 0.x 设置页的 8 个预设必须全部迁回，不能“看起来像回来了”。
     assert {
@@ -340,14 +340,26 @@ def test_builtin_presets_keep_old_eight_and_reach_ten() -> None:
         "repomix",
         "markitdown",
     } <= names
-    assert len(BUILTIN_MCP_PRESETS) == 10
-    assert {"time", "fetch"} <= names
+    assert len(BUILTIN_MCP_PRESETS) == 11
+    assert {"time", "fetch", "serena"} <= names
     for item in BUILTIN_MCP_PRESETS:
         assert item["builtin"] is True
         assert item["china"]["verdict"] == "available"
         assert item["suggested_command"] in {"npx", "uvx"}
         assert item["suggested_args"]
         assert item["suggested_allowed_tools"]
+
+
+def test_serena_preset_uses_real_tool_interface_and_whitelist() -> None:
+    serena = next(item for item in BUILTIN_MCP_PRESETS if item["name"] == "serena")
+    args = serena["suggested_args"]
+    assert "--native-tls" in args
+    assert args[args.index("--agent-interface") + 1] == "tools"
+    assert args[args.index("--context") + 1] == "claude-code"
+    # 新版 Serena 在 claude-code 上下文里不再暴露 read_file/list_dir。
+    assert "find_symbol" in serena["suggested_allowed_tools"]
+    assert "replace_symbol_body" in serena["suggested_allowed_tools"]
+    assert "read_file" not in serena["suggested_readonly_tools"]
 
 
 def test_empty_registry_query_returns_builtins_without_network() -> None:
@@ -357,7 +369,7 @@ def test_empty_registry_query_returns_builtins_without_network() -> None:
     result = search_servers("", client=_mock_client(handler))
     assert result["source"] == "builtin"
     assert result["error"] is None
-    assert len(result["items"]) == 10
+    assert len(result["items"]) == 11
     assert result["items"][0]["name"] == "playwright"
 
 

@@ -137,5 +137,15 @@ def test_detect_test_command_falls_back_to_npm(tmp_path: Path) -> None:
     assert "npm" in gitops.detect_test_command(tmp_path)
 
 
+def test_detect_test_command_detects_go_module(tmp_path: Path) -> None:
+    (tmp_path / "go.mod").write_text("module example.com/x\n", encoding="utf-8")
+    assert gitops.detect_test_command(tmp_path) == "go test ./..."
+
+
+def test_detect_test_command_detects_rust_crate(tmp_path: Path) -> None:
+    (tmp_path / "Cargo.toml").write_text("[package]\nname='x'\n", encoding="utf-8")
+    assert gitops.detect_test_command(tmp_path) == "cargo test"
+
+
 def test_detect_test_command_returns_none_without_signal(tmp_path: Path) -> None:
     assert gitops.detect_test_command(tmp_path) is None

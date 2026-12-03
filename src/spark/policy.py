@@ -64,6 +64,7 @@ EXECUTE_TOOLS = {
     "run_tests",
     "task",
     "web_fetch",
+    "ast_grep",
     # LSP tools start a trusted language-server child process; they are not
     # read-only even when the request itself only asks for a definition.
     "lsp_definition",

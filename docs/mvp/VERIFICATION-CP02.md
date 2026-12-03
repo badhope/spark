@@ -6,9 +6,9 @@
 
 ## 已完成
 
-### 1. 内置精选 10 个
+### 1. 内置精选 10 个（CP-03 追加后 11 个）
 
-旧 0.x 设置页硬编码的 8 个预设全部迁回后端 `src/spark/mcp_registry.py`，另补 `time`、`fetch` 两个无需 API Key 的本地 stdio server，合计 10 个：
+旧 0.x 设置页硬编码的 8 个预设全部迁回后端 `src/spark/mcp_registry.py`，另补 `time`、`fetch` 两个无需 API Key 的本地 stdio server，合计 10 个；CP-03 追加 `serena` 后为 11 个：
 
 ```text
 playwright            浏览器自动化
@@ -21,9 +21,10 @@ repomix               仓库打包（沙箱模式）
 markitdown            办公文档转 Markdown
 time                  时间与时区换算
 fetch                 网页转 Markdown
+serena                符号级代码检索/编辑（CP-03 追加）
 ```
 
-- `GET /api/mcp/registry/search?q=` 空查询不再访问外网，直接返回 `source=builtin` 的 10 条精选；Registry 冷启动 25s+ 不再阻塞设置页首屏。
+- `GET /api/mcp/registry/search?q=` 空查询不再访问外网，直接返回 `source=builtin` 的精选（CP-03 后 11 条）；Registry 冷启动 25s+ 不再阻塞设置页首屏。
 - 输入关键词后仍走官方 registry + Glama；匹配的精选置顶，网络失败时精选和离线样本都在。
 - Web 弹窗给精选加「内置精选」徽标；`spark mcp add <name>` 可直接添加，`--readonly` 使用条目声明的只读工具，而非粗暴的 `"*"`。
 - 一键加入只预填表单，不自动拉起 npx/uvx 进程。
@@ -68,7 +69,7 @@ bridge p50/p95: 1262.6 / 1353.9 ms  (min 1250.5, max 1353.9)
 
 ## 边界
 
-- 内置精选只验证了“数据结构、命令/白名单、离线首屏、CLI 添加”；没有在 CI 中真实启动 npx/uvx 的 10 个 server，首次下载与系统依赖仍由用户机器决定。
+- 内置精选只验证了“数据结构、命令/白名单、离线首屏、CLI 添加”；没有在 CI 中真实启动 npx/uvx 的 11 个 server，首次下载与系统依赖仍由用户机器决定。
 - 冷启动数字来自开发 VM 的 echo server，不代表腾讯云 2C2G、也不代表 Playwright/Serena 等重 server。
 - 审计默认关闭，且只记录 MCP 边界动作；不替代 OTel trace。
 - Registry 仍可能返回国内不可达条目，默认过滤逻辑不变。
