@@ -459,11 +459,13 @@ export interface McpRegistryItem {
   required_env: { name: string; required: boolean; secret: boolean }[]
   glama: { score: number; count: number; source: string } | null
   china: { verdict: "available" | "risk" | "unreachable"; reasons: string[] }
+  /** 内置精选：不依赖 registry 网络，可直接一键加入。 */
+  builtin?: boolean
 }
 
 export interface McpRegistryResult {
   items: McpRegistryItem[]
-  source: "live" | "offline"
+  source: "builtin" | "live" | "offline"
   error: string | null
   filtered_out: number
 }

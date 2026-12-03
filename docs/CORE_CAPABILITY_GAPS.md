@@ -95,7 +95,7 @@ MCP 解决工具接入，ACP 解决编辑器接入，A2A 解决 Agent 间委派�
 |---|---|---|---|
 | CP-01 浏览器能力层 v1（执行面） | Playwright 五引擎选择、持久化 Profile、CDP 接管；设置页可配；配置变更自动重建 worker | Chromium + Firefox/WebKit 至少各跑 1 个真实页面；Profile 跨重启保留登录态；CDP 可接管已启动浏览器 | **已落地** | 不接 Safari 原生扩展，不造浏览器引擎 |
 | CP-01b 浏览器能力层 v1.1（安全与观测） | 按域名 `allow/read/prompt/deny`；内置敏感站点兜底；trace 起停；Chromium 性能指标；扩展桥官方 MCP 预设与验收手册；`spark browser-doctor` | 规则回环、旧 `allow_always` 不能绕过 deny、敏感站点写动作必审批、trace zip 可读、WebKit 体检可复现 | **已落地**；扩展桥依赖用户安装官方浏览器扩展 | 扩展桥的网络拦截归浏览器/MCP，不冒充内置 worker 的 SSRF 防线 |
-| CP-02 MCP 工具网关 v1 | 内置精选 7→10、健康检查、工具 allowlist、失败降级、审计事件 | 每个 server 可一键加入/禁用；工具调用不绕过审批；冷启动 p95 有数据。**第一切片已落地**：设置页、Registry 一键预填、逐 server 健康状态、allowlist；内置精选入口未接回（旧版 8 个预设未迁入），审计与冷启动 p95 待补 | 不做公共插件市场上架审核 |
+| CP-02 MCP 工具网关 v1 | 内置精选 10 个、健康检查、工具 allowlist、失败降级、审计事件 | 每个 server 可一键加入/禁用；工具调用不绕过审批；冷启动 p95 有数据。**已完成**：设置页、Registry 一键预填、逐 server 健康状态、allowlist；旧 8 个内置精选迁回并扩到 10 个；MCP 设置/启动/调用审计；`mcp_boot` + 冷启动采样脚本，详见 `docs/mvp/VERIFICATION-CP02.md` | 不做公共插件市场上架审核 |
 | CP-03 代码智能 v1 | Serena/Repomix/ast-grep 接入，LSP 兜底 | 3 个外部仓库完成“定位→改→测”闭环；跨文件影响面可读 | 不重写 LSP，不默认常驻大索引 |
 | CP-04 长任务闭环 v1 | Goal 计划-执行-验收、失败回滚、队列预算 | 单任务可跨 20+ 回合，失败能回滚并续跑；人工介入次数可统计 | 不做无确认的全自动后台跑 |
 

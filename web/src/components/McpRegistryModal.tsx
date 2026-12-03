@@ -26,7 +26,7 @@ export const McpRegistryModal = memo(function McpRegistryModal({ onClose, onPick
   const [busy, setBusy] = useState(false)
   const [items, setItems] = useState<McpRegistryItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [source, setSource] = useState<"live" | "offline">("live")
+  const [source, setSource] = useState<"builtin" | "live" | "offline">("live")
   const [filteredOut, setFilteredOut] = useState(0)
 
   async function runSearch(q: string, inc: boolean) {
@@ -140,6 +140,7 @@ export const McpRegistryModal = memo(function McpRegistryModal({ onClose, onPick
                 <div key={it.name} className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel p-3">
                   <div className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{it.title}</span>
+                    {it.builtin && <Badge tone="accent">{t("mcpRegistry.builtin", lang)}</Badge>}
                     <ChinaBadge verdict={it.china.verdict} />
                     {it.glama && (
                       <Badge tone="accent">★ {it.glama.score.toFixed(1)}</Badge>

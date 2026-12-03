@@ -10,7 +10,9 @@ import httpx
 import pytest
 
 from spark.mcp_registry import (
+    BUILTIN_MCP_PRESETS,
     assess_china_availability,
+    builtin_presets,
     fetch_glama_rating,
     parse_glama_search_html,
     parse_registry_servers,
@@ -248,11 +250,11 @@ def test_search_falls_back_to_offline_dataset_on_network_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("boom")
 
-    result = search_servers("", client=_mock_client(handler))
+    result = search_servers("filesystem", client=_mock_client(handler))
     assert result["source"] == "offline"
     assert "boom" in result["error"]
-    # 4 条离线样本里有 2 条 unreachable，默认过滤后剩 2 条
-    assert len(result["items"]) == 2
+    # 查询命中 1 条离线样本；内置精选为空查询之外的降级路径不参与。
+    assert len(result["items"]) == 1
     assert all(it["china"]["verdict"] != "unreachable" for it in result["items"])
 
 
@@ -269,7 +271,7 @@ def test_search_no_fallback_returns_empty_with_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500, json={"detail": "server error"})
 
-    result = search_servers("x", client=_mock_client(handler), offline_fallback=False)
+    result = search_servers("zzzz", client=_mock_client(handler), offline_fallback=False)
     assert result["items"] == []
     assert result["source"] == "offline"
     assert result["error"]
@@ -279,7 +281,7 @@ def test_search_http_error_status_triggers_fallback() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(503, text="unavailable")
 
-    result = search_servers("", client=_mock_client(handler))
+    result = search_servers("filesystem", client=_mock_client(handler))
     assert result["source"] == "offline"
     assert result["items"]  # 离线样本兜底
 
@@ -318,3 +320,59 @@ def test_fetch_glama_rating_401_degrades(monkeypatch: pytest.MonkeyPatch) -> Non
         return httpx.Response(401, json={"error": "unauthorized"})
 
     assert fetch_glama_rating("com.example/x", _mock_client(handler)) is None
+
+
+# ---------------------------------------------------------------------------
+# 内置精选（CP-02）
+# ---------------------------------------------------------------------------
+
+
+def test_builtin_presets_keep_old_eight_and_reach_ten() -> None:
+    names = {item["name"] for item in BUILTIN_MCP_PRESETS}
+    # 旧 0.x 设置页的 8 个预设必须全部迁回，不能“看起来像回来了”。
+    assert {
+        "playwright",
+        "playwright-extension",
+        "chrome-devtools",
+        "git",
+        "sequential-thinking",
+        "memory",
+        "repomix",
+        "markitdown",
+    } <= names
+    assert len(BUILTIN_MCP_PRESETS) == 10
+    assert {"time", "fetch"} <= names
+    for item in BUILTIN_MCP_PRESETS:
+        assert item["builtin"] is True
+        assert item["china"]["verdict"] == "available"
+        assert item["suggested_command"] in {"npx", "uvx"}
+        assert item["suggested_args"]
+        assert item["suggested_allowed_tools"]
+
+
+def test_empty_registry_query_returns_builtins_without_network() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("empty query must not hit the network")
+
+    result = search_servers("", client=_mock_client(handler))
+    assert result["source"] == "builtin"
+    assert result["error"] is None
+    assert len(result["items"]) == 10
+    assert result["items"][0]["name"] == "playwright"
+
+
+def test_builtin_presets_are_deep_copies() -> None:
+    first = builtin_presets()
+    first[0]["suggested_args"].append("--mutated")
+    second = builtin_presets()
+    assert "--mutated" not in second[0]["suggested_args"]
+
+
+def test_builtin_query_matches_before_live_results() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_registry_payload())
+
+    result = search_servers("fetch", client=_mock_client(handler))
+    names = [item["name"] for item in result["items"]]
+    assert names[0] == "fetch"
+    assert result["source"] == "live"

@@ -40,6 +40,16 @@ from spark.web.utils import (
 
 _ENV_NAME_RE = _re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _SPARK_CONFIG_ADAPTER: TypeAdapter[SparkConfig] = TypeAdapter(SparkConfig)
+
+
+def _audit(kind: str, **fields: Any) -> None:
+    """审计写入失败不影响设置保存（与 hooks 同一纪律）。"""
+    try:
+        from spark import audit
+
+        audit.record(kind, **fields)
+    except Exception:  # noqa: BLE001 - audit must never break settings
+        logging.getLogger(__name__).debug("settings audit failed", exc_info=True)
 # 只读配置段：读写路径需要独立的权限模型（deny 跨层优先、档案激活会改审批
 # 语义），半成品写路径比不支持更危险。这里显式拒绝而不是静默忽略——静默
 # 忽略会让调用方以为保存成功。设计见 docs/API.md。
@@ -406,7 +416,15 @@ def _apply_mcp_servers(state, mcp_in: Any) -> tuple[list[str], str | None]:
     servers, error = _parse_mcp_servers_for_state(state, mcp_in)
     if error or servers is None:
         return [], error
+    old_names = [server.name for server in state.cfg.mcp_servers]
+    new_names = [server.name for server in servers]
     state.cfg.mcp_servers = servers
+    _audit(
+        "mcp_settings_changed",
+        servers=new_names,
+        added=[name for name in new_names if name not in old_names],
+        removed=[name for name in old_names if name not in new_names],
+    )
     try:
         return state.boot_mcp(), None
     except Exception as exc:  # aqg: top-level boundary

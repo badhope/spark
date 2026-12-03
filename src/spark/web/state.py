@@ -10,6 +10,7 @@ import threading
 import time
 import uuid
 import weakref
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
@@ -24,6 +25,7 @@ from spark.config import (
     save_config,
 )
 from spark.core.loop import AgentLoop
+from spark.mcp_metrics import summarize_latencies
 from spark.memory.service import MemoryService
 from spark.memory.store import MemoryStore
 from spark.models import ApprovalAction, ApprovalDecision
@@ -445,6 +447,10 @@ class SparkWebState:
 
         self.local_models = LocalModelManager()
         self.mcp_bridge: McpBridge | None = None
+        # 本进程内每次 boot_mcp 的耗时（毫秒），最多保留 50 个样本。
+        # 冷启动的“跨进程 p95”由 scripts/mcp_cold_start.py 采样，不把
+        # 进程内重启耗时冒充冷启动。
+        self.mcp_boot_samples: deque[float] = deque(maxlen=50)
         self.control_token = secrets.token_urlsafe(32)
         from spark.web.remote import DevicePairing, RemoteAuditLog
 
@@ -745,9 +751,15 @@ class SparkWebState:
             self.mcp_bridge = None
         if not self.cfg.mcp_servers:
             return []
+        started = time.perf_counter()
         bridge = McpBridge()
         dummy = ToolRegistry(ToolContext(sandbox=self.sandbox, config=self.cfg))
-        run_coroutine_sync(bridge.start(self.cfg.mcp_servers, dummy))
+        try:
+            run_coroutine_sync(bridge.start(self.cfg.mcp_servers, dummy))
+        finally:
+            # 启动失败也可能耗时很长；把失败样本一并留下，才能在设置页看到
+            # "这个 server 一启动就拖 15 秒"而不是只看到一条错误。
+            self.mcp_boot_samples.append((time.perf_counter() - started) * 1000.0)
         self.mcp_bridge = bridge
         return list(bridge.errors)
 
@@ -1668,6 +1680,8 @@ class SparkWebState:
                 for s in self.cfg.mcp_servers
             ],
             "mcp_errors": list(self.mcp_bridge.errors) if self.mcp_bridge else [],
+            # 本进程 MCP 启动耗时；空配置时 samples=0，前端隐藏该行。
+            "mcp_boot": summarize_latencies(list(self.mcp_boot_samples)),
             # Per-server startup state so the settings page can show which
             # configured servers are actually live, instead of only a count.
             "mcp_status": [

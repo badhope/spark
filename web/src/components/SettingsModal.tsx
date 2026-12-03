@@ -267,6 +267,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [mcpRows, setMcpRows] = useState<McpServer[]>([])
   const [mcpErrors, setMcpErrors] = useState<string[]>([])
   const [mcpStatus, setMcpStatus] = useState<{ name: string; connected: boolean; tools: number }[]>([])
+  const [mcpBoot, setMcpBoot] = useState<FullConfig["mcp_boot"]>()
   const [mcpBusy, setMcpBusy] = useState(false)
   const [showRegistry, setShowRegistry] = useState(false)
   // Raw argument text per row, so quotes survive typing; rows are re-split on
@@ -340,6 +341,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       const data = await fetchConfig()
       setMcpErrors(data.mcp_errors ?? [])
       setMcpStatus(data.mcp_status ?? [])
+      setMcpBoot(data.mcp_boot)
       if (!dirtyRef.current.mcp) {
         setMcpRows(data.mcp_servers.map((s) => ({
           ...s,
@@ -406,6 +408,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           setHeaderText(Object.fromEntries(data.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
           setMcpErrors(data.mcp_errors ?? [])
           setMcpStatus(data.mcp_status ?? [])
+          setMcpBoot(data.mcp_boot)
         }
         setProtectedText(data.agent.protected_paths?.join("\n") ?? "")
         setHookRows((data.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
@@ -498,6 +501,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setHeaderText(Object.fromEntries(data.config.mcp_servers.map((s) => [s.name, headersToText(s.http?.headers)])))
       setMcpErrors(data.mcp_errors ?? [])
       setMcpStatus(data.config.mcp_status ?? [])
+      setMcpBoot(data.config.mcp_boot)
       // Saved settings are authoritative: drop per-row raw buffers so a
       // re-saved row cannot resurrect stale text.
       setArgsText({})
@@ -1275,6 +1279,16 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </Button>
                 </div>
                 <p className="text-xs leading-relaxed text-ink3">{t("mcp.desc", lang)}</p>
+                {mcpBoot && mcpBoot.samples > 0 && (
+                  <p className="text-[11px] leading-relaxed text-ink3">
+                    {t("mcp.bootStats", lang, {
+                      last: mcpBoot.last_ms ?? "-",
+                      p50: mcpBoot.p50_ms ?? "-",
+                      p95: mcpBoot.p95_ms ?? "-",
+                      n: mcpBoot.samples,
+                    })}
+                  </p>
+                )}
                 {mcpErrors.length > 0 && (
                   <div className="flex flex-col gap-1 rounded-lg border border-err/30 bg-err/5 p-2.5 text-[11.5px] leading-relaxed text-err">
                     <span className="font-medium">{t("mcp.errorTitle", lang)}</span>

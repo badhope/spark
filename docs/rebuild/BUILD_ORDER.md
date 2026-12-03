@@ -5,8 +5,8 @@
 
 ## 0. 当前状态（2026-12-03）
 
-- 服务器已下线，线上不再提供 Spark；本次只做本地代码与架构。
-- 开发基线：`refactor/platform-cleanup` 分支；已删除 VSCode 扩展、死前端文件、Orval 生成链与 OpenAPI 快照、GitHub 自动流水线。
+- 腾讯云 2C2G 已运行 Spark 1.4.0 容器（healthy），公网入口 `spark.badhope.top` 仍待 DNS；本次只做本地代码与架构，不把部署文件混入发布提交。
+- 开发基线：`mvp/1.0` 分支；已删除 VSCode 扩展、死前端文件、Orval 生成链与 OpenAPI 快照、GitHub 自动流水线。
 - 已保留：Python 66k 行、TS/TSX 24k 行、Go 947 行、190 个 Python 测试文件。
 - 已删除：`vscode-spark/`（6 JS + VSIX + tests）、`MobileShell/BrowserModal/FileViewer/api.schema.ts`、`.github/workflows/`。
 - 未完成：死代码之外的大文件拆分、FastAPI 收口、SQLAlchemy 收口、Go 切流、Rust 迁移。

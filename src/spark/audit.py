@@ -50,6 +50,13 @@ AUDIT_KINDS = frozenset(
         "approval_profile_deleted",
         "approval_profile_activated",
         "review_blocked",       # 自动审查拒绝了即将落地的动作
+        # MCP 是外部能力的边界：启动、失败、配置变更与每次工具调用都要留痕，
+        # 否则“模型通过 MCP 做了什么”无法回答。
+        "mcp_server_started",
+        "mcp_server_failed",
+        "mcp_settings_changed",
+        "mcp_tool_called",
+        "mcp_tool_denied",
     }
 )
 

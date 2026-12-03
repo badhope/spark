@@ -6,6 +6,10 @@
 
 验收：MCP / 设置后端 60 passed、产品定位 5 passed、MCP 设置 UI 1 passed、设置页全 tab 渲染与控制点击 3 passed；前端 i18n 537 keys / 510 `t()` 全解析；临时 stdio demo 服务实测 `/api/config` 返回 `mcp_status=[{name:"demo", connected:true, tools:1}]`。截图见 `docs/mvp/screenshots/desktop-mcp-1.4.0.png` / `mobile-mcp-1.4.0.png`，完整记录见 `docs/mvp/VERIFICATION-1.4.0.md`。
 
+### CP-02 完成（2026-12-03）
+
+1.4.0 的三个缺口已补齐：旧 8 个内置精选迁回并扩到 10 个（新增 `time`、`fetch`）；MCP 设置变更、server 启动/失败、工具调用/拒绝写入 `spark.audit`；`/api/config` 返回本进程 `mcp_boot` 的 last/p50/p95，`scripts/mcp_cold_start.py` 用全新进程采样跨进程冷启动。空查询不再访问 registry，设置页首屏直接显示精选。开发 VM 上 echo server 5 次冷启动：wall p50/p95 3049/3465ms，bridge 1263/1354ms；腾讯云 2C2G 需另测。测试：Registry/精选/指标 24 passed，MCP 审计/CLI 8 passed，settings 60 passed；前端 539 keys / 512 `t()`。详见 `docs/mvp/VERIFICATION-CP02.md`。
+
 ### 1.3.0 基线
 
 1.3.0 接回内置浏览器：工作台第四页签、桌面工具菜单与命令面板、手机头部「网页」入口都能打开实时 Playwright 视口。面板与 Agent 工具共享同一个 page；地址栏支持网址与 Bing 搜索，后退/前进/刷新、点击截图坐标、向页面焦点输入文本与回车均转发到后端。截图按 revision 轮询，浏览器启动失败时给出安装提示、「重试」与关闭 worker 接口。

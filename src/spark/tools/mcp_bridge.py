@@ -18,6 +18,7 @@ import asyncio
 import logging
 import os
 import threading
+import time
 from contextlib import AbstractAsyncContextManager, AsyncExitStack
 from typing import Any, Coroutine, cast
 
@@ -34,6 +35,16 @@ from spark.policy import mcp_tool_allowed
 from spark.tools.registry import ToolRegistry
 
 logger = logging.getLogger(__name__)
+
+
+def _audit(kind: str, **fields: Any) -> None:
+    """写 MCP 审计事件；审计关闭或写入失败都不能打断 MCP 生命周期。"""
+    try:
+        from spark import audit
+
+        audit.record(kind, **fields)
+    except Exception:  # noqa: BLE001 - audit must never break a connection
+        logger.debug("MCP audit write failed", exc_info=True)
 
 
 # ---------------------------------------------------------------------------
@@ -493,6 +504,12 @@ class McpBridge:
                 message = f"MCP {cfg.name} failed: {exc}"
                 self.errors.append(message)
                 self.startup_errors.append(message)
+                _audit(
+                    "mcp_server_failed",
+                    server=cfg.name,
+                    transport=cfg.transport,
+                    error=str(exc) or exc.__class__.__name__,
+                )
                 await conn.close()
                 continue
             except BaseException as exc:
@@ -513,6 +530,12 @@ class McpBridge:
                 message = f"MCP {cfg.name} failed: {reason}"
                 self.errors.append(message)
                 self.startup_errors.append(message)
+                _audit(
+                    "mcp_server_failed",
+                    server=cfg.name,
+                    transport=cfg.transport,
+                    error=reason,
+                )
                 await conn.close()
                 continue
             # P1-9: 最小权限白名单（加载路径强制）。
@@ -542,6 +565,13 @@ class McpBridge:
                 conn.tools = kept
             self.servers[cfg.name] = conn
         self.register_into(registry)
+        for name, conn in self.servers.items():
+            _audit(
+                "mcp_server_started",
+                server=name,
+                transport=conn.cfg.transport,
+                tools=len(conn.tools),
+            )
 
     def _make_message_handler(self, server_name: str):
         """server 通知处理器：tools/list_changed → 动态重注册该 server。"""
@@ -621,6 +651,12 @@ class McpBridge:
         # 过滤，此处再兜底一次：即使 registry 里出现了越权工具，也到不了
         # server。错误信息显式给出白名单内容，便于用户排障。
         if not mcp_tool_allowed(server.cfg.allowed_tools, tool_name):
+            _audit(
+                "mcp_tool_denied",
+                server=server_name,
+                tool=tool_name,
+                reason="allowed_tools",
+            )
             return ToolResult(
                 ok=False,
                 payload={
@@ -630,7 +666,16 @@ class McpBridge:
                     )
                 },
             )
-        return await server.call(tool_name, arguments)
+        started = time.perf_counter()
+        result = await server.call(tool_name, arguments)
+        _audit(
+            "mcp_tool_called",
+            server=server_name,
+            tool=tool_name,
+            ok=result.ok,
+            duration_ms=round((time.perf_counter() - started) * 1000, 1),
+        )
+        return result
 
     async def close(self) -> None:
         """Shut down all MCP connections and the bridge's own loop."""

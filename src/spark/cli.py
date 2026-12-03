@@ -2640,13 +2640,18 @@ def mcp_search_cmd(
         typer.echo(f"搜索失败：{exc}", err=True)
         raise typer.Exit(1) from exc
     items = result.get("items") or []
-    typer.echo(f"来源：{result.get('source')}（{'离线兜底' if result.get('source') == 'offline' else '在线'}）")
+    source = result.get("source")
+    source_label = {"builtin": "内置精选", "offline": "离线兜底"}.get(str(source), "在线")
+    typer.echo(f"来源：{source}（{source_label}）")
     if not items:
         typer.echo("（无匹配结果）")
         return
     for it in items:
         china = it.get("china") or {}
-        flag = "🇨🇳可用" if china.get("available") else "⚠直连存疑"
+        verdict = china.get("verdict")
+        flag = "🇨🇳可用" if verdict == "available" or china.get("available") else (
+            "⚠需境外凭证" if verdict == "risk" else "⛔国内不可达"
+        )
         typer.echo(f"  {it['name']}  [{it['transport']}]  {flag}")
         if it.get("description"):
             typer.echo(f"    {str(it['description'])[:110]}")
@@ -2669,7 +2674,9 @@ def _mcp_env_map(pairs: list[str] | None) -> dict[str, str]:
 def _mcp_server_from_hit(name: str, hit: dict, env_map: dict[str, str], readonly: bool):
     from spark.config import McpServerConfig, McpTransportConfig
 
-    readonly_tools = ["*"] if readonly else []
+    suggested_readonly = list(hit.get("suggested_readonly_tools") or [])
+    readonly_tools = (suggested_readonly or ["*"]) if readonly else []
+    allowed_tools = [] if readonly else list(hit.get("suggested_allowed_tools") or [])
     if hit.get("transport") == "stdio" and hit.get("suggested_command"):
         return McpServerConfig(
             name=name,
@@ -2677,6 +2684,7 @@ def _mcp_server_from_hit(name: str, hit: dict, env_map: dict[str, str], readonly
             args=list(hit.get("suggested_args") or []),
             env=env_map,
             readonly_tools=readonly_tools,
+            allowed_tools=allowed_tools,
         )
     if hit.get("remote_url"):
         return McpServerConfig(
@@ -2684,6 +2692,7 @@ def _mcp_server_from_hit(name: str, hit: dict, env_map: dict[str, str], readonly
             transport="streamable_http",
             http=McpTransportConfig(url=str(hit["remote_url"])),
             readonly_tools=readonly_tools,
+            allowed_tools=allowed_tools,
         )
     return None
 
@@ -2729,8 +2738,8 @@ def mcp_add_cmd(
     cfg.mcp_servers = [*(cfg.mcp_servers or []), server]
     written = save(cfg, config)
     typer.echo(f"已添加 {name}（{server.transport}）→ {written}")
-    if result.get("source") == "offline":
-        typer.echo("（注意：本次来自离线策划索引，字段可能略有出入，建议 Web 设置面板核对）")
+    if result.get("source") in {"offline", "builtin"}:
+        typer.echo("（注意：本次来自离线/内置索引，字段可能略有出入，建议 Web 设置面板核对）")
 
 @mcp_app.command("remove")
 def mcp_remove_cmd(
