@@ -64,3 +64,49 @@ def test_real_provider_status_and_inference() -> None:
     usage = completion.get("usage") or {}
     assert isinstance(choice, str) and choice.strip(), "provider returned no text"
     assert usage.get("total_tokens", 0) > 0, usage
+
+
+def test_real_provider_web_agent_tool_call() -> None:
+    """Full Web path: a live model must stream and actually invoke a tool."""
+    import urllib.error
+
+    request = urllib.request.Request(
+        f"{BASE}/api/sessions/new",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            new_session = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        pytest.fail(f"new session failed: HTTP {exc.code}: {exc.read()[:300]!r}")
+    status = new_session.get("status") or new_session
+    assert status.get("provider") != "mock"
+
+    prompt = (
+        'Call list_dir exactly once for path ".". Do not call any tool a second '
+        "time. After the tool result, reply with one short sentence about the project."
+    )
+    chat = urllib.request.Request(
+        f"{BASE}/api/chat/stream",
+        data=json.dumps({"prompt": prompt, "web_search": False}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(chat, timeout=240) as response:
+        raw = response.read().decode("utf-8")
+
+    events = [
+        json.loads(line[6:])
+        for frame in raw.split("\n\n")
+        for line in frame.splitlines()
+        if line.startswith("data: ")
+    ]
+    types = [event.get("type") for event in events]
+    assert "turn_error" not in types, [e for e in events if e.get("type") == "turn_error"]
+    tool_starts = [e for e in events if e.get("type") == "tool_start"]
+    assert len(tool_starts) == 1, tool_starts
+    assert tool_starts[0]["tool"]["name"] == "list_dir", tool_starts[0]
+    assert any(e.get("type") == "text_delta" and e.get("text") for e in events), types
+    assert types[-1] == "done"

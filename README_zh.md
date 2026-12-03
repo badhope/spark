@@ -1,11 +1,11 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.9"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.1.0"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.9-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.1.0-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -42,7 +42,19 @@ uv sync --python 3.12 --extra dev --extra enterprise --extra office --extra plat
 uv run pytest -q
 ```
 
-## 1.0 能做什么
+## 真实 Provider，不是演示脚本
+
+对话主路径已用外部 OpenAI 兼容端点跑通：模型流式输出、调用 `list_dir`、回填工具结果并给出最终回答。Mock 只保留为离线演示。
+
+<p align="center">
+  <img src="docs/mvp/screenshots/desktop-real-external-1.1.0.png" alt="真实 Provider：流式文本与完成的 list_dir 工具调用" width="76%">
+</p>
+
+<p align="center">
+  <img src="docs/mvp/screenshots/mobile-real-external-1.1.0.png" alt="真实 Provider 在 390×844 视口" width="30%">
+</p>
+
+## 1.1 能做什么
 
 - **对话是唯一的第一界面。** 新建、切换、刷新恢复会话。
 - **工作台只有文件 / 变更。** 浏览工作区、预览文件、读 diff。
@@ -72,23 +84,23 @@ uv run pytest -q
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="手机会话：自动执行后的工具结果" width="30%">
 </p>
 
-## 1.0 暂不包含
+## 1.1 暂不包含
 
 1.0 把旧的 0.x 界面撤掉，而不是留着一半能用。浏览器自动化、终端、执行图、MCP 市场、Skills、Prompts、插件、记忆、知识库、Wiki、自动化、队列/成本面板、Turn 回放、多模型档案、远程配对都**不在本版本**。后续 minor 会以完整切片接回，每块都有自己的测试与验收。
 
 当前空白：
 
-- 外部真实 Provider 仍未接 Key；仓库内已用本地回环 OpenAI 兼容端点验证 Provider 适配器路径，但这不等于外部服务验收。
+- 外部真实 Provider 已用公开匿名 OpenAI 兼容端点跑通：流式回复、工具调用与最终回答都走真实模型。带配额、计费与区域网络的商业账号仍是另一项验收。
 - 自动通过 E2E 在桌面和 390×844 视口验证，未上真机。
 - 本版本不部署服务器。
 
 ## 版本节奏
 
 - `1.0.x` — patch：删死面、收紧 MVP、修行为。
-- `1.1.0` — minor：接回一个完整能力切片（先做真实 Provider E2E）。
+- `1.2.0` — minor：接回一个完整能力切片（浏览器自动化、终端或其他产品面）。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.0.9.md`](docs/mvp/VERIFICATION-1.0.9.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.1.0.md`](docs/mvp/VERIFICATION-1.1.0.md)。
 
 ## 安全与许可证
 

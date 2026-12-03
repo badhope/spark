@@ -3,6 +3,24 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.1.0] - 2026-12-03
+
+### Changed
+
+- 真实 Provider 返回主路径：用外部公网 OpenAI 兼容端点完成 Web 端到端验收，流式文本、`list_dir` 工具调用、工具结果回填与最终回答均走真实模型，不再依赖本地 stub。
+- `tests/test_real_provider_smoke.py` 增加 Web Agent 工具调用用例：新建会话、读取 SSE、断言恰好一次 `tool_start`、文本增量与 `done`；设置 `SPARK_REAL_BASE` 后执行。
+
+### Verified
+
+- 外部真实端点：`provider=openai_compat`、`demo_mode=false`、`model=free-ai`，桌面 1440×900 与手机 390×844 均收到流式回复并完成 `list_dir`。
+- 真实 Provider 合同测试 **2 passed**；核心回归 **65 passed**；前端 i18n 通过，383 modules，主包 274.93KB（gzip 83.04KB）。
+- 版本、README、验收记录与截图统一到 1.1.0。
+
+### Boundary
+
+- 本次外部验收使用公开匿名端点，只证明真实网络、流式与工具调用链路；不代表商业账号的配额、计费与区域网络。
+- 原生协议预设（Anthropic/OpenAI/Gemini/Azure/Bedrock）仍走 LiteLLM 适配，未在本版本接真实 Key 做 E2E。
+
 ## [1.0.9] - 2026-12-03
 
 ### Changed

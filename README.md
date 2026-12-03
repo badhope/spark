@@ -1,11 +1,11 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.0.9"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases/tag/v1.1.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.9-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.1.0-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -42,7 +42,19 @@ uv sync --python 3.12 --extra dev --extra enterprise --extra office --extra plat
 uv run pytest -q
 ```
 
-## What 1.0 does
+## Real provider, not a demo
+
+The chat path is exercised end to end against an external OpenAI-compatible endpoint: the model streams text, calls `list_dir`, receives the tool result, and renders the final answer. Mock remains only the offline demo.
+
+<p align="center">
+  <img src="docs/mvp/screenshots/desktop-real-external-1.1.0.png" alt="Real provider: streamed text and a completed list_dir tool call" width="76%">
+</p>
+
+<p align="center">
+  <img src="docs/mvp/screenshots/mobile-real-external-1.1.0.png" alt="Real provider on a 390x844 viewport" width="30%">
+</p>
+
+## What 1.1 does
 
 - **Conversation is the first interface.** Sessions are created, switched and restored after refresh.
 - **Files / changes are the only workbench.** Browse the workspace, preview a file, read the diff.
@@ -72,23 +84,23 @@ The real boundaries remain: deny rules, protected paths, and the sandbox. Auto-a
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="Mobile session with an auto-executed tool result" width="30%">
 </p>
 
-## What 1.0 is not yet
+## What 1.1 is not yet
 
 1.0 removed the old 0.x surface instead of carrying it half-working. Browser automation, terminal, execution graph, MCP marketplace, Skills, Prompts, plugins, memory, knowledge base, Wiki, automations, queue/cost panels, turn replay, multi-model profiles and remote pairing are **not in this release**. They will come back as complete slices in later minor versions, behind their own tests and acceptance.
 
 Current gaps:
 
-- No external provider key has been connected yet. The provider adapter path is verified against a loopback OpenAI-compatible endpoint, which is not a substitute for an external-service acceptance run.
+- The real provider path is verified against a public keyless OpenAI-compatible endpoint: streaming, tool call and final answer. A commercial account with quota, billing and regional network is still a separate acceptance run.
 - The auto-approve flow is verified on desktop and 390×844 viewport, not on physical phones.
 - No server deployment in this release.
 
 ## Versioning
 
 - `1.0.x` — patch: remove dead surfaces, tighten MVP, fix behavior.
-- `1.1.0` — minor: one complete capability slice returns (real provider E2E first).
+- `1.2.0` — minor: one complete capability slice returns (browser automation, terminal or another surface).
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.0.9.md`](docs/mvp/VERIFICATION-1.0.9.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.1.0.md`](docs/mvp/VERIFICATION-1.1.0.md).
 
 ## Safety and license
 

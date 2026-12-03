@@ -1,10 +1,14 @@
 # 当前状态（2026-12-03）
 
-## 0. 当前发布线：1.0.9 MVP
+## 0. 当前发布线：1.1.0 MVP
+
+1.1.0 把真实 Provider 接回主路径：用外部公网 OpenAI 兼容端点完成 Web 全链路验收，真实模型流式输出、调用 `list_dir`、回填工具结果并给出最终回答，桌面 1440×900 与手机 390×844 均有截图。`tests/test_real_provider_smoke.py` 新增 Web Agent 工具调用用例，设置 `SPARK_REAL_BASE` 后执行。
+
+验收：真实 Provider 测试 2 passed；核心回归 65 passed；全量执行 1,941 passed、22 skipped、0 failed；详情见 `docs/mvp/VERIFICATION-1.1.0.md`。
+
+### 1.0.9 基线
 
 1.0.9 补 Provider 契约与测试基线：新增本地回环 OpenAI 兼容端点测试，覆盖流式文本、usage 尾帧、工具调用参数聚合与 LiteLLM 请求格式；首次引导的“默认 suggest”旧文案同步为全局自动通过。全量测试补齐控制面、办公导出与平台依赖，收集阶段不再有 10 个 import error。另修复 `run_bounded` 在 POSIX 上的超时清理：子进程改为独立会话启动，缺少可选 `psutil` 时不再误杀调用方进程组。
-
-验收：Provider 契约测试 2 项通过；核心回归 65 项通过；本地回环端点跑通 Spark Web 真实 Provider 路径（`provider=openai_compat`、`demo_mode=false`）；全量测试见 `docs/mvp/VERIFICATION-1.0.9.md`。
 
 ### 1.0.8 基线
 
@@ -57,7 +61,7 @@
 | 平台面 | `chat | profile`；设备页删除，侧栏入口改为“我的/设置” |
 | 顶部工具 | 只留文件、Fork、导出、分享；浏览器/执行图/终端入口移除 |
 | 构建 | `npm run build` 通过；i18n 455 key / 400 `t()`；主包 274.89KB |
-| 版本测试 | 1.0.9；Provider 契约 2 项 + 核心 65 项通过；全量回归见验收记录 |
+| 版本测试 | 1.1.0；真实 Provider E2E 2 项 + 核心 65 项通过；全量回归见验收记录 |
 
 验收详情见 `docs/mvp/VERIFICATION-1.0.0.md`。
 
@@ -112,9 +116,9 @@
 
 ## 5. 下一步
 
-1. **真实 Provider（1.1.0 minor）**：接一个真实端点做流式对话、工具调用与错误回显 E2E；目前所有演示仍是 Mock。
-2. **完整高级切片**：按 `VERSIONING.md` 一次接回一块，带入口、失败态、回退和测试，不恢复半成品隐藏页。
-3. **推送/发布**：当前 1.0.x 尚未推送到 GitHub `badhope`、Gitee、GitCode；服务器保持下线。
+1. **商业 Provider 账号/原生协议**：用真实配额与计费账号验收；原生 Anthropic/OpenAI/Gemini/Azure/Bedrock 预设尚未做 E2E。
+2. **完整高级切片（1.2.0 minor）**：按 `VERSIONING.md` 一次接回一块，带入口、失败态、回退和测试，不恢复半成品隐藏页。
+3. **镜像同步**：GitHub `badhope` 已可用；Gitee、GitCode 仍需写入凭据。服务器保持下线。
 
 ## 6. 关键文件
 
