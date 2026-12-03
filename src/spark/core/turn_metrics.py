@@ -33,6 +33,9 @@ class TurnMetrics:
     first_tool_at: float | None = None
     rounds: int = 0
     tool_calls: int = 0
+    # 一次 turn 内需要人点头/补充信息的次数。长任务验收不只看“跑完了”，
+    # 还要看“人被打断了几次”；approval_needed 是当前唯一稳定的信号。
+    interventions: int = 0
     _provider_started_at: float | None = None
     _provider_first_delta_at: float | None = None
 
@@ -62,6 +65,9 @@ class TurnMetrics:
         if count > 0 and self.first_tool_at is None:
             self.first_tool_at = now
         self.tool_calls += max(0, int(count))
+
+    def mark_intervention(self) -> None:
+        self.interventions += 1
 
     def end_provider_round(self, *, error: str | None = None) -> None:
         if self._provider_started_at is None:
@@ -103,6 +109,7 @@ class TurnMetrics:
             "total_ms": round((now - self.started_at) * 1000, 1),
             "rounds": self.rounds,
             "tool_calls": self.tool_calls,
+            "interventions": self.interventions,
             "provider_runs": list(self.provider_runs),
             "render_ms": None,
             "usage": dict(usage or {}),

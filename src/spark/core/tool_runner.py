@@ -36,6 +36,8 @@ class ToolRunnerMixin:
             async for event in self._run_tool_body(call, message_id, verdict=verdict):
                 if event.type == "tool_end":
                     final_event = event
+                if event.type == "approval_needed" and getattr(self, "_turn_metrics", None):
+                    self._turn_metrics.mark_intervention()
                 yield event
         finally:
             from spark.otel import end_tool_span
