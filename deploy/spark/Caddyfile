@@ -1,0 +1,12 @@
+{
+	email ops@badhope.top
+}
+
+spark.badhope.top {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8011 {
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+}

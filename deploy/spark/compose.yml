@@ -1,0 +1,64 @@
+name: spark
+
+services:
+  spark:
+    build:
+      context: ../..
+      dockerfile: deploy/spark/Dockerfile
+    image: spark:1.4.0
+    container_name: spark
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HOME: /home/spark
+      SPARK_WORKDIR: /workspace
+      SPARK_PUBLIC_URL: ${SPARK_PUBLIC_URL:-https://spark.badhope.top}
+    ports:
+      # Never expose Spark directly on the public interface.
+      - "127.0.0.1:8011:8011"
+    volumes:
+      - spark_home:/home/spark/.spark
+      - spark_workspace:/workspace
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8011/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: spark-caddy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      spark:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  spark_home:
+  spark_workspace:
+  caddy_data:
+  caddy_config:
