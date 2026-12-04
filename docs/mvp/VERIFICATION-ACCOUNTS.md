@@ -120,7 +120,7 @@ SPARK_ADMIN_PASSWORD=<首次启动写入的长随机密码>
 - 实际 `/api/chat` 200（31 个事件），回复 `ok`，说明纯对话链路可用
 - 管理员访问 member 的 `/api/sessions/<id>/pending` -> 404
 - member 用 admin 的 session_id 访问 `/api/status` -> 404
-- 管理员会话 `4040fc816682`、member 会话 `524eea295b57` 互不可见
+- 管理员当前会话 `4ff7df6f26f7`、member 会话 `524eea295b57` 互不可见
 
 浏览器实测：
 
