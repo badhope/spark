@@ -1,0 +1,15 @@
+[Unit]
+Description=Spark host-side ops gateway
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/spark/ops
+EnvironmentFile=/opt/spark/ops/ops.env
+ExecStart=/usr/bin/python3 /opt/spark/ops/ops_server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

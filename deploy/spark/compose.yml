@@ -51,9 +51,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    depends_on:
-      spark:
-        condition: service_healthy
+    # Deliberately no depends_on spark: Caddy must stay up when Spark is
+    # down so /_ops health/status/recover remains reachable.
     logging:
       driver: json-file
       options:

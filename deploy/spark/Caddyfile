@@ -4,6 +4,13 @@
 
 spark.badhope.top {
 	encode zstd gzip
+
+	# Host-side ops gateway. It lives outside the Spark container so
+	# status/deploy still work when Spark itself is down.
+	handle_path /_ops/* {
+		reverse_proxy 127.0.0.1:8012
+	}
+
 	reverse_proxy 127.0.0.1:8011 {
 		header_up Host {host}
 		header_up X-Forwarded-Proto {scheme}
