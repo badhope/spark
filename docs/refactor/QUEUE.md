@@ -10,7 +10,7 @@
 | W2 | domain/ports/app 骨架 | 已完成 | — | 2026-12-03 | 2026-12-04 | AgentRuntime + 5 app 服务；fake 8 passed，golden 20/20，domain/app 覆盖率 94.66%；3 条 W2 契约 KEPT；证据见 `docs/refactor/tasks/W2-骨架.md` |
 | W3 | 物理迁移 + 插件 SDK + 架构图 | 已完成 | — | 2026-12-04 | 2026-12-04 | config→platform/config、browser→adapters/browser，旧路径保留 ≤6 行壳；plugin_api + 示例 + PLUGIN_SDK；arch_map + CODEOWNERS；全量 2057 passed；证据见 `docs/refactor/tasks/W3-迁移.md` |
 | W4 | Go 边缘 | 待验收（代码收口） | — | 2026-12-02 | — | `services/gateway` 14 tests；20 条 golden 经网关 0 帧差异；1,000 并发回放 0 失败；待 nginx 灰度与 7 天观察 |
-| W5 | Go 控制面 + Postgres | 未开始 | — | — | — | — |
+| W5 | Go 控制面 + Postgres | 进行中 | — | 2026-12-04 | — | Postgres 14 已装、迁移成功、`test_control_postgres.py` 3 passed；Go 控制面/双写/reconcile/租约/配额未开始 |
 | W6 | Rust 执行原语 | 未开始 | — | — | — | — |
 
 ## 途中发现（不在当前任务卡范围内的问题，先记不修）
@@ -20,7 +20,7 @@
 | 2026-12-02 | `/opt/spark/venv` 缺 pytest/ruff 等开发工具，部署门禁跑不起来 | 高 | 已在 W0 前修复 |
 | 2026-12-02 | 线上 `spark-web` 单实例，重启即断流 | 中 | W5 |
 | 2026-12-02 | `web` 与 `control` 两套数据模型并存 | 高 | W5 |
-| 2026-12-04 | 构建 VM 缺 PostgreSQL（psql/pg_isready）与 Rust（rustc/cargo），W5/W6 无法本地验收 | 高 | W5/W6 前置 |
+| 2026-12-04 | 构建 VM 已补装 PostgreSQL 14 与 Rust 1.75；W5 只完成 Postgres 基础，W6 尚未建 crate | 高 | W5/W6 前置 |
 
 ## 节奏约定
 
