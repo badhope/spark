@@ -58,6 +58,7 @@ from spark.web._handlers_models import (  # noqa: F401
     _handle_models_activate,
     _handle_models_delete,
     _handle_models_save,
+    _handle_models_test,
 )
 from spark.web._handlers_provider import (  # noqa: F401
     _handle_discover_models,
@@ -113,6 +114,7 @@ __all__ = [
     "_handle_models_activate",
     "_handle_models_delete",
     "_handle_models_save",
+    "_handle_models_test",
     "_handle_permissions_rules",
     "_handle_permissions_rules_delete",
     "_handle_selfheal",

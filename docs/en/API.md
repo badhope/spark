@@ -26,7 +26,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | --- | --- | --- |
 | `GET` | `/api/status` | Session, sandbox mode, approval mode, context usage, plan, environment info |
 | `GET` | `/api/config` | Settings view (some sensitive values masked; not all config): provider, agent, context (incl. `agents_md` / `repo_map_max_chars` / `knowledge_*`), memory (incl. `embedding_*` / `rerank_model`), mcp_servers, hooks (incl. `on_deny`), replay, updater, plus `permission_rules` / `approval_profiles` / `active_approval_profile_id` |
-| `GET` | `/api/models` | Model profiles (api_key masked, `active` flag) |
+| `GET` | `/api/models` | Model profiles with `active`, `testable`, `api_key_env`, `api_keys_count`, `fallback_models` and `small_model`; never returns key plaintext; demo backup profile is hidden |
 | `GET` | `/api/agents_md` | Reads the AGENTS.md inside the workdir |
 | `GET` | `/api/memory` | Long-term memory: `items`, `search?q=` hits with score, `stats` |
 | `GET` | `/api/sessions` | Sessions for the current workdir (latest 50) + `current` id |
@@ -43,9 +43,10 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `POST` | `/api/cancel` | — | Cancel the running turn and pending approval |
 | `POST` | `/api/approval` | `{decision}` | `allow` / `allow_always` / `deny`; lease holder or local only |
 | `POST` | `/api/session/lease` | `{action, session_id?, takeover?}` | `status` / `acquire` / `renew` / `release` / `takeover`; others get `409 lease_held` |
-| `POST` | `/api/models/save` | `{name, base_url, model, provider, api_key, id?}` | Create or update a model profile |
+| `POST` | `/api/models/save` | `{name, base_url, model, provider, api_key, api_key_env?, api_keys?, fallback_models?, small_model?, id?}` | Create or update a model profile; blank `api_key` keeps the old key when the endpoint is unchanged |
 | `POST` | `/api/models/delete` | `{id}` | Delete a profile; clearing the active one resets `active_profile_id` |
 | `POST` | `/api/models/activate` | `{id}` | Activate a profile and rebuild the AgentLoop; `409` while busy |
+| `POST` | `/api/models/test` | `{id, rounds?}` | Probe with the profile's own Base URL / key / model without returning the key; only OpenAI-compatible or Ollama endpoints |
 | `POST` | `/api/demo` | `{demo: true/false}` | Enter/exit Mock demo mode in one click; saves the live provider as the `__last_real__` profile before entering and restores it on exit; `409` when no live profile exists, `400` for non-boolean input, `409` while busy |
 | `POST` | `/api/agents_md` | `{content}` | Write the AGENTS.md inside the workdir (filename validated) |
 | `POST` | `/api/memory` | `{action}` | `add` (content/type/importance) / `delete` (id) / `optimize` |

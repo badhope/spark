@@ -75,6 +75,7 @@ from spark.web._handlers import (
     _handle_models_activate,
     _handle_models_delete,
     _handle_models_save,
+    _handle_models_test,
     _handle_approval_profiles_activate,
     _handle_approval_profiles_delete,
     _handle_approval_profiles_save,
@@ -832,7 +833,11 @@ def build_handler_class(html: str):
                 )
                 return
             if path == "/api/models":
-                from spark.config import mask_secret
+                from spark.web._handlers_models import (
+                    DEMO_PROFILE_ID,
+                    _profile_api_key,
+                    _profile_testable,
+                )
 
                 state.ensure_default_profile()
                 profiles = [
@@ -842,11 +847,16 @@ def build_handler_class(html: str):
                         "provider": p.provider,
                         "base_url": p.base_url,
                         "model": p.model,
-                        "api_key_masked": mask_secret(p.api_key) if p.api_key else "",
-                        "has_api_key": bool(p.api_key),
+                        "api_key_env": p.api_key_env,
+                        "has_api_key": bool(_profile_api_key(p)),
+                        "api_keys_count": len(p.api_keys),
+                        "fallback_models": list(p.fallback_models),
+                        "small_model": p.small_model,
+                        "testable": _profile_testable(p),
                         "active": p.id == state.cfg.active_profile_id,
                     }
                     for p in state.cfg.model_profiles
+                    if p.id != DEMO_PROFILE_ID
                 ]
                 self._json(200, {"profiles": profiles})
                 return
@@ -1228,6 +1238,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/models/save": _handle_models_save,
     "/api/models/delete": _handle_models_delete,
     "/api/models/activate": _handle_models_activate,
+    "/api/models/test": _handle_models_test,
     "/api/demo": _handle_demo_toggle,
     "/api/debug/client_log": handle_debug_client_log,
     "/api/automations": _handle_automations,

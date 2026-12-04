@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { FullConfig, HookEntry, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
 import { discoverModels, fetchConfig, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
+import ModelProfilesSection from "./ModelProfilesSection"
 import { McpRegistryModal } from "./McpRegistryModal"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
 import { IconCheck, IconChevronDown, IconCommand, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
+import { PROVIDER_OPTIONS } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
@@ -48,18 +50,6 @@ type Tab =
   | "shortcuts"
   | "mcp"
   | "advanced"
-
-const PROVIDER_OPTIONS: [string, TranslationKey][] = [
-  ["openai_compat", "provider.openaiCompat"],
-  ["anthropic", "provider.anthropic"],
-  ["openai", "provider.openai"],
-  ["gemini", "provider.gemini"],
-  ["azure", "provider.azure"],
-  ["bedrock", "provider.bedrock"],
-  ["ollama", "provider.ollama"],
-  ["llama_cpp", "provider.llamaCpp"],
-  ["mock", "provider.mock"],
-]
 
 const TAB_GROUPS: {
   key: string
@@ -526,6 +516,18 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     } finally {
       setBusy(null)
     }
+  }
+
+  function handleProfileActivated(status: Status, config: FullConfig) {
+    setCfg(config)
+    savedBaseUrlRef.current = config.provider.base_url
+    apiKeyEnvRef.current = config.provider.api_key_env ?? ""
+    lastDiscoveryRef.current = ""
+    setApiKeyInput("")
+    setDiscovered(null)
+    setProbe(null)
+    dirtyRef.current.cfg = false
+    onSaved(status)
   }
 
   const probeModel = useCallback(async (baseUrl: string, model: string, key: string, rounds = 1) => {
@@ -1088,6 +1090,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   )}
                 </div>
               </section>
+              <ModelProfilesSection lang={lang} hasUnsavedChanges={dirtyRef.current.cfg} onActivated={handleProfileActivated} />
 
             </div>
           )}

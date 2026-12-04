@@ -36,8 +36,12 @@ class ModelProfile(BaseModel):
     provider: str
     base_url: str
     model: str
-    api_key_masked: str = ""
+    api_key_env: str = ""
     has_api_key: bool = False
+    api_keys_count: int = 0
+    fallback_models: list[str] = Field(default_factory=list)
+    small_model: str = ""
+    testable: bool = False
     active: bool = False
 
 

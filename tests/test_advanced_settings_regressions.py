@@ -466,3 +466,66 @@ def test_cross_target_activation_does_not_fallback_to_old_environment_key(models
     reloaded = load_config(config_path=path, workdir=tmp_path)
     with pytest.raises(ConfigError):
         require_api_key(reloaded)
+
+
+def test_profile_probe_uses_the_profiles_own_key_and_target(models_context, monkeypatch):
+    import asyncio
+
+    from spark.providers.probe import ProbeResult
+
+    state, handler = models_context
+    captured = []
+    handle = SimpleNamespace(_json=lambda status, body: captured.append((status, body)))
+    state.cfg.model_profiles = [
+        ModelProfile(
+            id="p",
+            base_url="https://profile.example/v1",
+            model="profile-model",
+            api_key="profile-key",
+            api_keys=["profile-pool-key"],
+        )
+    ]
+
+    async def fake_probe(**kwargs):
+        assert kwargs["base_url"] == "https://profile.example/v1"
+        assert kwargs["model"] == "profile-model"
+        assert kwargs["api_key"] == "profile-key"
+        return ProbeResult(
+            ok=True,
+            model=kwargs["model"],
+            base_url=kwargs["base_url"],
+            rounds=1,
+            latency_ms=17,
+        )
+
+    monkeypatch.setattr(models, "probe_provider", fake_probe)
+    models._handle_models_test(handle, {"id": "p"})
+    assert captured == [
+        (
+            200,
+            {
+                "ok": True,
+                "model": "profile-model",
+                "base_url": "https://profile.example/v1",
+                "content": "",
+                "stream_content": "",
+                "rounds": 1,
+                "latency_ms": 17,
+                "error": None,
+                "details": [],
+            },
+        )
+    ]
+
+
+def test_profile_probe_rejects_unknown_or_non_probeable_profiles(models_context):
+    state, _handler = models_context
+    state.cfg.model_profiles = [
+        ModelProfile(id="local", provider="llama_cpp", base_url="", model="local.gguf")
+    ]
+    captured = []
+    handle = SimpleNamespace(_json=lambda status, body: captured.append((status, body)))
+    models._handle_models_test(handle, {"id": "missing"})
+    models._handle_models_test(handle, {"id": "local"})
+    assert captured[0][0] == 404
+    assert captured[1][0] == 400

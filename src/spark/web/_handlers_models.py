@@ -6,14 +6,22 @@
 
 from __future__ import annotations
 
+import asyncio as _asyncio
+import os
+import threading as _threading
 import uuid
 from typing import cast
 
 from spark.config import PROVIDER_NAMES, ProviderName, activate_model_profile
 from spark.errors import SparkError
+from spark.providers.probe import probe_provider
 from spark.web._handlers_common import _save_config
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
+
+_PROFILE_TEST_TIMEOUT_SEC = 60
+_PROFILE_TEST_SEMAPHORE = _threading.BoundedSemaphore(2)
+_TESTABLE_PROVIDERS = {"openai_compat", "ollama"}
 
 
 def _parse_resilience(body: dict) -> tuple[list[str], list[str], str]:
@@ -199,6 +207,85 @@ def _handle_models_activate_locked(handler: HandlerBase, body: dict) -> None:
         handler._json(400, {"error": str(exc)})
         return
     handler._json(200, {"ok": True, "status": state.status()})
+
+
+def _profile_testable(profile) -> bool:
+    return bool(profile.base_url.strip() and profile.provider in _TESTABLE_PROVIDERS)
+
+
+def _profile_api_key(profile) -> str:
+    """Resolve a profile's own credential without leaking it to the client."""
+    if profile.api_key:
+        return profile.api_key
+    if profile.api_key_env:
+        value = os.environ.get(profile.api_key_env, "")
+        if value:
+            return value
+    for key in profile.api_keys:
+        if key.strip():
+            return key
+    return ""
+
+
+def _handle_models_test(handler: HandlerBase, body: dict) -> None:
+    state = _route_state(handler)
+    pid = str(body.get("id") or "").strip()
+    profile = next((p for p in state.cfg.model_profiles if p.id == pid), None)
+    if not profile:
+        handler._json(404, {"error": "unknown profile"})
+        return
+    if not _profile_testable(profile):
+        handler._json(
+            400,
+            {
+                "error": (
+                    "该档案不是可探活的 OpenAI 兼容端点；"
+                    "请填写 Base URL，或直接在对话中验证原生 Provider"
+                )
+            },
+        )
+        return
+    api_key = _profile_api_key(profile)
+    if not api_key:
+        handler._json(
+            400,
+            {
+                "error": "该档案没有 API Key；请编辑档案填入，或设置其 api_key_env 环境变量"
+            },
+        )
+        return
+    try:
+        rounds = max(1, min(int(body.get("rounds", 1)), 3))
+    except (TypeError, ValueError):
+        rounds = 1
+    slots = getattr(state, "test_probe_semaphore", _PROFILE_TEST_SEMAPHORE)
+    if not slots.acquire(blocking=False):
+        handler._json(429, {"error": "too many profile tests; retry later"})
+        return
+    try:
+        result = _asyncio.run(
+            _asyncio.wait_for(
+                probe_provider(
+                    base_url=profile.base_url,
+                    api_key=api_key,
+                    model=profile.model,
+                    rounds=rounds,
+                ),
+                timeout=_PROFILE_TEST_TIMEOUT_SEC,
+            )
+        )
+    except _asyncio.TimeoutError:
+        handler._json(504, {"ok": False, "error": "profile test timed out"})
+        return
+    except Exception as exc:  # noqa: BLE001 - top-level diagnostic boundary
+        handler._json(
+            502,
+            {"ok": False, "error": f"profile test failed: {type(exc).__name__}"},
+        )
+        return
+    finally:
+        slots.release()
+    handler._json(200 if result.ok else 502, result.public_dict())
 
 
 DEMO_PROFILE_ID = "__last_real__"

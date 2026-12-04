@@ -486,6 +486,53 @@ export async function activateModelProfile(id: string): Promise<{ status: Status
   )
 }
 
+export interface ModelProfilePayload {
+  id?: string
+  name: string
+  provider: string
+  base_url: string
+  model: string
+  api_key?: string
+  api_key_env?: string
+  api_keys?: string[]
+  fallback_models?: string[]
+  small_model?: string
+}
+
+export async function saveModelProfile(payload: ModelProfilePayload): Promise<{ ok: boolean; id: string }> {
+  return readJson(
+    await fetchWithTimeout("/api/models/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  )
+}
+
+export async function deleteModelProfile(id: string): Promise<{ ok: boolean }> {
+  return readJson(
+    await fetchWithTimeout("/api/models/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    }),
+  )
+}
+
+export async function testModelProfile(id: string, rounds = 1): Promise<ProbeResult> {
+  return readJson(
+    await fetchWithTimeout(
+      "/api/models/test",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, rounds }),
+      },
+      70000,
+    ),
+  )
+}
+
 export async function discoverModels(payload: {
   base_url: string
   api_key: string

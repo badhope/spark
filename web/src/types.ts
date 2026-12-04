@@ -458,10 +458,11 @@ export interface ModelProfile {
   provider: string
   base_url: string
   model: string
-  api_key_masked: string
+  api_key_env?: string
   has_api_key: boolean
-  active: boolean
-  api_keys?: string[]
+  api_keys_count?: number
   fallback_models?: string[]
   small_model?: string
+  testable?: boolean
+  active: boolean
 }

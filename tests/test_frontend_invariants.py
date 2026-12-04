@@ -81,11 +81,13 @@ def test_dev_proxy_keeps_backend_origin_for_csrf_guard() -> None:
     assert "proxyReq.setHeader('origin', backendOrigin)" in src
 
 
-def test_mvp_model_page_stays_one_endpoint() -> None:
-    """MVP model config is one endpoint; local model catalog and profiles are 1.1+."""
+def test_model_page_has_profiles_without_local_catalog() -> None:
+    """Model profiles are a first-class card section; local GGUF cards stay gone."""
     src = _read("components/SettingsModal.tsx")
+    profiles = _read("components/ModelProfilesSection.tsx")
     assert "LocalModelsSection" not in src
-    assert "model.profiles" not in src
+    assert "ModelProfilesSection" in src
+    assert "model.profiles" in profiles
     assert "成本与缓存" not in src
     assert "model.resilience" not in src
 

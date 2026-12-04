@@ -13,6 +13,50 @@ sync_playwright = playwright_api.sync_playwright
 pytestmark = pytest.mark.skipif(not browser_available(), reason=SKIP_REASON)
 
 
+def test_model_profiles_are_collapsible_cards_on_desktop_and_mobile(tmp_path) -> None:
+    from spark.config import ModelProfile
+
+    with _missing_key_server(tmp_path) as (base, state):
+        state.cfg.model_profiles = [
+            ModelProfile(
+                id="p1",
+                name="公益 V2-Pro",
+                provider="openai_compat",
+                base_url="https://profile.example/v1",
+                model="profile-model",
+                api_key="synthetic-key",
+            ),
+            ModelProfile(
+                id="p2",
+                name="备用端点",
+                provider="openai_compat",
+                base_url="https://backup.example/v1",
+                model="backup-model",
+            ),
+        ]
+        state.cfg.active_profile_id = "p1"
+        with sync_playwright() as playwright:
+            browser = launch(playwright)
+            for viewport in ({"width": 1280, "height": 900}, {"width": 390, "height": 844}):
+                context = browser.new_context(viewport=viewport)
+                page = context.new_page()
+                page.set_default_timeout(8000)
+                page.goto(f"{base}/?onboarding=skip&panel=settings&tab=model", wait_until="domcontentloaded")
+                toggle = page.get_by_test_id("model-profiles-toggle")
+                toggle.wait_for(state="visible")
+                assert toggle.get_attribute("aria-expanded") == "false"
+                toggle.click()
+                card = page.get_by_test_id("model-profile-p1")
+                card.wait_for(state="visible")
+                assert "公益 V2-Pro" in card.inner_text()
+                assert "当前" in card.inner_text()
+                assert page.get_by_test_id("model-profile-add").is_visible()
+                page.get_by_test_id("model-profile-add").click()
+                assert page.get_by_test_id("model-profile-editor").is_visible()
+                context.close()
+            browser.close()
+
+
 def test_demo_toggle_one_click_and_restores_real_error(tmp_path, monkeypatch) -> None:
     with _missing_key_server(tmp_path) as (base, _state):
         with sync_playwright() as playwright:

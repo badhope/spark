@@ -22,7 +22,7 @@ import urllib.request
 
 import pytest
 
-from spark.config import SparkConfig
+from spark.config import ModelProfile, SparkConfig
 from spark.store import SessionStore
 from spark.web.server import build_web_server
 
@@ -162,6 +162,50 @@ class TestGetEndpoints:
         assert status == 200
         # With a configured provider, ensure_default_profile creates a profile
         assert isinstance(body["profiles"], list)
+
+    def test_models_profiles_expose_safe_management_fields(self, server):
+        _, state, port = server
+        state.cfg.model_profiles = [
+            ModelProfile(
+                id="visible",
+                name="Visible",
+                provider="openai_compat",
+                base_url="https://profile.example/v1",
+                model="profile-model",
+                api_key="synthetic-key",
+                api_keys=["a", "b"],
+                fallback_models=["fallback-a"],
+                small_model="small-a",
+            ),
+            ModelProfile(id="__last_real__", name="internal demo backup"),
+            ModelProfile(
+                id="env-missing",
+                name="Env missing",
+                provider="openai_compat",
+                base_url="https://profile.example/v1",
+                model="profile-model",
+                api_key_env="SPARK_TEST_MISSING_ENV",
+            ),
+        ]
+        status, body = _get(port, "/api/models")
+        assert status == 200
+        assert [profile["id"] for profile in body["profiles"]] == [
+            "visible",
+            "env-missing",
+        ]
+        visible = body["profiles"][0]
+        env_missing = body["profiles"][1]
+        assert env_missing["api_key_env"] == "SPARK_TEST_MISSING_ENV"
+        assert env_missing["has_api_key"] is False
+        assert env_missing["testable"] is True
+        assert visible["api_keys_count"] == 2
+        assert visible["fallback_models"] == ["fallback-a"]
+        assert visible["small_model"] == "small-a"
+        assert visible["testable"] is True
+        assert visible["has_api_key"] is True
+        assert "api_key" not in visible
+        assert "api_key_masked" not in visible
+        assert "synthetic-key" not in json.dumps(body)
 
     def test_agents_md_default(self, server):
         _, state, port = server
