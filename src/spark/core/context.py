@@ -196,6 +196,7 @@ def _system_prompt_key(workdir: Path, cfg: SparkConfig) -> tuple:
         str(getattr(cfg.provider, "name", "")),
         str(getattr(cfg.agent, "sandbox_mode", "")),
         getattr(cfg.agent, "system_prompt", "") or "",
+        bool(getattr(cfg.agent, "chat_only", False)),
         str(cfg.context.agents_md or ""),
         bool(getattr(cfg.context, "repo_map_enabled", True)),
         int(getattr(cfg.context, "repo_map_max_chars", 0) or 0),
@@ -232,6 +233,10 @@ def _build_system_prompt(workdir: Path, cfg: SparkConfig) -> str:
     local_provider = str(getattr(cfg.provider, "name", "")) == "llama_cpp"
     # 用户自定义系统提示词：cfg.agent.system_prompt 非空时覆盖默认 prompts/system.md
     custom_prompt = getattr(cfg.agent, "system_prompt", "") or ""
+    if getattr(cfg.agent, "chat_only", False):
+        # Member chat: the custom prompt is the complete system message. Do not
+        # append workdir, environment, repo map, skills, subagents or AGENTS.md.
+        return custom_prompt.strip()
     if custom_prompt.strip():
         base = custom_prompt.strip()
     elif local_provider:
@@ -308,7 +313,7 @@ def build_messages(
     保留（可传实例或 None）。
     """
     messages: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt(workdir, cfg))]
-    agents = load_agents_md(workdir, cfg)
+    agents = [] if getattr(cfg.agent, "chat_only", False) else load_agents_md(workdir, cfg)
     if agents:
         messages.append(
             ChatMessage(
@@ -367,7 +372,7 @@ def history_token_usage(
     """Estimate total request size: system + agents.md + memory slot + history + tool schemas."""
     system = system_prompt(workdir, cfg)
     total = estimate_message_tokens(ChatMessage(role="system", content=system))
-    agents = load_agents_md(workdir, cfg)
+    agents = [] if getattr(cfg.agent, "chat_only", False) else load_agents_md(workdir, cfg)
     if agents:
         total += estimate_message_tokens(ChatMessage(role="user", content=agents))
     total += 512  # memory block slot

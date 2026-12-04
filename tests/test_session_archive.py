@@ -30,8 +30,17 @@ def test_archive_api_switches_away_from_active_session(tmp_path: Path) -> None:
         busy=False,
         runtime_for=lambda _sid: None,
         rebuild_loop=lambda session_id=None: rebuilt.append(str(session_id)),
-        status=lambda: {"session_id": rebuilt[-1] if rebuilt else s1},
+        status=lambda *_args: {"session_id": rebuilt[-1] if rebuilt else s1},
+        session_owned_by=lambda sid, owner: sid in {s1, s2},
+        owner_session_id=lambda owner: state.session_id,
     )
+
+    def new_session_for(owner: str) -> str:
+        state.session_id = s2
+        rebuilt.append(s2)
+        return s2
+
+    state.new_session_for = new_session_for
     handler = SimpleNamespace(
         _is_loopback=lambda: True,
         server=SimpleNamespace(state=state),

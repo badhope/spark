@@ -13,6 +13,7 @@ suites without pulling in the full application stack.
 
 from __future__ import annotations
 
+import hmac as _hmac
 import json as _json
 import logging
 from pathlib import Path
@@ -103,6 +104,15 @@ from spark.web._handlers import (
     _history_messages,
 )
 from spark.web._httpbase import HandlerBase
+from spark.web._handlers_auth import (
+    auth_principal,
+    handle_admin_users,
+    handle_admin_users_action,
+    handle_auth_change_password,
+    handle_auth_login,
+    handle_auth_logout,
+    handle_auth_me,
+)
 from spark.web._routing import _route_state  # noqa: E402
 from spark.web.browser_api import (
     handle_browser_action,
@@ -113,6 +123,10 @@ from spark.web.browser_api import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _secrets_compare(left: str, right: str) -> bool:
+    return _hmac.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
 
 # ---------------------------------------------------------------------------
 # 只读工具 API（文件查看 / 网页阅读）
@@ -249,6 +263,10 @@ def build_handler_class(html: str):
     """Build a BaseHTTPRequestHandler subclass bound to *html* content."""
 
     class Handler(HandlerBase):
+        def setup(self) -> None:
+            super().setup()
+            self._extra_headers: dict[str, str] = {}
+
         def version_string(self) -> str:
             # Never advertise the interpreter version: it is free reconnaissance
             # for anyone who can reach a non-loopback bind.
@@ -395,7 +413,15 @@ def build_handler_class(html: str):
             return host.lower() == request_host and port == request_port
 
         def _auth_role(self) -> str | None:
-            """Return control (local), device, or the temporary device_admin."""
+            """Return the request role, preferring an account cookie when enabled.
+
+            Legacy single-user mode keeps ``control``/``device``/``device_admin``.
+            Accounts mode adds ``admin``/``member`` and treats loopback as the
+            local break-glass administrator.
+            """
+            principal = auth_principal(self)
+            if principal is not None:
+                return str(principal.get("role") or "") or None
             public = self._is_public_request()
             if self._server_is_loopback() and not self._is_relayed() and not public:
                 return "control"
@@ -456,6 +482,35 @@ def build_handler_class(html: str):
             """device_admin may change non-shell settings and plugin toggles."""
             return self._device_may_write(path) or admin_write_paths(path)
 
+        def _member_allowed_read(self, path: str) -> bool:
+            if path in {"/api/auth/me", "/api/status", "/api/sessions", "/api/history"}:
+                return True
+            if path == "/api/sessions/search":
+                return True
+            if path.startswith("/api/sessions/"):
+                parts = path[len("/api/sessions/") :].split("/")
+                return len(parts) == 2 and parts[1] in {"pending", "events", "stream"}
+            return False
+
+        def _member_allowed_write(self, path: str) -> bool:
+            return path in {
+                "/api/auth/logout",
+                "/api/auth/password",
+                "/api/chat",
+                "/api/chat/stream",
+                "/api/cancel",
+                "/api/approval",
+                "/api/question/answer",
+                "/api/sessions/new",
+                "/api/sessions/switch",
+                "/api/sessions/rename",
+                "/api/sessions/archive",
+                "/api/sessions/pin",
+                "/api/sessions/fork",
+                "/api/sessions/delete",
+                "/api/messages/feedback",
+            }
+
         def _guard(self, path: str) -> bool:
             if not self._host_is_local():
                 self._json(403, {"error": "invalid host header"})
@@ -463,6 +518,10 @@ def build_handler_class(html: str):
             if not self._origin_allowed():
                 self._json(403, {"error": "cross-origin request rejected"})
                 return True
+            # Login and identity probing are intentionally reachable without a
+            # session; every other API remains authenticated below.
+            if path in {"/api/auth/login", "/api/auth/me"}:
+                return False
             # Pairing claim is the one unauthenticated mutation: the short-lived
             # one-time code is the credential.  Host/origin checks still run.
             if path == "/api/pair/claim":
@@ -477,6 +536,22 @@ def build_handler_class(html: str):
                     },
                 )
                 return True
+            if role == "member":
+                mutating = self.command not in {"GET", "HEAD", "OPTIONS"}
+                allowed = (
+                    self._member_allowed_write(path)
+                    if mutating
+                    else self._member_allowed_read(path)
+                )
+                if not allowed:
+                    self._json(
+                        403,
+                        {
+                            "error": "member accounts are chat-only",
+                            "code": "member_scope_denied",
+                        },
+                    )
+                    return True
             if role in {"device", "device_admin"}:
                 if explicitly_denied_path(path):
                     self._json(
@@ -539,6 +614,16 @@ def build_handler_class(html: str):
         def _guard_mutation(self, path: str) -> bool:
             if self._guard(path):
                 return True
+            principal = auth_principal(self)
+            if path != "/api/auth/login" and principal and principal.get("source") == "cookie":
+                expected = str(principal.get("csrf") or "")
+                supplied = str(self.headers.get("X-Spark-CSRF") or "")
+                if not expected or not supplied or not _secrets_compare(supplied, expected):
+                    self._json(
+                        403,
+                        {"error": "CSRF token mismatch", "code": "csrf_mismatch"},
+                    )
+                    return True
             ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if ctype and ctype != "application/json":
                 self._json(
@@ -557,6 +642,9 @@ def build_handler_class(html: str):
         def _json(self, code: int, body: dict | list) -> None:
             data = _json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
+            for key, value in getattr(self, "_extra_headers", {}).items():
+                self.send_header(key, value)
+            self._extra_headers = {}
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
@@ -577,6 +665,9 @@ def build_handler_class(html: str):
                 except OSError:
                     pass
             self.send_response(200)
+            for key, value in getattr(self, "_extra_headers", {}).items():
+                self.send_header(key, value)
+            self._extra_headers = {}
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             cc = _cache_control(request_path)
@@ -643,13 +734,43 @@ def build_handler_class(html: str):
                         return
                 self._html(path)
                 return
+            if path == "/api/auth/me":
+                handle_auth_me(self)
+                return
+            if path == "/api/admin/users":
+                handle_admin_users(self)
+                return
             if path == "/api/status":
+                principal = auth_principal(self) or {}
+                owner = str(principal.get("owner_id") or "admin")
                 qs = parse_qs(urlparse(self.path).query)
                 sid = (qs.get("session_id", [""])[0] or "").strip()
-                if sid and state.runtime_for(sid) is None:
-                    self._json(404, {"error": "unknown session"})
-                    return
-                self._json(200, state.status(sid or None))
+                if sid:
+                    if not state.session_owned_by(sid, owner):
+                        self._json(404, {"error": "unknown session"})
+                        return
+                else:
+                    sid = state.owner_session_id(owner)
+                payload = state.status(sid or None)
+                role = str(principal.get("role") or "admin")
+                payload["role"] = role
+                payload["user"] = principal.get("user")
+                if role == "member":
+                    # A chat-only account must not learn the server path,
+                    # provider endpoint, key state, MCP inventory or sandbox.
+                    payload = {
+                        key: payload.get(key)
+                        for key in (
+                            "session_id",
+                            "role",
+                            "user",
+                            "model",
+                            "display",
+                            "context",
+                            "session_tokens",
+                        )
+                    }
+                self._json(200, payload)
                 return
             if path == "/api/session/lease":
                 _handle_session_lease(self, {})
@@ -818,9 +939,13 @@ def build_handler_class(html: str):
                 )
                 return
             if path == "/api/sessions":
+                principal = auth_principal(self) or {}
+                owner = str(principal.get("owner_id") or "admin")
                 query = parse_qs(urlparse(self.path).query)
                 include_archived = (query.get("include_archived", ["0"])[0] or "0") in {"1", "true", "yes"}
-                rows = state.store.list_sessions(include_archived=include_archived)
+                rows = state.store.list_sessions(
+                    include_archived=include_archived, owner_id=owner
+                )
                 sessions = [
                     {
                         **{
@@ -839,13 +964,15 @@ def build_handler_class(html: str):
                         },
                         "busy": bool(
                             any(rt.busy for rt in [state.runtime_for(row["id"])] if rt is not None)
-                            or (row["id"] == state.session_id and state.busy)
+                            or (row["id"] == state.owner_session_id(owner) and state.busy)
                         ),
                     }
                     for row in rows
                     if row["workdir"] == str(state.workdir)
                 ][:200]
-                self._json(200, {"sessions": sessions, "current": state.session_id})
+                if str(principal.get("role") or "admin") == "member":
+                    sessions = [{**row, "workdir": ""} for row in sessions]
+                self._json(200, {"sessions": sessions, "current": state.owner_session_id(owner)})
                 return
             # P1：按会话查询审批/提问挂起状态与可重放事件。放在 /api/sessions
             # 精确匹配之后，避免和 /api/sessions/search 抢路由。
@@ -853,8 +980,9 @@ def build_handler_class(html: str):
                 parts = path[len("/api/sessions/") :].split("/")
                 if len(parts) == 2 and parts[1] in {"pending", "events", "stream"}:
                     session_id = unquote(parts[0])
-                    row = state.store.get_session(session_id)
-                    if not row or row.get("workdir") != str(state.workdir):
+                    principal = auth_principal(self) or {}
+                    owner = str(principal.get("owner_id") or "admin")
+                    if not state.session_owned_by(session_id, owner):
                         self._json(404, {"error": "unknown session"})
                         return
                     if parts[1] == "pending":
@@ -890,9 +1018,21 @@ def build_handler_class(html: str):
                 except Exception as exc:  # noqa: BLE001 — 检索失败给空结果而非 500
                     logger.debug("session search failed: %s", exc)
                     hits = []
+                principal = auth_principal(self) or {}
+                owner = str(principal.get("owner_id") or "admin")
+                owned_ids = {
+                    row["id"] for row in state.store.list_sessions(owner_id=owner)
+                }
                 self._json(
                     200,
-                    {"hits": [h for h in hits if h.get("workdir") == str(state.workdir)]},
+                    {
+                        "hits": [
+                            ({**h, "workdir": ""} if str(principal.get("role") or "admin") == "member" else h)
+                            for h in hits
+                            if h.get("workdir") == str(state.workdir)
+                            and h.get("id") in owned_ids
+                        ]
+                    },
                 )
                 return
             if path == "/api/checkpoints":
@@ -961,12 +1101,16 @@ def build_handler_class(html: str):
                 self._json(200, {"commands": items})
                 return
             if path == "/api/history":
+                principal = auth_principal(self) or {}
+                owner = str(principal.get("owner_id") or "admin")
+                sid = state.owner_session_id(owner)
                 self._json(
                     200,
                     {
-                        "session_id": state.session_id,
-                        "messages": _history_messages(state),
-                        "goal": state.store.get_active_goal(state.session_id),
+                        "session_id": sid,
+                        "messages": _history_messages(state, sid),
+                        "goal": state.store.get_active_goal(sid),
+                        "role": str(principal.get("role") or "admin"),
                     },
                 )
                 return
@@ -1098,6 +1242,10 @@ def build_handler_class(html: str):
 # POST dispatch table — wired from spark.web._handlers
 # ======================================================================
 _POST_HANDLERS: dict[str, Any] = {
+    "/api/auth/login": handle_auth_login,
+    "/api/auth/logout": handle_auth_logout,
+    "/api/auth/password": handle_auth_change_password,
+    "/api/admin/users": handle_admin_users_action,
     "/api/local-models/download": _handle_local_models_download,
     "/api/local-models/activate": _handle_local_models_activate,
     "/api/models/save": _handle_models_save,

@@ -3,11 +3,18 @@ import { BrandMark } from "./BrandMark"
 import { IconSpark } from "./icons"
 import { t, type TranslationKey } from "../i18n"
 import { useUiStore } from "../store/uiStore"
+import { useAuthStore } from "../store/authStore"
 
-const suggestions: Array<{ title: TranslationKey; desc: TranslationKey; prompt: TranslationKey }> = [
+const codingSuggestions: Array<{ title: TranslationKey; desc: TranslationKey; prompt: TranslationKey }> = [
   { title: "empty.suggest.explore", desc: "empty.suggest.exploreDesc", prompt: "empty.suggest.explorePrompt" },
   { title: "empty.suggest.code", desc: "empty.suggest.codeDesc", prompt: "empty.suggest.codePrompt" },
   { title: "empty.suggest.review", desc: "empty.suggest.reviewDesc", prompt: "empty.suggest.reviewPrompt" },
+]
+
+const memberSuggestions: Array<{ title: TranslationKey; desc: TranslationKey; prompt: TranslationKey }> = [
+  { title: "empty.member.summary", desc: "empty.member.summaryDesc", prompt: "empty.member.summaryPrompt" },
+  { title: "empty.member.explain", desc: "empty.member.explainDesc", prompt: "empty.member.explainPrompt" },
+  { title: "empty.member.ideas", desc: "empty.member.ideasDesc", prompt: "empty.member.ideasPrompt" },
 ]
 
 const features: TranslationKey[] = [
@@ -26,6 +33,8 @@ const features: TranslationKey[] = [
  */
 export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
   const lang = useUiStore((s) => s.lang)
+  const isMember = useAuthStore((s) => s.role) === "member"
+  const suggestions = isMember ? memberSuggestions : codingSuggestions
   return (
     <div className="relative flex h-full items-center justify-center overflow-hidden">
       <div aria-hidden className="grid-bg pointer-events-none absolute inset-0" />
@@ -61,7 +70,7 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
             Spark
           </h1>
           <p className="mt-2.5 max-w-[420px] text-[13px] leading-relaxed text-ink2">
-            {t("empty.tagline", lang)}
+            {t(isMember ? "empty.member.tagline" : "empty.tagline", lang)}
           </p>
         </div>
 
@@ -88,7 +97,7 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
           ))}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
+        {!isMember && <div className="mt-10 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
           {features.map((f) => (
             <span
               key={f}
@@ -97,7 +106,7 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
               {t(f, lang)}
             </span>
           ))}
-        </div>
+        </div>}
       </div>
     </div>
   )

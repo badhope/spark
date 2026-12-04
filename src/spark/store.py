@@ -65,7 +65,8 @@ class SessionStore:
                     title TEXT NOT NULL,
                     last_error TEXT NOT NULL DEFAULT '',
                     archived_at INTEGER NOT NULL DEFAULT 0,
-                    pinned_at INTEGER NOT NULL DEFAULT 0
+                    pinned_at INTEGER NOT NULL DEFAULT 0,
+                    owner_id TEXT NOT NULL DEFAULT 'admin'
                 );
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -295,7 +296,7 @@ class SessionStore:
             self._conn.commit()
 
     #: Bump when a step in :meth:`_migrate_schema` is added.
-    SCHEMA_VERSION = 8
+    SCHEMA_VERSION = 9
 
     def _migrate_schema(self) -> None:
         """Record/upgrade the schema version on *this* database.
@@ -315,6 +316,7 @@ class SessionStore:
             (6, self._migrate_v6),
             (7, self._migrate_v7),
             (8, self._migrate_v8),
+            (9, self._migrate_v9),
         ):
             if current < version:
                 step()
@@ -348,6 +350,21 @@ class SessionStore:
             except sqlite3.OperationalError:
                 # Fresh databases already create the column in _init().
                 pass
+
+    def _migrate_v9(self) -> None:
+        """v9: session ownership for account-scoped histories."""
+        try:
+            self._conn.execute(
+                "ALTER TABLE sessions ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'admin'"
+            )
+        except sqlite3.OperationalError:
+            pass
+        try:
+            self._conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_sessions_owner ON sessions(owner_id)"
+            )
+        except sqlite3.OperationalError:
+            pass
 
     def _migrate_v4(self) -> None:
         """v4: persist the last model failure so a reload still explains it."""
@@ -466,14 +483,22 @@ class SessionStore:
         with self._lock:
             self._conn.close()
 
-    def create_session(self, workdir: Path, model: str, title: str = "untitled") -> str:
+    def create_session(
+        self,
+        workdir: Path,
+        model: str,
+        title: str = "untitled",
+        *,
+        owner_id: str = "admin",
+    ) -> str:
         """Create a new session row and return its id."""
         sid = uuid.uuid4().hex[:12]
         now = int(time.time())
         with self._lock:
             self._conn.execute(
-                "INSERT INTO sessions (id, workdir, model, created_at, updated_at, title) VALUES (?, ?, ?, ?, ?, ?)",
-                (sid, str(workdir.resolve()), model, now, now, title),
+                "INSERT INTO sessions (id, workdir, model, created_at, updated_at, title, owner_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (sid, str(workdir.resolve()), model, now, now, title, str(owner_id or "admin")),
             )
             # 新会话必须立刻进标题索引：此前只靠启动时的 backfill 兜底，
             # 本次进程内新建的会话标题在重启前一直搜不到。
@@ -481,17 +506,31 @@ class SessionStore:
             self._conn.commit()
         return sid
 
-    def list_sessions(self, *, include_archived: bool = False) -> list[dict]:
-        """Return active sessions (or all) ordered by most-recently-updated first."""
+    def list_sessions(
+        self, *, include_archived: bool = False, owner_id: str | None = None
+    ) -> list[dict]:
+        """Return active sessions (or all) ordered by most-recently-updated first.
+
+        ``owner_id=None`` keeps the legacy admin/all behavior; account-scoped
+        callers must pass their owner id so a member never sees another user's
+        history.
+        """
         sql = (
-            "SELECT id, workdir, model, created_at, updated_at, title, keywords, archived_at, pinned_at "
-            "FROM sessions"
+            "SELECT id, workdir, model, created_at, updated_at, title, keywords, "
+            "archived_at, pinned_at, owner_id FROM sessions"
         )
+        clauses: list[str] = []
+        params: list[object] = []
         if not include_archived:
-            sql += " WHERE archived_at = 0"
+            clauses.append("archived_at = 0")
+        if owner_id is not None:
+            clauses.append("owner_id = ?")
+            params.append(str(owner_id))
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY pinned_at DESC, updated_at DESC"
         with self._lock:
-            rows = self._conn.execute(sql).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
             return [dict(r) for r in rows]
 
     def archive_session(self, session_id: str, archived: bool = True) -> dict | None:
@@ -1355,8 +1394,8 @@ class SessionStore:
             new_sid = uuid.uuid4().hex[:12]
             now = int(time.time())
             self._conn.execute(
-                "INSERT INTO sessions (id, workdir, model, created_at, updated_at, title, keywords, forked_from)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO sessions (id, workdir, model, created_at, updated_at, title, keywords, forked_from, owner_id)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     new_sid,
                     src["workdir"],
@@ -1366,6 +1405,7 @@ class SessionStore:
                     f"{src['title']}（分叉）",
                     src.get("keywords"),
                     session_id,
+                    src.get("owner_id") or "admin",
                 ),
             )
             self._conn.execute(

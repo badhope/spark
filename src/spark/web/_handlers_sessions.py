@@ -11,6 +11,7 @@ import logging
 from typing import Any, Literal, cast
 
 from spark.models import ApprovalAction
+from spark.web._handlers_auth import auth_principal
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 from spark.web.lease import caller_id, lease_reject
@@ -19,11 +20,27 @@ from spark.web.utils import remove_session_attachments, split_attachments
 logger = logging.getLogger(__name__)
 
 
+def _owner(handler: HandlerBase) -> str:
+    principal = auth_principal(handler) or {}
+    return str(principal.get("owner_id") or "admin")
+
+
+def _owned(handler: HandlerBase, session_id: str) -> bool:
+    state = _route_state(handler)
+    checker = getattr(state, "session_owned_by", None)
+    # Minimal unit-test doubles predate account ownership; treat them as the
+    # legacy single-user surface instead of failing with AttributeError.
+    if checker is None:
+        return True
+    return checker(session_id, _owner(handler))
+
+
 def _handle_cancel(handler: HandlerBase, body: dict) -> None:
     state = _route_state(handler)
+    owner = _owner(handler)
     requested = bool(str(body.get("session_id") or "").strip())
-    session_id = str(body.get("session_id") or state.session_id or "").strip()
-    runtime = state.runtime_for(session_id) if session_id else None
+    session_id = str(body.get("session_id") or state.owner_session_id(owner) or "").strip()
+    runtime = state.runtime_for_account(owner, session_id if requested else None)
     if requested and runtime is None:
         handler._json(404, {"error": "unknown session"})
         return
@@ -50,9 +67,10 @@ def _handle_cancel(handler: HandlerBase, body: dict) -> None:
 
 def _handle_approval(handler: HandlerBase, body: dict) -> None:
     state = _route_state(handler)
+    owner = _owner(handler)
     requested = bool(str(body.get("session_id") or "").strip())
-    session_id = str(body.get("session_id") or state.session_id or "").strip()
-    runtime = state.runtime_for(session_id) if session_id else None
+    session_id = str(body.get("session_id") or state.owner_session_id(owner) or "").strip()
+    runtime = state.runtime_for_account(owner, session_id if requested else None)
     if requested and runtime is None:
         handler._json(404, {"error": "unknown session"})
         return
@@ -87,8 +105,10 @@ def _handle_message_feedback(handler: HandlerBase, body: dict) -> None:
     if rating not in {None, "up", "down"}:
         handler._json(400, {"error": "rating must be up, down or null"})
         return
+    owner = _owner(handler)
+    sid = state.owner_session_id(owner)
     feedback = state.store.set_message_feedback(
-        state.session_id, message_id, rating, str(body.get("comment") or "")
+        sid, message_id, rating, str(body.get("comment") or "")
     )
     if feedback is None:
         handler._json(404, {"error": "assistant message not found in current session"})
@@ -102,9 +122,22 @@ def _handle_sessions_new(handler: HandlerBase, body: dict) -> None:
         # IDE clients need a private session without stealing the current
         # pointer from the browser Web UI. Build the runtime in the registry
         # only; subsequent /api/chat/stream calls pass this session_id.
+        owner = _owner(handler)
+        if owner != "admin":
+            handler._json(403, {"error": "isolated sessions are administrator-only"})
+            return
         sid = state.store.create_session(
-            state.workdir, state.cfg.provider.model, title=str(body.get("title") or "IDE 会话")
+            state.workdir,
+            state.cfg.provider.model,
+            title=str(body.get("title") or "IDE 会话"),
+            owner_id=owner,
         )
+        runtime = state.get_runtime(sid)
+        if runtime is not None:
+            # Set ownership before _prepare_runtime builds the loop: the tool
+            # surface and system prompt are derived from runtime.role.
+            runtime.owner_id = owner
+            runtime.role = "admin" if owner == "admin" else "member"
         runtime = state.ensure_runtime(sid)
         if runtime is None:  # pragma: no cover - get_runtime(create=True) always returns
             handler._json(500, {"error": "cannot create isolated session"})
@@ -114,11 +147,12 @@ def _handle_sessions_new(handler: HandlerBase, body: dict) -> None:
             {"ok": True, "session_id": sid, "status": state.status(sid)},
         )
         return
-    # Creating a new session only moves the current pointer. If the outgoing
+    # Creating a new session only moves the owner's pointer. If the outgoing
     # session is still streaming, its runtime stays in the registry and keeps
     # running; do not wait for its turn lock here.
-    state.rebuild_loop()
-    handler._json(200, {"ok": True, "status": state.status()})
+    owner = _owner(handler)
+    sid = state.new_session_for(owner)
+    handler._json(200, {"ok": True, "status": state.status(sid)})
 
 
 def _handle_sessions_delete(handler: HandlerBase, body: dict) -> None:
@@ -127,31 +161,33 @@ def _handle_sessions_delete(handler: HandlerBase, body: dict) -> None:
     if not session_id:
         handler._json(400, {"error": "session_id required"})
         return
-    row = state.store.get_session(session_id)
-    if not row or row.get("workdir") != str(state.workdir):
+    owner = _owner(handler)
+    if not _owned(handler, session_id):
         handler._json(404, {"error": "unknown session"})
         return
     runtime = state.runtime_for(session_id)
-    if (runtime is not None and runtime.busy) or (
-        runtime is None and session_id == state.session_id and state.busy
-    ):
+    if runtime is not None and runtime.busy:
         handler._json(409, {"error": "agent is busy"})
         return
-    deleting_active = session_id == state.session_id
+    deleting_active = session_id == state.owner_session_id(owner)
     state.store.delete_session(session_id)
     remove_session_attachments(state.workdir, session_id)
     state.drop_runtime(session_id)
-    if deleting_active:
+    if owner != "admin":
+        state._owner_session.pop(owner, None)
+        if deleting_active:
+            state.new_session_for(owner)
+    elif deleting_active:
         remaining = [
             r
-            for r in state.store.list_sessions()
+            for r in state.store.list_sessions(owner_id="admin")
             if r["workdir"] == str(state.workdir)
         ]
         if remaining:
             state.rebuild_loop(session_id=remaining[0]["id"])
         else:
             state.rebuild_loop()
-    handler._json(200, {"ok": True, "status": state.status()})
+    handler._json(200, {"ok": True, "status": state.status(state.owner_session_id(owner))})
 
 
 def _handle_sessions_archive(handler: HandlerBase, body: dict) -> None:
@@ -162,29 +198,33 @@ def _handle_sessions_archive(handler: HandlerBase, body: dict) -> None:
     if not session_id:
         handler._json(400, {"error": "session_id required"})
         return
-    row = state.store.get_session(session_id)
-    if not row or row.get("workdir") != str(state.workdir):
+    owner = _owner(handler)
+    if not _owned(handler, session_id):
         handler._json(404, {"error": "unknown session"})
         return
     runtime = state.runtime_for(session_id)
-    if (runtime is not None and runtime.busy) or (
-        runtime is None and session_id == state.session_id and state.busy
-    ):
+    if runtime is not None and runtime.busy:
         handler._json(409, {"error": "agent is busy"})
         return
     updated = state.store.archive_session(session_id, archived=archived)
     if updated is None:
         handler._json(404, {"error": "unknown session"})
         return
-    if session_id == state.session_id and archived:
-        remaining = [
-            r for r in state.store.list_sessions() if r["workdir"] == str(state.workdir)
-        ]
-        if remaining:
-            state.rebuild_loop(session_id=remaining[0]["id"])
+    if session_id == state.owner_session_id(owner) and archived:
+        if owner != "admin":
+            state._owner_session.pop(owner, None)
+            state.new_session_for(owner)
         else:
-            state.rebuild_loop()
-    handler._json(200, {"ok": True, "session": updated, "status": state.status()})
+            remaining = [
+                r
+                for r in state.store.list_sessions(owner_id="admin")
+                if r["workdir"] == str(state.workdir)
+            ]
+            if remaining:
+                state.rebuild_loop(session_id=remaining[0]["id"])
+            else:
+                state.rebuild_loop()
+    handler._json(200, {"ok": True, "session": updated, "status": state.status(state.owner_session_id(owner))})
 
 
 def _handle_sessions_pin(handler: HandlerBase, body: dict) -> None:
@@ -194,8 +234,7 @@ def _handle_sessions_pin(handler: HandlerBase, body: dict) -> None:
     if not session_id:
         handler._json(400, {"error": "session_id required"})
         return
-    row = state.store.get_session(session_id)
-    if not row or row.get("workdir") != str(state.workdir):
+    if not _owned(handler, session_id):
         handler._json(404, {"error": "unknown session"})
         return
     updated = state.store.pin_session(session_id, pinned=bool(body.get("pinned", True)))
@@ -208,25 +247,26 @@ def _handle_sessions_pin(handler: HandlerBase, body: dict) -> None:
 def _handle_sessions_switch(handler: HandlerBase, body: dict) -> None:
     state = _route_state(handler)
     session_id = str(body.get("session_id") or "").strip()
-    row = state.store.get_session(session_id)
-    if not row or row.get("workdir") != str(state.workdir):
+    owner = _owner(handler)
+    if not _owned(handler, session_id):
         handler._json(404, {"error": "unknown session"})
         return
+    row = state.store.get_session(session_id)
     if int(row.get("archived_at") or 0):
         # Opening an archived conversation is an implicit restore.
         state.store.archive_session(session_id, archived=False)
     # Switching is a pointer move, not a rebuild: the outgoing stream keeps
     # its loop/approver/question bridge in the runtime registry.
-    if not state.switch_session(session_id):
+    if not state.switch_session_for(owner, session_id):
         handler._json(404, {"error": "unknown session"})
         return
     handler._json(
         200,
         {
             "ok": True,
-            "status": state.status(),
-            "messages": _history_messages(state),
-            "goal": state.store.get_active_goal(state.session_id),
+            "status": state.status(state.owner_session_id(owner)),
+            "messages": _history_messages(state, session_id),
+            "goal": state.store.get_active_goal(session_id),
         },
     )
 
@@ -241,12 +281,11 @@ def _handle_sessions_rename(handler: HandlerBase, body: dict) -> None:
     if len(title) > 200:
         handler._json(400, {"error": "title too long (max 200)"})
         return
-    row = state.store.get_session(session_id)
-    if not row or row.get("workdir") != str(state.workdir):
+    if not _owned(handler, session_id):
         handler._json(404, {"error": "unknown session"})
         return
     state.store.set_title(session_id, title)
-    handler._json(200, {"ok": True, "status": state.status()})
+    handler._json(200, {"ok": True, "status": state.status(state.owner_session_id(_owner(handler)))})
 
 
 def _handle_sessions_fork(handler: HandlerBase, body: dict) -> None:
@@ -256,27 +295,32 @@ def _handle_sessions_fork(handler: HandlerBase, body: dict) -> None:
     user hand-rolling a new chat and re-pasting context.
     """
     state = _route_state(handler)
-    if state.busy:
-        handler._json(409, {"error": "agent is busy"})
-        return
-    session_id = str(body.get("session_id") or state.session_id).strip()
-    row = state.store.get_session(session_id)
-    if not row or row.get("workdir") != str(state.workdir):
+    owner = _owner(handler)
+    session_id = str(body.get("session_id") or state.owner_session_id(owner)).strip()
+    if not _owned(handler, session_id):
         handler._json(404, {"error": "unknown session"})
+        return
+    runtime = state.runtime_for(session_id)
+    if runtime is not None and runtime.busy:
+        handler._json(409, {"error": "agent is busy"})
         return
     forked = state.store.fork(session_id)
     if forked is None:
         handler._json(404, {"error": "unknown session"})
         return
-    with state.turn_lock:
-        state.rebuild_loop(session_id=str(forked["id"]))
+    new_sid = str(forked["id"])
+    state._owner_session[owner] = new_sid
+    if owner == "admin":
+        state.rebuild_loop(session_id=new_sid)
+    else:
+        state._ensure_owner_runtime(new_sid, owner)
     handler._json(
         200,
         {
             "ok": True,
-            "status": state.status(),
-            "messages": _history_messages(state),
-            "goal": state.store.get_active_goal(state.session_id),
+            "status": state.status(new_sid),
+            "messages": _history_messages(state, new_sid),
+            "goal": state.store.get_active_goal(new_sid),
         },
     )
 
@@ -348,19 +392,26 @@ def _history_entry(msg, row_id: int | None, feedback: dict) -> dict | None:
         return _assistant_tool_entry(msg, row_id, feedback)
     return None
 
-def _history_messages(state) -> list[dict]:
-    """Extract serializable message list from current loop history."""
-    if state.loop is None:
+def _history_messages(state, session_id: str | None = None) -> list[dict]:
+    """Extract serializable message list from a loop's history.
+
+    ``session_id`` lets an account-scoped request read its own runtime instead
+    of the process-wide admin pointer.
+    """
+    sid = str(session_id or state.session_id or "")
+    runtime = state.runtime_for(sid) if sid else None
+    loop = runtime.loop if runtime is not None else state.loop
+    if loop is None:
         return []
-    history = list(state.loop.history or [])
+    history = list(loop.history or [])
     ids: list[int] = []
     try:
-        ids = state.store.load_message_ids(state.session_id)
+        ids = state.store.load_message_ids(sid)
     except Exception:  # pragma: no cover - ids are a convenience, never a blocker
         logger.debug("load_message_ids failed", exc_info=True)
     aligned = len(ids) == len(history)
     try:
-        feedback = state.store.list_message_feedback(state.session_id)
+        feedback = state.store.list_message_feedback(sid)
     except Exception:  # pragma: no cover - feedback is additive metadata
         logger.debug("list_message_feedback failed", exc_info=True)
         feedback = {}
@@ -612,9 +663,10 @@ def _handle_session_import(handler: HandlerBase, body: dict) -> None:
 def _handle_question_answer(handler: HandlerBase, body: dict) -> None:
     """Deliver the user's answer to a pending ``ask_user`` question."""
     state = _route_state(handler)
+    owner = _owner(handler)
     requested = bool(str(body.get("session_id") or "").strip())
-    session_id = str(body.get("session_id") or state.session_id or "").strip()
-    runtime = state.runtime_for(session_id) if session_id else None
+    session_id = str(body.get("session_id") or state.owner_session_id(owner) or "").strip()
+    runtime = state.runtime_for_account(owner, session_id if requested else None)
     if requested and runtime is None:
         handler._json(404, {"error": "unknown session"})
         return

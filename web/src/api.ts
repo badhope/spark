@@ -17,6 +17,31 @@ import { useUiStore } from "./store/uiStore"
 const DEFAULT_TIMEOUT_MS = 30000
 const REMOTE_TOKEN_KEY = "spark-remote-token"
 
+/** Synchronizer token for cookie-authenticated mutations. Kept in memory so
+ *  an XSS payload cannot read it from localStorage; /api/auth/me refreshes it
+ *  after every page load. */
+let csrfToken = ""
+
+export function setCsrfToken(token: string): void {
+  csrfToken = token || ""
+}
+
+export interface AuthUser {
+  id: number
+  username: string
+  role: "admin" | "member" | string
+  disabled?: boolean
+}
+
+export interface AuthMe {
+  authenticated: boolean
+  auth_enabled: boolean
+  user?: AuthUser
+  role?: string
+  csrf?: string
+  source?: string
+}
+
 export function getRemoteToken(): string {
   try {
     return localStorage.getItem(REMOTE_TOKEN_KEY) || ""
@@ -57,7 +82,8 @@ export async function fetchWithTimeout(
     const headers = new Headers(options?.headers)
     const token = getRemoteToken()
     if (token) headers.set("X-Spark-Token", token)
-    return await fetch(url, { ...options, headers, signal: controller.signal })
+    if (csrfToken && !headers.has("X-Spark-CSRF")) headers.set("X-Spark-CSRF", csrfToken)
+    return await fetch(url, { ...options, headers, signal: controller.signal, credentials: "same-origin" })
   } finally {
     clearTimeout(timeoutId)
     // 关键：请求结束后移除监听，避免长生命周期 signal 上堆积回调（泄漏）
@@ -85,6 +111,58 @@ async function readJson<T>(res: Response): Promise<T> {
     throw err
   }
   return data as T
+}
+
+export async function fetchAuthMe(): Promise<AuthMe> {
+  const data = await readJson<AuthMe>(await fetchWithTimeout("/api/auth/me"))
+  setCsrfToken(data.csrf || "")
+  return data
+}
+
+export async function login(username: string, password: string): Promise<AuthMe> {
+  const data = await readJson<AuthMe>(
+    await fetchWithTimeout("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    }),
+  )
+  setCsrfToken(data.csrf || "")
+  return data
+}
+
+export async function logout(): Promise<void> {
+  await readJson(await fetchWithTimeout("/api/auth/logout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  }))
+  setCsrfToken("")
+}
+
+export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  await readJson(await fetchWithTimeout("/api/auth/password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+  }))
+}
+
+export interface AdminUser extends AuthUser {
+  created_at?: number
+  last_login_at?: number
+}
+
+export async function fetchAdminUsers(): Promise<{ users: AdminUser[]; me: AdminUser | null }> {
+  return readJson(await fetchWithTimeout("/api/admin/users"))
+}
+
+export async function adminUserAction(payload: Record<string, unknown>): Promise<{ ok: boolean; user?: AdminUser }> {
+  return readJson(await fetchWithTimeout("/api/admin/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }))
 }
 
 export async function fetchStatus(): Promise<Status> {

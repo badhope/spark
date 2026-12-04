@@ -2,6 +2,7 @@
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
+import { useAuthStore } from "../store/authStore"
 import { markSessionRead } from "../lib/sessionRead"
 import { useUiStore } from "../store/uiStore"
 import { ChatView } from "../components/ChatView"
@@ -29,13 +30,14 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   const sidebarOpen = useUiStore((s) => s.sidebarOpen)
   const status = useSessionStore((s) => s.status)
   const sessions = useSessionStore((s) => s.sessions)
+  const isMember = useAuthStore((s) => s.role) === "member"
   const handleSwitch = useSessionStore((s) => s.handleSwitch)
   const handleNewSession = useSessionStore((s) => s.handleNewSession)
   const handleCancel = useSessionStore((s) => s.handleCancel)
   const streaming = useChatStore((s) => s.streaming)
   const pushToast = useUiStore((s) => s.pushToast)
   const setRightPanelOpen = useUiStore((s) => s.setRightPanelOpen)
-  const rightPanelOpen = useUiStore((s) => s.rightPanelOpen)
+  const rightPanelOpen = !isMember && useUiStore((s) => s.rightPanelOpen)
   const workbenchTab = useUiStore((s) => s.workbenchTab)
   const openWorkbench = useUiStore((s) => s.openWorkbench)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -139,22 +141,26 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
                 <p className="truncate text-[13px] font-semibold text-ink">{currentTitle}</p>
                 <p className="truncate text-[10px] text-ink3">{status?.model || "连接中…"}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => openWorkbench("browser")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
-                aria-label="网页"
-              >
-                <IconGlobe size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => openWorkbench("terminal")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
-                aria-label="终端"
-              >
-                <IconTerminal size={16} />
-              </button>
+              {!isMember && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openWorkbench("browser")}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
+                    aria-label="网页"
+                  >
+                    <IconGlobe size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openWorkbench("terminal")}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
+                    aria-label="终端"
+                  >
+                    <IconTerminal size={16} />
+                  </button>
+                </>
+              )}
               {streaming ? (
                 <button
                   type="button"
@@ -209,14 +215,14 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
                 setDrawerOpen(false)
                 void newSession()
               }}
-              onOpenSettings={openConfigSettings}
+              onOpenSettings={isMember ? undefined : openConfigSettings}
               onOpenProfile={openProfile}
               onClose={() => setDrawerOpen(false)}
             />
           </div>
         </dialog>
 
-        {rightPanelOpen && workbenchTab === "browser" && (
+        {!isMember && rightPanelOpen && workbenchTab === "browser" && (
           <div className="fixed inset-0 z-50 flex flex-col bg-panel">
             <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
               <button
@@ -237,7 +243,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
           </div>
         )}
 
-        {rightPanelOpen && workbenchTab === "terminal" && (
+        {!isMember && rightPanelOpen && workbenchTab === "terminal" && (
           <div className="fixed inset-0 z-50 flex flex-col bg-panel">
             <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
               <button
@@ -268,7 +274,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
           <ConversationSidebar
             onOpenSession={openSession}
             onNewSession={() => void newSession()}
-            onOpenSettings={openConfigSettings}
+            onOpenSettings={isMember ? undefined : openConfigSettings}
             onOpenProfile={openProfile}
           />
         </aside>
@@ -301,7 +307,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
             <ChatView />
             <Composer />
           </div>
-          <RightPanel />
+          {!isMember && <RightPanel />}
         </>
       )}
     </div>

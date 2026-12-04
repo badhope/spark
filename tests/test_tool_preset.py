@@ -49,3 +49,12 @@ def test_explicit_allowlist_is_never_overwritten() -> None:
 def test_config_keeps_tool_preset() -> None:
     cfg = SparkConfig.model_validate({"agent": {"tool_preset": "coding"}})
     assert cfg.agent.tool_preset == "coding"
+
+
+def test_empty_allowlist_filters_every_tool_after_full_cache() -> None:
+    """chat-only 面：空集合不是「未设置」，也不能复用 full 的 schema 缓存。"""
+    cfg = SparkConfig()
+    registry = _registry(cfg)
+    assert registry.schemas()  # warm the full schema cache
+    registry.tool_allowlist = set()
+    assert registry.schemas() == []

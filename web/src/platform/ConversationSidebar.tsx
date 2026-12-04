@@ -10,7 +10,7 @@ import { ensureReadBaseline, isUnread, loadReadMap, markSessionRead, type ReadMa
 type Props = {
   onOpenSession: (id: string) => void
   onNewSession: () => void
-  onOpenSettings: () => void
+  onOpenSettings?: () => void
   onOpenProfile: () => void
   variant?: "desktop" | "drawer"
   onClose?: () => void
@@ -169,14 +169,16 @@ export function ConversationSidebar({
           <IconSettings size={14} className="text-ink3" />
           我的
         </button>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-ink2 hover:bg-hover"
-        >
-          <IconSettings size={14} className="text-ink3" />
-          设置
-        </button>
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-ink2 hover:bg-hover"
+          >
+            <IconSettings size={14} className="text-ink3" />
+            设置
+          </button>
+        )}
       </div>
     </div>
   )

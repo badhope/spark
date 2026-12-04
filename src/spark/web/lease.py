@@ -9,7 +9,10 @@ from spark.web._routing import _route_state
 def caller_id(handler: Any) -> str:
     """Return ``local`` or ``dev:<id>`` for the authenticated caller."""
     role = getattr(handler, "_auth_role", lambda: None)()
-    if role == "control":
+    # Account sessions are already owner-isolated; the device lease only
+    # arbitrates legacy paired devices and must not block a logged-in member or
+    # the administrator's cookie session.
+    if role in {"control", "admin", "member"}:
         return "local"
     if role != "device":
         return ""

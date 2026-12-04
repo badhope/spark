@@ -18,6 +18,7 @@ from typing import Any
 from spark.models import ImageRef
 from spark.providers.errors import classify_provider_error
 from spark.slash import handle_test, parse_slash
+from spark.web._handlers_auth import auth_principal
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 from spark.web.lease import lease_reject
@@ -117,7 +118,11 @@ def _handle_chat(handler: HandlerBase, body: dict) -> None:
     if not prompt and not attachments:
         handler._json(400, {"error": "prompt required"})
         return
-    runtime = state.current_runtime
+    owner = str((auth_principal(handler) or {}).get("owner_id") or "admin")
+    if owner != "admin" and prompt.startswith("/"):
+        handler._json(403, {"error": "slash commands are not available to this account"})
+        return
+    runtime = state.current_runtime_for(owner)
     if runtime is None or runtime.loop is None:
         handler._json(500, {"error": "agent not ready"})
         return
@@ -578,6 +583,11 @@ def _spawn_memory_recorder(
 ) -> None:
     """记忆抽取在后台线程执行，失败只告警。"""
     sid = str(session_id or state.session_id or "")
+    runtime = state.runtime_for(sid)
+    if runtime is not None and getattr(runtime, "role", "admin") == "member":
+        # Long-term memory is process-global in this version. A member's chat
+        # must not read or write the administrator's memory store.
+        return
     if not (
         state.cfg.memory.enabled
         and state.cfg.memory.auto_extract
@@ -618,7 +628,10 @@ def _prepare_chat_request(
     if not prompt and not body.get("images") and not attachments:
         return None, (400, {"error": "prompt required"})
     requested_session = str(body.get("session_id") or "").strip()
-    runtime = state.runtime_for(requested_session) if requested_session else state.current_runtime
+    owner = str((auth_principal(handler) or {}).get("owner_id") or "admin")
+    if owner != "admin" and prompt.startswith("/"):
+        return None, (403, {"error": "slash commands are not available to this account"})
+    runtime = state.runtime_for_account(owner, requested_session or None)
     if requested_session and runtime is None:
         return None, (404, {"error": "unknown session"})
     if runtime is None or runtime.loop is None:

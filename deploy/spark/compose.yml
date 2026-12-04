@@ -5,7 +5,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/spark/Dockerfile
-    image: spark:1.4.0
+    image: spark:1.4.0-accounts
     container_name: spark
     restart: unless-stopped
     env_file:
@@ -14,6 +14,9 @@ services:
       HOME: /home/spark
       SPARK_WORKDIR: /workspace
       SPARK_PUBLIC_URL: ${SPARK_PUBLIC_URL:-https://spark.badhope.top}
+      SPARK_AUTH_ENABLED: ${SPARK_AUTH_ENABLED:-1}
+      SPARK_ADMIN_USER: ${SPARK_ADMIN_USER:-admin}
+      SPARK_ADMIN_PASSWORD: ${SPARK_ADMIN_PASSWORD:-}
     ports:
       # Never expose Spark directly on the public interface.
       - "127.0.0.1:8011:8011"

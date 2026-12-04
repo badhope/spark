@@ -5,8 +5,8 @@ import { QuestionCard } from "./components/QuestionCard"
 import { Onboarding } from "./components/Onboarding"
 import Toast from "./components/Toast"
 import { ConfirmDialog } from "./components/ConfirmDialog"
-import { RemoteUnlock } from "./components/RemoteUnlock"
-import { fetchStatus, getRemoteToken, heartbeatPresence, isAuthError, setRemoteToken } from "./api"
+import { LoginPage } from "./components/LoginPage"
+import { fetchAuthMe, fetchStatus, getRemoteToken, heartbeatPresence, isAuthError, setRemoteToken } from "./api"
 import type { Status } from "./types"
 import { useChatStore } from "./store/chatStore"
 import { useSessionStore } from "./store/sessionStore"
@@ -17,6 +17,7 @@ import { useGlobalFocusTrap } from "./focusTrap"
 import { activateModelProfile, listModelProfiles } from "./api"
 import { useIsMobile } from "./useIsMobile"
 import { PlatformShell } from "./platform/PlatformShell"
+import { useAuthStore } from "./store/authStore"
 
 // Heavy, rarely-first-action surfaces are split out of the initial bundle:
 // Settings, palette and checkpoint/diff UIs stay out of the first-message path.
@@ -34,17 +35,40 @@ export default function App() {
   const closeSettings = useUiStore((s) => s.closeSettings)
   const toasts = useUiStore((s) => s.toasts)
   const dismissToast = useUiStore((s) => s.dismissToast)
-  const [remoteAuth, setRemoteAuth] = useState(() => {
+  const [loginRequired, setLoginRequired] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get("login") === "1"
     } catch {
       return false
     }
   })
+  const [authChecked, setAuthChecked] = useState(false)
+  const role = useAuthStore((s) => s.role)
+  const lang = useUiStore((s) => s.lang)
+  const setAuth = useAuthStore((s) => s.setAuth)
+  const isMember = role === "member"
 
   useEffect(() => {
-    // A token in the URL is a one-shot handoff from `spark web` (or a QR code).
-    // Persist it, strip it from the address bar, then let normal auth take over.
+    // Account probe must precede every business read: a public visitor should
+    // see the login screen, not a 401 toast from /api/status.
+    fetchAuthMe()
+      .then((me) => {
+        if (!me.authenticated) {
+          setLoginRequired(true)
+          return
+        }
+        setAuth(me.user ?? null, (me.role as "admin" | "member") || "admin", me.auth_enabled)
+        setAuthChecked(true)
+        setLoginRequired(false)
+      })
+      .catch(() => {
+        setLoginRequired(true)
+      })
+  }, [setAuth])
+
+  useEffect(() => {
+    // A token in the URL is a one-shot legacy device handoff. Account login
+    // remains the normal path; a paired token can still be used when present.
     try {
       const params = new URLSearchParams(window.location.search)
       const urlToken = params.get("token")
@@ -57,6 +81,10 @@ export default function App() {
     } catch {
       /* malformed URL: ignore */
     }
+  }, [])
+
+  useEffect(() => {
+    if (!authChecked) return
     fetchStatus()
       .then((s) => {
         setStatus(s)
@@ -68,10 +96,10 @@ export default function App() {
         useSessionStore.getState().restorePending()
       })
       .catch((e) => {
-        if (isAuthError(e)) setRemoteAuth(true)
+        if (isAuthError(e)) setLoginRequired(true)
         else useUiStore.getState().pushToast("toast.backendError", "error")
       })
-  }, [setStatus, refreshSessions, loadInitialHistory])
+  }, [authChecked, setStatus, refreshSessions, loadInitialHistory])
 
   // 回合结束 / 等待审批时的桌面通知（设置 → 展示页可开；默认关）
   useEffect(() => installNotificationWatcher(), [])
@@ -109,6 +137,7 @@ export default function App() {
   // 链接写错不该让应用弹错。
   useEffect(() => {
     try {
+      if (useAuthStore.getState().role === "member") return
       const params = new URLSearchParams(window.location.search)
       const panel = params.get("panel")
       if (!panel) return
@@ -139,7 +168,7 @@ export default function App() {
       // Ctrl+K must live here, not in CommandPalette: that component is only
       // mounted while the palette is open, so a shortcut defined inside it can
       // never open it.
-      if (matchesBinding(e, b.palette)) {
+      if (matchesBinding(e, b.palette) && useAuthStore.getState().role !== "member") {
         e.preventDefault()
         const ui = useUiStore.getState()
         ui.setPaletteOpen(!ui.paletteOpen)
@@ -148,7 +177,7 @@ export default function App() {
         e.preventDefault()
         useUiStore.getState().toggleSidebar()
       }
-      if (matchesBinding(e, b.terminal)) {
+      if (matchesBinding(e, b.terminal) && useAuthStore.getState().role !== "member") {
         e.preventDefault()
         useUiStore.getState().openWorkbench("terminal")
       }
@@ -213,7 +242,7 @@ export default function App() {
         {seen.palette && <CommandPalette />}
         {seen.checkpoints && <CheckpointModal />}
       </Suspense>
-      {settingsOpen && (
+      {settingsOpen && !isMember && (
         <Suspense fallback={null}>
           <SettingsModal onClose={closeSettings} onSaved={handleSaved} />
         </Suspense>
@@ -221,7 +250,15 @@ export default function App() {
     </>
   )
 
-  if (remoteAuth) return <RemoteUnlock />
+  if (loginRequired) return <LoginPage />
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center gap-2 bg-canvas text-[12px] text-ink3">
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        {lang === "zh" ? "正在检查登录状态…" : "Checking sign-in…"}
+      </div>
+    )
+  }
 
   if (mobile) {
     return (

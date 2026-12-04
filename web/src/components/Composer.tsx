@@ -3,6 +3,7 @@ import type { ChatAttachment } from "../types"
 import { attachmentKind, formatFileSize } from "../fileUtils"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
+import { useAuthStore } from "../store/authStore"
 import { useUiStore } from "../store/uiStore"
 import { fetchCommands, fetchFsTree, type SlashCommandInfo } from "../api"
 import { IconFile, IconFolder, IconGlobe, IconMic, IconPaperclip, IconSend, IconStop, IconX } from "./icons"
@@ -101,6 +102,7 @@ export const Composer = memo(function Composer() {
     el.setSelectionRange(caret, caret)
   }, [caret, input, vimNormal])
 
+  const isMember = useAuthStore((s) => s.role) === "member"
   const model = status?.model
   // provider=mock 时 status.model 仍是配置文件里保存的真实模型名（如
   // deepseek-chat），直接展示会让人以为正在请求 DeepSeek。这里以实际
@@ -109,8 +111,8 @@ export const Composer = memo(function Composer() {
 
   // Slash menu: only when the message starts with "/" (like Claude Code / Codex).
   // `!` 前缀是内联 shell，不参与斜杠补全。
-  const shellMode = input.startsWith("!")
-  const slashQuery = input.startsWith("/") && !input.includes("\n") ? input.slice(1).split(/\s/)[0].toLowerCase() : null
+  const shellMode = !isMember && input.startsWith("!")
+  const slashQuery = !isMember && input.startsWith("/") && !input.includes("\n") ? input.slice(1).split(/\s/)[0].toLowerCase() : null
   const slashItems = useMemo(() => {
     if (slashQuery === null) return []
     return commands.filter((c) => c.name.toLowerCase().includes(slashQuery))
@@ -122,11 +124,12 @@ export const Composer = memo(function Composer() {
   // @-mention: 光标所在的 token 以 @ 开头。token 里的 / 代表目录层级：
   // `@web/src/` 会列出 web/src 的子项，选中目录继续下钻，选中文件才结束补全。
   const atQuery = useMemo(() => {
+    if (isMember) return null
     const pos = Math.min(caret, input.length)
     const before = input.slice(0, pos)
     const m = /(^|\s)@([^\s@]*)$/.exec(before)
     return m ? m[2] : null
-  }, [input, caret])
+  }, [input, caret, isMember])
 
   const atSplit = useMemo(() => {
     if (atQuery === null) return { dir: "", query: "" }
@@ -217,6 +220,10 @@ export const Composer = memo(function Composer() {
   )
 
   useEffect(() => {
+    if (isMember) {
+      setCommands([])
+      return
+    }
     let alive = true
     fetchCommands()
       .then((data) => {
@@ -228,7 +235,7 @@ export const Composer = memo(function Composer() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [isMember])
 
   useEffect(() => {
     setSlashIndex(0)
@@ -720,7 +727,11 @@ export const Composer = memo(function Composer() {
             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
             onKeyDown={onKey}
             onPaste={onPaste}
-            placeholder={streaming ? t("composer.placeholderStreaming", lang) : t("composer.placeholder", lang)}
+            placeholder={
+              streaming
+                ? t("composer.placeholderStreaming", lang)
+                : t(isMember ? "composer.memberPlaceholder" : "composer.placeholder", lang)
+            }
             className="block max-h-[200px] min-h-[4rem] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14px] leading-relaxed outline-none placeholder:text-ink3 sm:min-h-0"
           />
           <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
@@ -753,7 +764,7 @@ export const Composer = memo(function Composer() {
               >
                 <IconMic size={16} />
               </button>
-              <button
+              {!isMember && <button
                 type="button"
                 title={webSearch ? t("composer.webSearchOn", lang) : t("composer.webSearchOff", lang)}
                 aria-label={webSearch ? t("composer.webSearchOn", lang) : t("composer.webSearchOff", lang)}
@@ -770,7 +781,7 @@ export const Composer = memo(function Composer() {
               >
                 <IconGlobe size={14} />
                 <span className="hidden sm:inline">{t("composer.webSearch", lang)}</span>
-              </button>
+              </button>}
               <button
                 type="button"
                 title={vimEnabled ? t("composer.vimOn", lang) : t("composer.vimOff", lang)}
@@ -794,7 +805,11 @@ export const Composer = memo(function Composer() {
                 <span className="font-mono">VIM</span>
                 {vimEnabled && <span className="rounded bg-panel px-1 font-mono text-[9px]">{vimMode === "normal" ? "N" : "I"}</span>}
               </button>
-              {model && (
+              {model && (isMember ? (
+                <span className="ml-1 max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2">
+                  {modelLabel}
+                </span>
+              ) : (
                 <button
                   type="button"
                   onClick={openSettings}
@@ -803,7 +818,7 @@ export const Composer = memo(function Composer() {
                 >
                   {modelLabel}
                 </button>
-              )}
+              ))}
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden text-[11px] text-ink3 md:block">{t("common.enterSend", lang)}</span>

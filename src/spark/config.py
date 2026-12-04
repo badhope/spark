@@ -189,6 +189,10 @@ class AgentConfig(BaseModel):
     show_metrics: bool = False
     # 自定义系统提示词：留空 = 使用内置 prompts/system.md；填写后覆盖默认
     system_prompt: str = ""
+    #: Server-only chat surface: strip workdir, environment, repo map, project
+    #: instructions and tool/skill discovery from the system prompt. Used for
+    #: member accounts; not intended to be toggled by end users.
+    chat_only: bool = False
     #: 浏览器能力层：引擎、持久化 Profile 与远程 CDP 接入。默认仍是
     #: Playwright 自带 Chromium；Chrome/Edge 走系统已安装浏览器，Firefox/
     #: WebKit 走 Playwright 对应引擎。配置变更会重建浏览器 worker。

@@ -4,6 +4,7 @@ import { IconCommand, IconX } from "./icons"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
 import { bindingSignature, loadBindings, type ShortcutAction } from "../shortcuts"
+import { useAuthStore } from "../store/authStore"
 
 /**
  * Rows are keyed by the rebindable action so the panel always shows the keys
@@ -36,6 +37,7 @@ export const ShortcutsHelp = memo(function ShortcutsHelp() {
   const open = useUiStore((s) => s.helpOpen)
   const close = useUiStore((s) => s.closeHelp)
   const lang = useUiStore((s) => s.lang)
+  const isMember = useAuthStore((s) => s.role) === "member"
   // Re-read on every open: Settings → Shortcuts may have changed bindings while
   // this panel stayed mounted.
   const bindings = useMemo(() => (open ? loadBindings() : null), [open])
@@ -72,7 +74,7 @@ export const ShortcutsHelp = memo(function ShortcutsHelp() {
         <div className="overflow-y-auto p-3">
           <table className="w-full border-separate border-spacing-y-1 text-[12.5px]">
             <tbody>
-              {ACTION_ROWS.map((row) => {
+              {(isMember ? ACTION_ROWS.filter((row) => row.action !== "palette" && row.action !== "terminal") : ACTION_ROWS).map((row) => {
                 const keys = bindings ? splitBinding(bindings[row.action]) : []
                 return (
                   <tr key={row.action}>
@@ -92,7 +94,7 @@ export const ShortcutsHelp = memo(function ShortcutsHelp() {
                   </tr>
                 )
               })}
-              {STATIC_ROWS.map((row) => (
+              {!isMember && STATIC_ROWS.map((row) => (
                 <tr key={row.hintKey}>
                   <td className="w-[38%] pr-3 align-middle">
                     <span className="flex flex-wrap gap-1">

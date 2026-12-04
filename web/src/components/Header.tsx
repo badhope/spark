@@ -2,6 +2,7 @@ import { memo } from "react"
 import type { SessionRow } from "../types"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
+import { useAuthStore } from "../store/authStore"
 import { ContextMeter } from "./ContextMeter"
 import { HeaderToolsMenu } from "./HeaderToolsMenu"
 import { IconButton, cls } from "./ui"
@@ -19,6 +20,7 @@ export const Header = memo(function Header() {
   const toggleSidebar = useUiStore((s) => s.toggleSidebar)
   const toggleRightPanel = useUiStore((s) => s.toggleRightPanel)
   const openSettingsAt = useUiStore((s) => s.openSettingsAt)
+  const isMember = useAuthStore((s) => s.role) === "member"
 
   const sessions = useSessionStore((s) => s.sessions)
   const title = (status && status.session_id && sessionTitle(lang, sessions, status.session_id)) || t("common.newChat", lang)
@@ -43,7 +45,7 @@ export const Header = memo(function Header() {
             </span>
           )}
         </div>
-        {status?.workdir && (
+        {!isMember && status?.workdir && (
           <p className="hidden truncate text-[10px] text-ink3 sm:block" title={status.workdir}>
             {status.workdir}
           </p>
@@ -61,7 +63,7 @@ export const Header = memo(function Header() {
         </button>
       )}
 
-      {status?.session_cost?.spent_usd != null && (
+      {!isMember && status?.session_cost?.spent_usd != null && (
         <button
           type="button"
           onClick={() => openSettingsAt("model")}
@@ -84,16 +86,20 @@ export const Header = memo(function Header() {
           与传入的 hidden 同属 display 工具类，胜负取决于 CSS 生成顺序，
           实测 390px 下 9 个按钮全显示、标题被压成 0 宽、演示徽标与计量重叠。
           低频工具收进下拉：九个同级图标让用户无从判断主次。 */}
-      <HeaderToolsMenu />
-      <IconButton title={`${t("palette.title", lang)} (Ctrl+K)`} onClick={() => setPaletteOpen(true)}>
-        <IconCommand size={16} />
-      </IconButton>
-      {/* 工作台：文件/变更/终端/网页/追踪，与左侧边栏对称，默认折叠 */}
-      <span className="hidden md:inline-flex">
-        <IconButton title={t("rightPanel.title", lang)} onClick={toggleRightPanel}>
-          <IconMenu size={16} />
+      {!isMember && <HeaderToolsMenu />}
+      {!isMember && (
+        <IconButton title={`${t("palette.title", lang)} (Ctrl+K)`} onClick={() => setPaletteOpen(true)}>
+          <IconCommand size={16} />
         </IconButton>
-      </span>
+      )}
+      {/* 工作台：文件/变更/终端/网页/追踪，与左侧边栏对称，默认折叠 */}
+      {!isMember && (
+        <span className="hidden md:inline-flex">
+          <IconButton title={t("rightPanel.title", lang)} onClick={toggleRightPanel}>
+            <IconMenu size={16} />
+          </IconButton>
+        </span>
+      )}
       {/* 审查报告第五节体验差距：帮助此前只能靠 `?` 键，无可见入口。 */}
       <IconButton title={`${t("help.title", lang)} (?)`} onClick={openHelp}>
         <IconHelp size={16} />

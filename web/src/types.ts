@@ -39,6 +39,8 @@ export interface ModelErrorInfo {
 export interface Status {
   session_id: string
   workdir: string
+  role?: "admin" | "member" | string
+  user?: { id: number; username: string; role: string; disabled?: boolean } | null
   sandbox_mode?: string
   env?: Record<string, string>
   display?: DisplayFlags

@@ -16,9 +16,9 @@ from spark.lsp.manager import LSPManager
 from spark.models import ToolCall, ToolResult
 from spark.sandbox import WorkdirSandbox
 from spark.tools import (
+    astgrep,
     bg,
     browser,
-    astgrep,
     diagnostics,
     fs,
     gitops,
@@ -330,7 +330,10 @@ class ToolRegistry:
             self._schema_revision,
             len(self._extra_schemas),
             len(self._plugin_schemas),
-            frozenset(self.tool_allowlist or ()),
+            # Distinguish "no allowlist" (None) from "empty allowlist" (set()):
+            # both used to collapse to frozenset() and could return a stale full
+            # schema list after a chat-only surface was applied.
+            None if self.tool_allowlist is None else frozenset(self.tool_allowlist),
             frozenset(self._disabled_tools),
         )
         if self._schema_cache_key == cache_key and self._schema_cache is not None:
@@ -963,7 +966,7 @@ class ToolRegistry:
                 ["checklist"]),
         ]
         schemas = builtin + self._extra_schemas + self._plugin_schemas
-        if self.tool_allowlist:
+        if self.tool_allowlist is not None:
             schemas = [
                 s
                 for s in schemas
