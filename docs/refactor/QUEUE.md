@@ -20,6 +20,7 @@
 | 2026-12-02 | `/opt/spark/venv` 缺 pytest/ruff 等开发工具，部署门禁跑不起来 | 高 | 已在 W0 前修复 |
 | 2026-12-02 | 线上 `spark-web` 单实例，重启即断流 | 中 | W5 |
 | 2026-12-02 | `web` 与 `control` 两套数据模型并存 | 高 | W5 |
+| 2026-12-04 | 构建 VM 缺 PostgreSQL（psql/pg_isready）与 Rust（rustc/cargo），W5/W6 无法本地验收 | 高 | W5/W6 前置 |
 
 ## 节奏约定
 

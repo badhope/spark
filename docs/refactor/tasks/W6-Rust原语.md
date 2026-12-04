@@ -56,3 +56,12 @@ PYTHONPATH=/root/spark-dev/src /opt/spark/venv/bin/pytest -q tests/test_sandbox_
 ```text
 （待填：逃逸用例清单、50 仓对照结果、索引耗时、PTY 手工验证记录）
 ```
+
+## 环境核查（2026-12-04）
+
+```text
+rustc: command not found
+cargo: command not found
+# 当前构建 VM 未安装 Rust toolchain；crates/exec 与 crates/index 无法构建/验收。
+# 不写无法编译的空壳，避免留下冗余文件。
+```
