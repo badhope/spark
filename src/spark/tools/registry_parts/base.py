@@ -7,13 +7,12 @@ from typing import Any
 
 from spark.lsp.manager import LSPManager
 from spark.models import ToolCall, ToolResult
-from spark.tools.registry import (
+from spark.tools.registry_base import (
     CODING_TOOL_ALLOWLIST,
     MCP_PREFIX,
     ToolContext,
-    argument_size_error,
-    validate_arguments,
 )
+from spark.tools.validation import argument_size_error, validate_arguments
 
 
 class CoreMixin:

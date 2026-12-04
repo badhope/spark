@@ -8,7 +8,7 @@ from spark.edit.tool import apply_edit_diff
 from spark.lsp import tools as lsp_tools
 from spark.models import ToolCall, ToolResult
 from spark.tools import fs
-from spark.tools.registry import (
+from spark.tools.registry_base import (
     POST_WRITE_TOOLS,
 )
 from spark.tools.registry_schemas.browser_tool_schemas import browser_tool_schemas

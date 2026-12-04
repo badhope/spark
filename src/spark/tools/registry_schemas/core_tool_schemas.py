@@ -12,7 +12,7 @@ from spark.tools import (
     semantic,
     shell,
 )
-from spark.tools.registry import _schema, _schema_from_model
+from spark.tools.registry_base import _schema, _schema_from_model
 
 
 def core_tool_schemas() -> list[dict[str, Any]]:

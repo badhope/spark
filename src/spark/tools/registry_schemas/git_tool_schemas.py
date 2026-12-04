@@ -7,7 +7,7 @@ from typing import Any
 from spark.tools import (
     gitops,
 )
-from spark.tools.registry import _schema, _schema_from_model
+from spark.tools.registry_base import _schema, _schema_from_model
 
 
 def git_tool_schemas() -> list[dict[str, Any]]:
