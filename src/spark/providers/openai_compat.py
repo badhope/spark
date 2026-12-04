@@ -28,11 +28,34 @@ import json
 import logging
 from typing import Any, AsyncIterator, NoReturn
 
-import litellm
-
 from spark.models import ChatDelta, ChatMessage, ToolCall
 
 logger = logging.getLogger(__name__)
+
+_LITELLM: Any = None
+
+
+def _litellm() -> Any:
+    """Import LiteLLM only when the first real completion starts.
+
+    LiteLLM pulls in ~100 provider integrations and a 3.4 MB model-cost map at
+    import time. Doing that while ``spark web`` imports its HTTP routes made a
+    cold start take 35–50 s on disk-bound hosts, even though the first screen
+    needs no provider at all. Keep the module-level monkeypatch target
+    (``litellm.acompletion``) intact by returning the real module object.
+    """
+    global _LITELLM
+    if _LITELLM is None:
+        import litellm as module
+
+        _LITELLM = module
+    return _LITELLM
+
+
+def preload_litellm() -> None:
+    """Warm the LiteLLM import in a background thread after the UI is up."""
+    _litellm()
+
 
 # HTTP status codes that warrant a retry (transient / rate-limit)
 _RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
@@ -223,6 +246,11 @@ class OpenAICompatProvider:
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
+        #: Last target that actually returned a response. Equal to ``model``
+        #: until a fallback succeeds; the Web status endpoint exposes it so the
+        #: user can tell which model is really answering.
+        self.active_model = model
+        self.fallback_from: str | None = None
         self.api_key = api_key
         self.max_retries = max_retries
         self.thinking = thinking
@@ -411,7 +439,7 @@ class OpenAICompatProvider:
         attempt = 0
         while attempt <= self.max_retries:
             try:
-                response = await litellm.acompletion(
+                response = await _litellm().acompletion(
                     **self._request_kwargs(target, messages, tools, effective_effort)
                 )
             except Exception as exc:  # aqg: top-level boundary
@@ -492,6 +520,9 @@ class OpenAICompatProvider:
                 target, messages, tools, effort
             )
             if response is not None:
+                self.active_model = target
+                if ti > 0:
+                    self.fallback_from = targets[0]
                 break
             if ti < len(targets) - 1:
                 logger.warning(
@@ -545,6 +576,9 @@ class OpenAICompatProvider:
                 self.base_url, fallback, self.api_key, max_retries=0
             )
             async for delta in alt.stream(messages, tools, effort):
+                if delta.type == "text":
+                    self.active_model = fallback
+                    self.fallback_from = self.model
                 yield delta
             return
 

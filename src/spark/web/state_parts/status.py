@@ -73,6 +73,17 @@ class StatusMixin:
             },
             "env": self.env_info,
             "model": self.cfg.provider.model,
+            # 实际在答的模型：主模型失败并成功回退时与 model 不同。
+            "model_actual": getattr(
+                loop.provider if loop is not None else None,
+                "active_model",
+                self.cfg.provider.model,
+            ),
+            "model_fallback_from": getattr(
+                loop.provider if loop is not None else None,
+                "fallback_from",
+                None,
+            ),
             "provider": self.cfg.provider.name,
             # 生效值，不是基线值：激活的审批档案会覆盖 agent.approval
             # （见 AgentLoop._approval_mode）。此前这里读基线，档案生效时

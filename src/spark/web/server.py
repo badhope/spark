@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -145,7 +146,7 @@ def build_web_server(
     public_url: str = "",
 ) -> tuple[SparkHTTPServer, SparkWebState]:
     """构建但不启动 Web 服务；返回 (server, state) 供 serve_web 与桌面壳复用。"""
-    return _build_server_and_state(
+    server, state = _build_server_and_state(
         workdir=workdir,
         cfg=cfg,
         store=store,
@@ -153,6 +154,23 @@ def build_web_server(
         port=port,
         public_url=public_url,
     )
+    # LiteLLM 的首次导入要 15–20 秒（100+ provider + 3.4MB 模型价格表）。
+    # 放到界面可用后的后台线程，避免用户对着空白页等半分钟；第一条消息
+    # 若来得更快，仍会复用这次导入。
+    if cfg.provider.name != "mock":
+
+        def _warm_provider() -> None:
+            try:
+                from spark.providers.openai_compat import preload_litellm
+
+                preload_litellm()
+            except Exception:  # pragma: no cover - warmup must not break startup
+                logger.debug("provider warmup failed", exc_info=True)
+
+        threading.Thread(
+            target=_warm_provider, daemon=True, name="spark-provider-warmup"
+        ).start()
+    return server, state
 
 
 def serve_web(

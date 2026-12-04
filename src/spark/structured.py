@@ -27,7 +27,6 @@ import logging
 from typing import Any, TypeVar, cast
 
 import instructor
-import litellm
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -70,6 +69,8 @@ def get_async_client(
     key = mode or instructor.Mode.JSON
     client = _CLIENT_CACHE.get(key)
     if client is None:
+        import litellm
+
         client = cast(
             instructor.AsyncInstructor,
             instructor.from_litellm(litellm.acompletion, mode=key),

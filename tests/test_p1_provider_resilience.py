@@ -93,6 +93,8 @@ async def test_fallback_chain_switches_model(monkeypatch):
     assert texts == "ok from backup"
     models = [kw["model"] for kw in calls["kwargs"]]
     assert models == ["main-model", "backup-model"]
+    assert p.active_model == "backup-model"
+    assert p.fallback_from == "main-model"
 
 
 @pytest.mark.asyncio
