@@ -103,7 +103,8 @@ export const Composer = memo(function Composer() {
   }, [caret, input, vimNormal])
 
   const isMember = useAuthStore((s) => s.role) === "member"
-  const model = status?.model
+  // 主模型失败并自动回退时，显示真正在答的模型；否则仍显示配置模型。
+  const model = status?.model_actual || status?.model
   // provider=mock 时 status.model 仍是配置文件里保存的真实模型名（如
   // deepseek-chat），直接展示会让人以为正在请求 DeepSeek。这里以实际
   // provider 为准，明确显示“Mock 演示”。

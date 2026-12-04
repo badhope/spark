@@ -45,6 +45,8 @@ export interface Status {
   env?: Record<string, string>
   display?: DisplayFlags
   model: string
+  model_actual?: string
+  model_fallback_from?: string | null
   provider: string
   approval: string
   base_url: string
