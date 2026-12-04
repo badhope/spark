@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|---|
 | W0 | 基线、可回滚、黄金会话 | 已完成 | — | 2026-12-02 | 2026-12-03 | 审计基线 `8bc281b`；前端构建通过；Go `services/gateway` 12 tests |
 | W1 | 拆 6 个巨型文件 + 5 个环 | 进行中 | — | 2026-12-02 | — | 已删死文件/VS Code/Orval；大文件拆分未开始 |
-| W2 | domain/ports/app 骨架 | 进行中 | — | 2026-12-03 | — | 分层文档已落地；代码骨架未开始 |
+| W2 | domain/ports/app 骨架 | 进行中 | — | 2026-12-03 | — | domain/ports/app 空壳已落地，`tests/test_domain_ports.py` 5 passed；AgentRuntime 注入未开始 |
 | W3 | 物理迁移 + 插件 SDK + 架构图 | 未开始 | — | — | — | — |
 | W4 | Go 边缘 | 待验收（代码候选） | — | 2026-12-02 | — | `services/gateway` 12 tests；服务器已下线，未切 nginx，不做线上验证 |
 | W5 | Go 控制面 + Postgres | 未开始 | — | — | — | — |

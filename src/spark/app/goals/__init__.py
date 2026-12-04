@@ -1,0 +1,1 @@
+"""Goal use cases (skeleton)."""

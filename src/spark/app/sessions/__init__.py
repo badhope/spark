@@ -1,0 +1,1 @@
+"""Session use cases (skeleton)."""

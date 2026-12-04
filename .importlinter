@@ -127,3 +127,43 @@ forbidden_modules =
     spark.onboard
     spark.evals
     spark.acp_server
+
+[importlinter:contract:domain-zero-deps]
+name = domain 不依赖任何外层
+type = forbidden
+source_modules =
+    spark.domain
+forbidden_modules =
+    spark.adapters
+    spark.app
+    spark.cli
+    spark.config
+    spark.control
+    spark.core
+    spark.desktop
+    spark.evals
+    spark.memory
+    spark.models
+    spark.onboard
+    spark.policy
+    spark.providers
+    spark.sandbox
+    spark.store
+    spark.tools
+    spark.tui
+    spark.web
+
+[importlinter:contract:app-no-outer-layers]
+name = app 不依赖 adapters/transport 或表面
+type = forbidden
+source_modules =
+    spark.app
+forbidden_modules =
+    spark.adapters
+    spark.cli
+    spark.control
+    spark.desktop
+    spark.evals
+    spark.onboard
+    spark.tui
+    spark.web
