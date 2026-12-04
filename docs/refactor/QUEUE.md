@@ -6,8 +6,8 @@
 | 波次 | 任务 | 状态 | 负责人 | 开始 | 完成 | 证据 |
 |---|---|---|---|---|---|---|
 | W0 | 基线、可回滚、黄金会话 | 已完成 | — | 2026-12-02 | 2026-12-03 | 审计基线 `8bc281b`；前端构建通过；Go `services/gateway` 12 tests |
-| W1 | 拆 6 个巨型文件 + 5 个环 | 进行中 | — | 2026-12-02 | — | `cli.py` 完成：4006→465 行，17 个命令模块均 ≤600；32 个顶层命令/9 个子组全部迁移；完整 `pytest` 2046 passed, 16 skipped；ruff 通过；lint-imports 8 kept |
-| W2 | domain/ports/app 骨架 | 进行中 | — | 2026-12-03 | — | domain/ports/app 空壳已落地，`tests/test_domain_ports.py` 5 passed；AgentRuntime 注入未开始 |
+| W1 | 拆 6 个巨型文件 + 5 个环 | 已完成 | — | 2026-12-02 | 2026-12-04 | 6 文件 4006/1992/1872/2201/1391/1330 → 465/44/48/161/316/207，全部 ≤600；AST+Tarjan 277 模块 SCC>1=0；lint-imports 9 kept/0 broken；全量 2054 passed, 16 skipped；证据见 `docs/refactor/tasks/W1-拆文件.md` |
+| W2 | domain/ports/app 骨架 | 已完成 | — | 2026-12-03 | 2026-12-04 | AgentRuntime + 5 app 服务；fake 8 passed，golden 20/20，domain/app 覆盖率 94.57%；3 条 W2 契约 KEPT；证据见 `docs/refactor/tasks/W2-骨架.md` |
 | W3 | 物理迁移 + 插件 SDK + 架构图 | 未开始 | — | — | — | — |
 | W4 | Go 边缘 | 待验收（代码候选） | — | 2026-12-02 | — | `services/gateway` 12 tests；服务器已下线，未切 nginx，不做线上验证 |
 | W5 | Go 控制面 + Postgres | 未开始 | — | — | — | — |
