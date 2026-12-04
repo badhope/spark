@@ -121,6 +121,20 @@ def test_account_store_password_and_session_lifecycle(tmp_path: Path):
     assert exc.value.code == "bad_credentials"
 
 
+def test_login_limit_uses_proxy_client_ip():
+    from spark.web._handlers_auth import _client_key
+
+    class Req:
+        def __init__(self, peer, real):
+            self.client_address = (peer, 0)
+            self.headers = {"X-Real-IP": real}
+
+    # Docker bridge peer is Caddy; the real client must win.
+    assert _client_key(Req("172.17.0.1", "203.0.113.9")) == "203.0.113.9"
+    # A direct untrusted peer cannot spoof the header.
+    assert _client_key(Req("198.51.100.7", "203.0.113.9")) == "198.51.100.7"
+
+
 def test_public_login_and_member_scope(accounts_web):
     base, state, _tmp = accounts_web
     status, body, _ = _request(base, "/api/auth/me")

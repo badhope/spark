@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import time
 from typing import Any
@@ -61,9 +62,31 @@ def _clear_cookie(handler: HandlerBase) -> None:
     )
 
 
+def _trusted_proxy_peer(peer: str) -> bool:
+    """Trust Caddy's client-IP headers only from loopback/private peers.
+
+    The container sees Caddy as the Docker bridge gateway rather than 127.0.0.1,
+    so a literal loopback check made every public login share one rate-limit
+    bucket. The published port is bound to host loopback and Caddy is the only
+    caller on that bridge, hence private peers are trusted here.
+    """
+    if peer == "localhost":
+        return True
+    try:
+        addr = ipaddress.ip_address(peer.split("%", 1)[0])
+    except ValueError:
+        return False
+    if addr.is_loopback or addr.is_link_local:
+        return True
+    return any(
+        addr in ipaddress.ip_network(cidr)
+        for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
+    )
+
+
 def _client_key(handler: HandlerBase) -> str:
     peer = (handler.client_address[0] if handler.client_address else "") or ""
-    if peer in {"127.0.0.1", "::1", "localhost", "::ffff:127.0.0.1"}:
+    if _trusted_proxy_peer(peer):
         real = (handler.headers.get("X-Real-IP") or "").strip()
         if real:
             return real[:64]
