@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib
 import logging
 import os
-import sys
 from pathlib import Path
 
 import tomlkit
@@ -15,7 +14,6 @@ from spark.config_models import (
     default_config_path,
 )
 from spark.platform_compat import CREATE_NO_WINDOW
-from spark.proc import run_bounded
 
 logger = logging.getLogger(__name__)
 
@@ -299,12 +297,12 @@ def _harden_permissions(f: Path) -> None:
     POSIX：chmod 600。Windows：chmod 只拨只读位、不限制其他账户读取，
     必须用 icacls 移除继承并只保留当前用户 SID。全部失败安全。
     """
-    if sys.platform == "win32":
-        _win_user_sid = importlib.import_module("spark.config")._win_user_sid
-        sid = _win_user_sid()
+    facade = importlib.import_module("spark.config")
+    if facade.sys.platform == "win32":
+        sid = facade._win_user_sid()
         if sid:
             try:
-                completed = run_bounded(
+                completed = facade.run_bounded(
                     ["icacls", str(f), "/inheritance:r", "/grant:r", f"*{sid}:F"],
                     timeout=30,
                     creationflags=CREATE_NO_WINDOW,
@@ -314,6 +312,6 @@ def _harden_permissions(f: Path) -> None:
             except OSError:
                 pass
     try:
-        os.chmod(f, 0o600)
+        facade.os.chmod(f, 0o600)
     except OSError:
         pass

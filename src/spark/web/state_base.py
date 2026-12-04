@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 import threading
 import time
 import weakref
@@ -403,3 +404,10 @@ def _generate_session_meta_async(
     threading.Thread(target=run, daemon=True, name="session-meta").start()
 
 
+
+
+
+def _facade_attr(name: str, fallback: Any) -> Any:
+    """Resolve a patchable attribute from the ``spark.web.state`` facade."""
+    module = sys.modules.get("spark.web.state")
+    return getattr(module, name, fallback) if module is not None else fallback

@@ -7,7 +7,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from spark.control.app import create_app
-from spark.control.documents import DocumentIngestor
 from spark.control.settings import ControlSettings
 
 

@@ -13,6 +13,7 @@ from spark.config import (
 from spark.mcp_metrics import summarize_latencies
 from spark.providers.errors import provider_preflight
 from spark.web.state_base import (
+    _facade_attr,
     logger,
 )
 from spark.web.utils import MCP_REDACTED_HEADER, probe_env, redact_mcp_headers
@@ -152,7 +153,7 @@ class StatusMixin:
                 )
             ]
             self.cfg.active_profile_id = self.cfg.model_profiles[0].id
-            save_config(self.cfg)
+            _facade_attr("save_config", save_config)(self.cfg)
 
 
     def full_config(self) -> dict:

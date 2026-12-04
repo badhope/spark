@@ -26,12 +26,28 @@ from spark.tools import (
     web,
 )
 from spark.tools.registry_base import (
+    CODING_TOOL_ALLOWLIST,
     MCP_PREFIX,
+    POST_WRITE_TOOLS,
     ToolContext,
+    ToolHandler,
+    _schema,
+    _schema_from_model,
 )
 from spark.tools.registry_parts.base import CoreMixin  # noqa: E402
 from spark.tools.registry_parts.handlers import HandlersMixin  # noqa: E402
 from spark.tools.registry_parts.schemas import SchemaMixin  # noqa: E402
+
+__all__ = [
+    "CODING_TOOL_ALLOWLIST",
+    "MCP_PREFIX",
+    "POST_WRITE_TOOLS",
+    "ToolContext",
+    "ToolHandler",
+    "ToolRegistry",
+    "_schema",
+    "_schema_from_model",
+]
 
 
 class ToolRegistry(

@@ -16,6 +16,7 @@ from spark.web.state_base import (
     MEMBER_SYSTEM_PROMPT,
     SessionRuntime,
     WebApprover,
+    _facade_attr,
     logger,
 )
 
@@ -224,7 +225,7 @@ class RuntimesMixin:
         if not self.cfg.mcp_servers:
             return []
         started = time.perf_counter()
-        bridge = McpBridge()
+        bridge = _facade_attr("McpBridge", McpBridge)()
         dummy = ToolRegistry(ToolContext(sandbox=self.sandbox, config=self.cfg))
         try:
             run_coroutine_sync(bridge.start(self.cfg.mcp_servers, dummy))
@@ -239,7 +240,7 @@ class RuntimesMixin:
     def prepare_mcp(self, servers: list) -> McpBridge | None:
         if not servers:
             return None
-        bridge = McpBridge()
+        bridge = _facade_attr("McpBridge", McpBridge)()
         try:
             registry = ToolRegistry(ToolContext(sandbox=self.sandbox, config=self.cfg))
             run_coroutine_sync(bridge.start(servers, registry))
@@ -353,7 +354,7 @@ class RuntimesMixin:
             self.mcp_bridge.register_into(registry)
             tool_ctx.mcp_call = self.mcp_bridge.call
             tool_ctx.mcp_bridge = self.mcp_bridge
-        provider = create_provider(loop_cfg)
+        provider = _facade_attr("create_provider", create_provider)(loop_cfg)
         if not member and self.mcp_bridge is not None:
             # P2：server 反向 sampling 以当前 Provider 为大脑
             self.mcp_bridge.set_sampling_handler(provider)

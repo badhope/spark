@@ -8,6 +8,7 @@ Public API stays importable from :mod:`spark.config`; implementation lives in
 from __future__ import annotations
 
 import logging
+import os
 import re
 import sys
 from pathlib import Path
@@ -71,6 +72,7 @@ from spark.config_writer import (
     _provider_table,
     save_config,
 )
+from spark.errors import ConfigError
 from spark.platform_compat import CREATE_NO_WINDOW
 from spark.proc import run_bounded
 
@@ -103,6 +105,7 @@ __all__ = [
     'default_home',
     'ensure_home',
     'validate_choice',
+    'os',
     '_backup_broken_config',
     '_is_repo_local',
     '_load_scoped_permission_rules',
@@ -118,6 +121,7 @@ __all__ = [
     'mask_secret',
     'require_api_key',
     'write_config_template',
+    'ConfigError',
     '_acl_wide_entries',
     '_agent_table',
     '_approval_profiles_aot',
