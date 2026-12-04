@@ -270,12 +270,17 @@ class OpenAICompatProvider:
                 pool.append(k)
         self._key_pool: list[str] = pool or [api_key]
         self._key_cursor = 0
+        #: 1-based slot of the credential used by the latest request. Never the
+        #: secret itself: the Web runtime card only needs to show pool rotation.
+        self.last_key_slot = 0
 
     def _next_key(self) -> str:
         """P1：凭据池轮换——每次尝试取下一把钥匙（单钥匙时恒等）。"""
         if not self._key_pool:
             return self.api_key
-        key = self._key_pool[self._key_cursor % len(self._key_pool)]
+        slot = self._key_cursor % len(self._key_pool)
+        self.last_key_slot = slot + 1
+        key = self._key_pool[slot]
         self._key_cursor += 1
         return key
 
@@ -521,8 +526,10 @@ class OpenAICompatProvider:
             )
             if response is not None:
                 self.active_model = target
-                if ti > 0:
-                    self.fallback_from = targets[0]
+                # A later primary success must clear a stale fallback marker;
+                # otherwise the runtime receipt keeps claiming a fallback that
+                # is no longer in effect.
+                self.fallback_from = targets[0] if ti > 0 else None
                 break
             if ti < len(targets) - 1:
                 logger.warning(

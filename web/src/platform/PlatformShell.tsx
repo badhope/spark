@@ -9,6 +9,7 @@ import { ChatView } from "../components/ChatView"
 import { Composer } from "../components/Composer"
 import { Header } from "../components/Header"
 import { ModelStatusBanner } from "../components/ModelStatusBanner"
+import { ModelReceiptBar } from "../components/ModelReceiptBar"
 import { RightPanel } from "../components/RightPanel"
 import { Spinner } from "../components/ui"
 import { IconGlobe, IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
@@ -183,6 +184,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
               )}
             </header>
             <ModelStatusBanner />
+            <ModelReceiptBar />
             {recovering && (
               <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel2 px-3 py-1.5 text-[11px] text-ink2">
                 <Spinner size={12} />
@@ -299,6 +301,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
           <div className="flex min-w-0 flex-1 flex-col">
             <Header />
             <ModelStatusBanner />
+            <ModelReceiptBar />
             {recovering && (
               <div className="flex items-center justify-center gap-2 border-b border-line bg-accent-soft/40 px-3 py-1.5 text-[11.5px] text-ink2">
                 <Spinner size={12} className="text-accent" />

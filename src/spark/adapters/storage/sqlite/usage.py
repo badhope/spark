@@ -51,6 +51,9 @@ class UsageMixin:
         cache_read_tokens: int = 0,
         cache_write_tokens: int = 0,
         cost_usd: float | None = None,
+        profile_id: str = "",
+        fallback_from: str = "",
+        latency_ms: int = 0,
     ) -> None:
         """Record one LLM call's token spend and (when priced) its USD cost."""
         now = int(time.time())
@@ -59,6 +62,7 @@ class UsageMixin:
         reasoning_tokens = int(reasoning_tokens)
         cache_read_tokens = int(cache_read_tokens)
         cache_write_tokens = int(cache_write_tokens)
+        latency_ms = max(0, int(latency_ms))
         total = input_tokens + output_tokens + reasoning_tokens
         if cost_usd is None and model:
             cost_usd = self._estimate_cost(
@@ -75,8 +79,8 @@ class UsageMixin:
                 """INSERT INTO token_usage
                    (session_id, message_id, input_tokens, output_tokens, reasoning_tokens,
                     cache_read_tokens, cache_write_tokens, total_tokens, cost_usd, model,
-                    provider, source, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    provider, profile_id, fallback_from, latency_ms, source, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     session_id,
                     message_id,
@@ -89,6 +93,9 @@ class UsageMixin:
                     cost_usd,
                     model,
                     provider,
+                    str(profile_id or ""),
+                    str(fallback_from or ""),
+                    latency_ms,
                     source,
                     now,
                 ),
@@ -175,6 +182,74 @@ class UsageMixin:
             item.pop("priced_calls", None)
             result.append(item)
         return result
+
+
+    def session_usage_by_profile(self, session_id: str) -> list[dict]:
+        """Per-profile token/cost rollup, including a local latency p95.
+
+        Rows written before v10 have an empty ``profile_id``: keep them under
+        ``unknown`` instead of silently dropping already-spent budget.
+        """
+        with self._lock:
+            rows = self._conn.execute(
+                """SELECT COALESCE(NULLIF(profile_id, ''), 'unknown') AS profile_id,
+                          COUNT(*) AS calls,
+                          COALESCE(SUM(input_tokens), 0) AS input_tokens,
+                          COALESCE(SUM(output_tokens), 0) AS output_tokens,
+                          COALESCE(SUM(reasoning_tokens), 0) AS reasoning_tokens,
+                          COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens,
+                          COALESCE(SUM(cache_write_tokens), 0) AS cache_write_tokens,
+                          COALESCE(SUM(total_tokens), 0) AS total_tokens,
+                          COALESCE(SUM(cost_usd), 0.0) AS cost_usd,
+                          COUNT(cost_usd) AS priced_calls,
+                          COALESCE(AVG(latency_ms), 0) AS avg_latency_ms,
+                          COALESCE(MAX(latency_ms), 0) AS max_latency_ms
+                   FROM token_usage WHERE session_id = ?
+                   GROUP BY profile_id ORDER BY MAX(created_at) DESC""",
+                (session_id,),
+            ).fetchall()
+            latency_rows = self._conn.execute(
+                """SELECT COALESCE(NULLIF(profile_id, ''), 'unknown') AS profile_id,
+                          latency_ms FROM token_usage
+                   WHERE session_id = ? AND latency_ms > 0""",
+                (session_id,),
+            ).fetchall()
+        latencies: dict[str, list[int]] = {}
+        for row in latency_rows:
+            latencies.setdefault(str(row["profile_id"]), []).append(int(row["latency_ms"]))
+        result: list[dict] = []
+        for row in rows:
+            item = dict(row)
+            item["cost_usd"] = (
+                round(float(item.get("cost_usd") or 0.0), 6)
+                if int(item.get("priced_calls") or 0) > 0
+                else None
+            )
+            item.pop("priced_calls", None)
+            values = latencies.get(str(item["profile_id"]), [])
+            if values:
+                ordered = sorted(values)
+                # Nearest-rank p95: small samples still get a real observed value.
+                index = max(0, min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1)))))
+                item["p95_latency_ms"] = ordered[index]
+            else:
+                item["p95_latency_ms"] = 0
+            result.append(item)
+        return result
+
+
+    def last_model_call(self, session_id: str) -> dict | None:
+        """Latest persisted real call metadata for the runtime receipt."""
+        with self._lock:
+            row = self._conn.execute(
+                """SELECT model, provider, profile_id, fallback_from, latency_ms,
+                          input_tokens, output_tokens, reasoning_tokens,
+                          cache_read_tokens, cache_write_tokens, total_tokens,
+                          cost_usd, created_at
+                   FROM token_usage WHERE session_id = ? ORDER BY id DESC LIMIT 1""",
+                (session_id,),
+            ).fetchone()
+        return dict(row) if row else None
 
 
     @staticmethod

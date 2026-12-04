@@ -23,15 +23,23 @@ class StatusMixin:
     """Extracted methods; behaviour unchanged."""
 
     def status(self, session_id: str | None = None) -> dict:
-        # 凭据可来自配置或环境变量（SPARK_* / DEEPSEEK_API_KEY 等）：只读配置字段
-        # 会把"环境变量供 key"的部署误显示成未配置。
-        key = env_api_key(self.cfg) or self.cfg.provider.api_key or ""
         sid = str(session_id or self.session_id or "")
         runtime = self.runtime_for(sid) if session_id else self._current_runtime
         loop = runtime.loop if runtime is not None else self.loop
+        eff_cfg = getattr(loop, "cfg", self.cfg) if loop is not None else self.cfg
+        # 凭据可来自配置或环境变量（SPARK_* / DEEPSEEK_API_KEY 等）：只读配置字段
+        # 会把"环境变量供 key"的部署误显示成未配置。
+        key = env_api_key(eff_cfg) or eff_cfg.provider.api_key or ""
+        session_row = self.store.get_session(sid) or {}
+        runtime_profile = str(getattr(eff_cfg, "active_profile_id", "") or "")
+        session_profile = str(session_row.get("model_profile_id") or "")
+        profile = next(
+            (p for p in eff_cfg.model_profiles if p.id == runtime_profile), None
+        )
+        provider_live = loop.provider if loop is not None else None
         usage = {
             "used": 0,
-            "limit": self.cfg.context.max_context_tokens,
+            "limit": eff_cfg.context.max_context_tokens,
             "percent": 0.0,
         }
         plan: list[dict] = []
@@ -43,10 +51,26 @@ class StatusMixin:
                 logger.debug("查询 loop usage 失败", exc_info=True)
             plan = list(loop.registry.plan)
         session_tokens = self.store.session_token_usage(
-            sid, model=self.cfg.provider.model
+            sid, model=eff_cfg.provider.model
         )
         session_cost_usd = session_tokens.get("cost_usd")
         cost_limit = float(getattr(self.cfg.agent, "max_session_cost_usd", 0) or 0)
+        last_call = self.store.last_model_call(sid)
+        live_call = getattr(loop, "_last_model_call", None) if loop is not None else None
+        # Durable row supplies tokens/cost; live probe supplies the latest key
+        # slot and a latency even when the row has not been written yet.
+        receipt = dict(last_call or {})
+        receipt.update(live_call or {})
+        actual_model = str(
+            receipt.get("actual_model")
+            or receipt.get("model")
+            or getattr(provider_live, "active_model", eff_cfg.provider.model)
+        )
+        fallback_from = (
+            receipt.get("fallback_from")
+            or getattr(provider_live, "fallback_from", None)
+            or None
+        )
         return {
             "session_id": sid,
             "session_tokens": session_tokens,
@@ -59,6 +83,7 @@ class StatusMixin:
                     else None
                 ),
                 "by_model": self.store.session_usage_by_model(sid),
+                "by_profile": self.store.session_usage_by_profile(sid),
             },
             "routing": self.cfg.routing_decision,
             "workdir": str(self.workdir),
@@ -72,25 +97,46 @@ class StatusMixin:
                 "show_notices": self.cfg.agent.show_notices,
             },
             "env": self.env_info,
-            "model": self.cfg.provider.model,
+            "model": eff_cfg.provider.model,
             # 实际在答的模型：主模型失败并成功回退时与 model 不同。
-            "model_actual": getattr(
-                loop.provider if loop is not None else None,
-                "active_model",
-                self.cfg.provider.model,
-            ),
-            "model_fallback_from": getattr(
-                loop.provider if loop is not None else None,
-                "fallback_from",
-                None,
-            ),
-            "provider": self.cfg.provider.name,
+            "model_actual": actual_model,
+            "model_fallback_from": fallback_from,
+            "provider": eff_cfg.provider.name,
+            "model_runtime": {
+                "profile_id": runtime_profile,
+                "profile_name": profile.name if profile is not None else "",
+                "configured_model": eff_cfg.provider.model,
+                "actual_model": actual_model,
+                "fallback_from": fallback_from,
+                "key_pool_size": sum(
+                    1
+                    for key in (getattr(provider_live, "_key_pool", []) or [])
+                    if key
+                ),
+                "last_key_slot": int(
+                    getattr(provider_live, "last_key_slot", 0) or 0
+                ),
+                "session_profile_id": session_profile,
+                "session_profile_name": next(
+                    (
+                        p.name
+                        for p in eff_cfg.model_profiles
+                        if p.id == session_profile
+                    ),
+                    "",
+                ),
+                "profile_drift": bool(
+                    session_profile and session_profile != runtime_profile
+                ),
+                "last_call": receipt,
+                "last_call_persisted": last_call,
+            },
             # 生效值，不是基线值：激活的审批档案会覆盖 agent.approval
             # （见 AgentLoop._approval_mode）。此前这里读基线，档案生效时
             # UI 会显示错误的审批模式。
             "approval": self._effective_approval(loop),
             "approval_base": self.cfg.agent.approval,
-            "base_url": self.cfg.provider.base_url,
+            "base_url": eff_cfg.provider.base_url,
             "api_key_masked": mask_secret(key),
             "has_api_key": bool(key),
             "mcp_servers": [s.name for s in self.cfg.mcp_servers],
@@ -100,7 +146,7 @@ class StatusMixin:
             "last_error": self.store.get_session_error(sid),
             "model_status": self.model_status(loop),
             "lease": runtime.lease_snapshot() if runtime is not None else None,
-            **self._demo_flags(key, loop),
+            **self._demo_flags(key, loop, eff_cfg),
         }
 
 
@@ -108,7 +154,8 @@ class StatusMixin:
         """Return a structured config issue, or None when a real turn can start."""
         loop = loop or self.loop
         live = loop.provider if loop is not None else None
-        return provider_preflight(self.cfg, live)
+        cfg = getattr(loop, "cfg", self.cfg) if loop is not None else self.cfg
+        return provider_preflight(cfg, live)
 
 
     def model_status(self, loop=None) -> dict:
@@ -118,14 +165,14 @@ class StatusMixin:
         return {"ready": False, "issue": issue.to_dict()}
 
 
-    def _demo_flags(self, key: str, loop=None) -> dict:
+    def _demo_flags(self, key: str, loop=None, cfg=None) -> dict:
         """``demo_mode`` 只代表用户显式选择的 Mock 展示模式。
 
         缺 Key、模型没下载、端点连不上都是真实配置错误，交给
         ``model_status`` 如实呈现；绝不把错误伪装成“演示模式”，也不让
         Mock 在真实配置下顶班。
         """
-        provider_name = str(self.cfg.provider.name)
+        provider_name = str((cfg or self.cfg).provider.name)
         loop = loop or self.loop
         live = loop.provider if loop is not None else None
         is_mock = live is not None and live.__class__.__name__ == "MockProvider"

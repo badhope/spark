@@ -129,6 +129,9 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         self._last_checkpoint_id: int | None = None
         self._turn_graph = None  # LangGraph 状态机（首次 iter_turn 编译缓存）
         self._last_round: dict[str, Any] = {"tool_calls": [], "text": "", "error": None}
+        #: Latest provider round metadata for the Web runtime receipt. It is
+        #: process-local (the durable copy lives in token_usage).
+        self._last_model_call: dict[str, Any] | None = None
         self._turn_metrics: Any = None  # 当前 turn 的本地延迟快照
         self._otel_span: Any = None  # 当前 turn 的观测 span（trace=turn）
         self._active_children: list[AgentLoop] = []
@@ -415,10 +418,21 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                 output_est,
                 reasoning_est,
                 source=source,
-                model=self.cfg.provider.model,
+                model=(
+                    str(getattr(self.provider, "active_model", "") or "")
+                    or self.cfg.provider.model
+                ),
                 provider=str(self.cfg.provider.name),
                 cache_read_tokens=cache_read,
                 cache_write_tokens=cache_write,
+                profile_id=str(getattr(self.cfg, "active_profile_id", "") or ""),
+                fallback_from=str(
+                    getattr(self.provider, "fallback_from", "") or ""
+                ),
+                latency_ms=int(
+                    (getattr(self, "_last_model_call", None) or {}).get("latency_ms", 0)
+                    or 0
+                ),
             )
             # P2 replay：turn 级聚合（replay flush 用，失败不影响主流程）
             totals = getattr(self, "_turn_usage_totals", None)
@@ -830,6 +844,8 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             self.reported_usage: dict[str, int] | None = None
             self.error: str | None = None
             self.aborted = False
+            self.latency_ms = 0
+            self.started_at = time.monotonic()
 
     def _round_preflight(self, rounds: int) -> tuple[TurnEvent | None, str | None]:
         if self.cancelled:
@@ -945,6 +961,10 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                 data={"error": info.to_dict()},
             )
             return
+        finally:
+            buffer.latency_ms = max(
+                0, int((time.monotonic() - buffer.started_at) * 1000)
+            )
 
     def _tool_guard_events(
         self, tool_calls: list[ToolCall]
@@ -1005,6 +1025,27 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         self._reported_usage = None  # P1：本轮流式真实 usage
         async for event in self._stream_round(messages, buffer):
             yield event
+        # Keep both the live receipt and the durable row on the same truth:
+        # the model that actually answered, not just the configured head.
+        self._last_model_call = {
+            "profile_id": str(getattr(self.cfg, "active_profile_id", "") or ""),
+            "configured_model": str(self.cfg.provider.model or ""),
+            "actual_model": str(
+                getattr(self.provider, "active_model", "") or self.cfg.provider.model
+            ),
+            "fallback_from": str(
+                getattr(self.provider, "fallback_from", "") or ""
+            ),
+            "key_slot": int(getattr(self.provider, "last_key_slot", 0) or 0),
+            "key_pool_size": sum(
+                1
+                for key in (getattr(self.provider, "_key_pool", []) or [])
+                if key
+            ),
+            "latency_ms": int(getattr(buffer, "latency_ms", 0) or 0),
+            "error": buffer.error or "",
+            "at": int(time.time()),
+        }
         if buffer.aborted:
             self._last_round["error"] = buffer.error
             return

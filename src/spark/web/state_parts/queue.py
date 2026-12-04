@@ -64,6 +64,7 @@ class QueueMixin:
             workdir,
             self.cfg.provider.model,
             title=str(task.get("title") or "[queue] task")[:120],
+            model_profile_id=self.cfg.active_profile_id,
         )
         runtime = self.get_runtime(session_id)
         if runtime is None:
@@ -345,6 +346,7 @@ class QueueMixin:
                 spec.workdir,
                 self.cfg.provider.model,
                 title=f"autopilot: {spec.prompt[:60]}",
+                model_profile_id=self.cfg.active_profile_id,
             )
             fresh = new_state(
                 run_id=spec.task_id or session_id,

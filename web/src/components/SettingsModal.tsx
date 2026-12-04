@@ -3,6 +3,7 @@ import type { FullConfig, HookEntry, McpServer, ModelDiscoveryResult, ProbeResul
 import { discoverModels, fetchConfig, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
 import ModelProfilesSection from "./ModelProfilesSection"
+import ModelRuntimeCard from "./ModelRuntimeCard"
 import { McpRegistryModal } from "./McpRegistryModal"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
@@ -1090,6 +1091,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   )}
                 </div>
               </section>
+              <ModelRuntimeCard lang={lang} />
               <ModelProfilesSection lang={lang} hasUnsavedChanges={dirtyRef.current.cfg} onActivated={handleProfileActivated} />
 
             </div>

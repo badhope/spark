@@ -30,6 +30,7 @@ class AutomationsMixin:
                     self.workdir,
                     self.cfg.provider.model,
                     title=f"[auto] {task.get('name') or aid}",
+                    model_profile_id=self.cfg.active_profile_id,
                 )
                 runtime = self.get_runtime(session_id)
                 if runtime is None:

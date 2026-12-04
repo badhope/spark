@@ -77,7 +77,9 @@ export interface Status {
     budget_usd: number | null
     remaining_usd: number | null
     by_model: CostBreakdownRow[]
+    by_profile?: ProfileBreakdownRow[]
   }
+  model_runtime?: ModelRuntime
   routing?: Record<string, unknown>
   /** Configuration check computed before the next turn. */
   model_status?: { ready: boolean; issue?: ModelErrorInfo | null }
@@ -209,7 +211,6 @@ export interface ApprovalProfile {
   approval: string
   tools?: string[]
   system_prompt?: string
-  model_profile_id?: string
 }
 
 export interface HookEntry {
@@ -391,6 +392,7 @@ export interface SessionRow {
   keywords?: string | null
   workdir: string
   model: string
+  model_profile_id?: string
   created_at: number
   updated_at: number
   /** 0/undefined = active; epoch seconds = archived. */
@@ -437,6 +439,56 @@ export interface ApprovalInfo {
   tool?: string
   /** Exact arguments the tool will run with. */
   arguments?: Record<string, unknown>
+}
+
+export interface ProfileBreakdownRow {
+  profile_id: string
+  calls: number
+  input_tokens: number
+  output_tokens: number
+  reasoning_tokens: number
+  cache_read_tokens: number
+  cache_write_tokens: number
+  total_tokens: number
+  cost_usd: number | null
+  avg_latency_ms: number
+  max_latency_ms: number
+  p95_latency_ms: number
+}
+
+export interface ModelCallReceipt {
+  model?: string
+  provider?: string
+  profile_id?: string
+  configured_model?: string
+  actual_model?: string
+  fallback_from?: string
+  key_slot?: number
+  key_pool_size?: number
+  latency_ms?: number
+  input_tokens?: number
+  output_tokens?: number
+  reasoning_tokens?: number
+  total_tokens?: number
+  cost_usd?: number | null
+  created_at?: number
+  at?: number
+  error?: string
+}
+
+export interface ModelRuntime {
+  profile_id: string
+  profile_name: string
+  configured_model: string
+  actual_model: string
+  fallback_from?: string | null
+  key_pool_size: number
+  last_key_slot: number
+  session_profile_id: string
+  session_profile_name: string
+  profile_drift: boolean
+  last_call?: ModelCallReceipt | null
+  last_call_persisted?: ModelCallReceipt | null
 }
 
 export interface CostBreakdownRow {

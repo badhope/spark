@@ -201,12 +201,28 @@ def _handle_models_activate_locked(handler: HandlerBase, body: dict) -> None:
         return
     activate_model_profile(state.cfg, profile)
     _save_config(state.cfg)
+    _bind_session_profile(state, profile.id)
     try:
         state.rebuild_loop(session_id=state.session_id)
     except SparkError as exc:
         handler._json(400, {"error": str(exc)})
         return
     handler._json(200, {"ok": True, "status": state.status()})
+
+
+def _bind_session_profile(state, profile_id: str) -> None:
+    """Keep the current session's own model binding in sync with activation.
+
+    Unit tests use a lightweight state stub without a store; the binding is a
+    web persistence concern, so a missing store must not break activation.
+    """
+    sid = str(getattr(state, "session_id", "") or "")
+    store = getattr(state, "store", None)
+    if store is not None and sid:
+        store.set_session_model_profile(sid, profile_id)
+    runtime = state.runtime_for(sid) if hasattr(state, "runtime_for") else None
+    if runtime is not None:
+        runtime.model_profile_id = profile_id
 
 
 def _profile_testable(profile) -> bool:
@@ -334,6 +350,7 @@ def _handle_demo_toggle(handler: HandlerBase, body: dict) -> None:
                 state.cfg.provider.api_key = None
                 state.cfg.provider.api_key_env = ""
                 state.cfg.active_profile_id = ""
+                _bind_session_profile(state, "")
             else:
                 from spark.config import activate_model_profile
 
@@ -350,6 +367,7 @@ def _handle_demo_toggle(handler: HandlerBase, body: dict) -> None:
                     )
                     return
                 activate_model_profile(state.cfg, saved)
+                _bind_session_profile(state, str(saved.id or ""))
             _save_config(state.cfg)
             try:
                 state.rebuild_loop(session_id=state.session_id)

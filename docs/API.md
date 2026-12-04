@@ -26,7 +26,7 @@
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/api/status?session_id=` | 会话 / 沙箱模式 / 审批模式 / 上下文用量 / 计划列表 / 环境信息；带 `session_id` 可查后台/IDE 会话而不切换当前指针 |
+| `GET` | `/api/status?session_id=` | 会话 / 沙箱模式 / 审批模式 / 上下文用量 / 计划列表 / 环境信息；带 `session_id` 可查后台/IDE 会话而不切换当前指针。返回 `model_runtime`（配置/实际模型、回退、Key 池序号、会话绑定、最近调用回执）与 `session_cost.by_profile` |
 | `GET` | `/api/config` | 设置视图（部分敏感值打码，并非全部配置）：provider、agent、context（含 `agents_md` / `repo_map_max_chars` / `knowledge_*`）、memory（含 `embedding_*` / `rerank_model`）、mcp_servers、hooks（含 `on_deny`）、replay、updater，以及 `permission_rules` / `approval_profiles` / `active_approval_profile_id` |
 | `GET` | `/api/models` | 模型 profile 列表：`active`、`testable`、`api_key_env`、`api_keys_count`、`fallback_models`、`small_model`；不返回任何 Key 明文；演示备份档案不展示 |
 | `GET` | `/api/agents_md` | 读取工作目录内 AGENTS.md 的内容与状态 |
@@ -63,8 +63,9 @@
 | `POST` | `/api/presence/heartbeat` | `{session_id?}` | 刷新设备在线心跳并续租当前会话；需要设备令牌，返回设备公开信息与 `lease` |
 | `POST` | `/api/models/save` | `{name, base_url, model, provider, api_key, api_key_env?, api_keys?, fallback_models?, small_model?, id?}` | 新建或更新模型 profile；`api_key` 留空且端点未变时保留旧 Key |
 | `POST` | `/api/models/delete` | `{id}` | 删除 profile；若删除的是活跃 profile 则清空 `active_profile_id` |
-| `POST` | `/api/models/activate` | `{id}` | 切换活跃 profile 并重建 AgentLoop；agent 忙时 `409` |
+| `POST` | `/api/models/activate` | `{id}` | 应用 profile 到当前会话并设为新会话默认，更新 `sessions.model_profile_id` 后重建 AgentLoop；agent 忙时 `409`。旧会话仍按各自绑定档案运行 |
 | `POST` | `/api/models/test` | `{id, rounds?}` | 用该档案自己的 Base URL / Key / Model 探活，不向前端回传 Key；仅 OpenAI 兼容或 Ollama 端点可测 |
+| `GET` | `/api/cost` | - | 当前会话 token/成本汇总、`by_model` 与 `by_profile`（按模型档案聚合调用、tokens、成本、p95 延迟） |
 | `POST` | `/api/demo` | `{demo: true/false}` | 一键进入/退出 Mock 展示模式；进入前把真实 provider 保存为 `__last_real__` 档案，退出原样恢复；无真实档案退出返回 `409`，非布尔参数 `400`；agent 忙时 `409` |
 | `POST` | `/api/agents_md` | `{content}` | 写工作目录内的 AGENTS.md（文件名受白名单校验） |
 | `POST` | `/api/memory` | `{action}` | `add`（content/type/importance）/ `delete`（id）/ `optimize` |

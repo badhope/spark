@@ -45,7 +45,8 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `POST` | `/api/session/lease` | `{action, session_id?, takeover?}` | `status` / `acquire` / `renew` / `release` / `takeover`; others get `409 lease_held` |
 | `POST` | `/api/models/save` | `{name, base_url, model, provider, api_key, api_key_env?, api_keys?, fallback_models?, small_model?, id?}` | Create or update a model profile; blank `api_key` keeps the old key when the endpoint is unchanged |
 | `POST` | `/api/models/delete` | `{id}` | Delete a profile; clearing the active one resets `active_profile_id` |
-| `POST` | `/api/models/activate` | `{id}` | Activate a profile and rebuild the AgentLoop; `409` while busy |
+| `POST` | `/api/models/activate` | `{id}` | Apply a profile to the current session and make it the default for new sessions; persists `sessions.model_profile_id` then rebuilds the AgentLoop; `409` while busy. Older sessions keep their own bound profile |
+| `GET` | `/api/cost` | - | Current-session token/cost rollup plus `by_model` and `by_profile` (calls, tokens, cost, p95 latency per model profile) |
 | `POST` | `/api/models/test` | `{id, rounds?}` | Probe with the profile's own Base URL / key / model without returning the key; only OpenAI-compatible or Ollama endpoints |
 | `POST` | `/api/demo` | `{demo: true/false}` | Enter/exit Mock demo mode in one click; saves the live provider as the `__last_real__` profile before entering and restores it on exit; `409` when no live profile exists, `400` for non-boolean input, `409` while busy |
 | `POST` | `/api/agents_md` | `{content}` | Write the AGENTS.md inside the workdir (filename validated) |

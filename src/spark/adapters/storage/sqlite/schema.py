@@ -9,7 +9,7 @@ from pathlib import Path
 class SchemaMixin:
     """Schema and migration methods."""
 
-    SCHEMA_VERSION = 9
+    SCHEMA_VERSION = 10
 
     def _init(self) -> None:
         with self._lock:
@@ -25,7 +25,8 @@ class SchemaMixin:
                     last_error TEXT NOT NULL DEFAULT '',
                     archived_at INTEGER NOT NULL DEFAULT 0,
                     pinned_at INTEGER NOT NULL DEFAULT 0,
-                    owner_id TEXT NOT NULL DEFAULT 'admin'
+                    owner_id TEXT NOT NULL DEFAULT 'admin',
+                    model_profile_id TEXT NOT NULL DEFAULT ''
                 );
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,6 +98,9 @@ class SchemaMixin:
                     cost_usd REAL,
                     model TEXT NOT NULL DEFAULT '',
                     provider TEXT NOT NULL DEFAULT '',
+                    profile_id TEXT NOT NULL DEFAULT '',
+                    fallback_from TEXT NOT NULL DEFAULT '',
+                    latency_ms INTEGER NOT NULL DEFAULT 0,
                     source TEXT NOT NULL DEFAULT 'estimated',
                     created_at INTEGER NOT NULL
                 );
@@ -274,6 +278,7 @@ class SchemaMixin:
             (7, self._migrate_v7),
             (8, self._migrate_v8),
             (9, self._migrate_v9),
+            (10, self._migrate_v10),
         ):
             if current < version:
                 step()
@@ -324,6 +329,37 @@ class SchemaMixin:
             )
         except sqlite3.OperationalError:
             pass
+
+
+    def _migrate_v10(self) -> None:
+        """v10: bind sessions to a model profile and record the real call chain."""
+        for _table, _column, ddl in (
+            (
+                "sessions",
+                "model_profile_id",
+                "ALTER TABLE sessions ADD COLUMN model_profile_id TEXT NOT NULL DEFAULT ''",
+            ),
+            (
+                "token_usage",
+                "profile_id",
+                "ALTER TABLE token_usage ADD COLUMN profile_id TEXT NOT NULL DEFAULT ''",
+            ),
+            (
+                "token_usage",
+                "fallback_from",
+                "ALTER TABLE token_usage ADD COLUMN fallback_from TEXT NOT NULL DEFAULT ''",
+            ),
+            (
+                "token_usage",
+                "latency_ms",
+                "ALTER TABLE token_usage ADD COLUMN latency_ms INTEGER NOT NULL DEFAULT 0",
+            ),
+        ):
+            try:
+                self._conn.execute(ddl)
+            except sqlite3.OperationalError:
+                # Fresh databases already create the column in _init().
+                pass
 
 
     def _migrate_v4(self) -> None:

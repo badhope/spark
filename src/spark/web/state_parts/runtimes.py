@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from spark.asyncutil import run_coroutine_sync
+from spark.config import activate_model_profile
 from spark.core.loop import AgentLoop
 from spark.providers.factory import create_provider
 from spark.tools.mcp_bridge import McpBridge
@@ -28,12 +29,17 @@ class RuntimesMixin:
         """Create a session owned by ``owner_id`` and make it current for that owner."""
         owner = str(owner_id or "admin")
         sid = self.store.create_session(
-            self.workdir, self.cfg.provider.model, title=title, owner_id=owner
+            self.workdir,
+            self.cfg.provider.model,
+            title=title,
+            owner_id=owner,
+            model_profile_id=self.cfg.active_profile_id,
         )
         runtime = self.get_runtime(sid)
         if runtime is not None:
             runtime.owner_id = owner
             runtime.role = "admin" if owner in {"", "admin", "local"} else "member"
+            runtime.model_profile_id = self.cfg.active_profile_id
         if owner in {"", "admin", "local"}:
             self._owner_session[owner] = sid
             self.switch_session(sid)
@@ -62,8 +68,15 @@ class RuntimesMixin:
         if not sid:
             return None
         runtime = self._runtimes.get(sid)
+        if runtime is not None and not runtime.model_profile_id:
+            row = self.store.get_session(sid)
+            if row:
+                runtime.model_profile_id = str(row.get("model_profile_id") or "")
         if runtime is None and create:
             runtime = SessionRuntime(session_id=sid)
+            row = self.store.get_session(sid)
+            if row:
+                runtime.model_profile_id = str(row.get("model_profile_id") or "")
             self._runtimes[sid] = runtime
         return runtime
 
@@ -89,6 +102,12 @@ class RuntimesMixin:
         if runtime.loop is None:
             self.rebuild_loop(session_id=sid)
             return True
+        # A bound session whose loop still carries another profile must be
+        # rebuilt before it becomes current. Never do that while it streams.
+        bound = str(runtime.model_profile_id or "")
+        live = str(getattr(runtime.loop.cfg, "active_profile_id", "") or "")
+        if bound and bound != live and not runtime.busy:
+            self._prepare_runtime(runtime)
         self._current_runtime = runtime
         self.session_id = sid
         if previous and previous != sid:
@@ -324,7 +343,10 @@ class RuntimesMixin:
             session_id = latest["id"] if latest else None
         if session_id is None:
             session_id = self.store.create_session(
-                self.workdir, self.cfg.provider.model, title="untitled"
+                self.workdir,
+                self.cfg.provider.model,
+                title="untitled",
+                model_profile_id=self.cfg.active_profile_id,
             )
         runtime = self.get_runtime(session_id)
         if runtime is None:  # pragma: no cover - get_runtime(create=True) always returns
@@ -340,10 +362,31 @@ class RuntimesMixin:
             )
 
 
+    def _loop_cfg_for_runtime(self, runtime: SessionRuntime):
+        """Resolve the config a runtime must run with.
+
+        The current session keeps the live global config (so settings changes
+        apply immediately). A session bound to another profile gets a private
+        snapshot, which is what makes per-session binding real rather than a
+        display-only label.
+        """
+        member = runtime.role == "member"
+        profile_id = str(runtime.model_profile_id or "")
+        snapshot = member or (profile_id and profile_id != self.cfg.active_profile_id)
+        loop_cfg = self.cfg.model_copy(deep=True) if snapshot else self.cfg
+        if profile_id:
+            profile = next(
+                (p for p in loop_cfg.model_profiles if p.id == profile_id), None
+            )
+            if profile is not None:
+                activate_model_profile(loop_cfg, profile)
+        return loop_cfg
+
+
     def _build_loop(self, runtime: SessionRuntime) -> AgentLoop:
         """Build a loop bound to one runtime (no current-pointer side effects)."""
         member = runtime.role == "member"
-        loop_cfg = self.cfg.model_copy(deep=True) if member else self.cfg
+        loop_cfg = self._loop_cfg_for_runtime(runtime)
         if member:
             loop_cfg.agent.system_prompt = MEMBER_SYSTEM_PROMPT
             loop_cfg.agent.chat_only = True

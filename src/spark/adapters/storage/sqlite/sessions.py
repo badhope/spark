@@ -24,15 +24,26 @@ class SessionsMixin:
         title: str = "untitled",
         *,
         owner_id: str = "admin",
+        model_profile_id: str = "",
     ) -> str:
         """Create a new session row and return its id."""
         sid = uuid.uuid4().hex[:12]
         now = int(time.time())
         with self._lock:
             self._conn.execute(
-                "INSERT INTO sessions (id, workdir, model, created_at, updated_at, title, owner_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (sid, str(workdir.resolve()), model, now, now, title, str(owner_id or "admin")),
+                "INSERT INTO sessions "
+                "(id, workdir, model, created_at, updated_at, title, owner_id, model_profile_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    sid,
+                    str(workdir.resolve()),
+                    model,
+                    now,
+                    now,
+                    title,
+                    str(owner_id or "admin"),
+                    str(model_profile_id or ""),
+                ),
             )
             # 新会话必须立刻进标题索引：此前只靠启动时的 backfill 兜底，
             # 本次进程内新建的会话标题在重启前一直搜不到。
@@ -52,7 +63,7 @@ class SessionsMixin:
         """
         sql = (
             "SELECT id, workdir, model, created_at, updated_at, title, keywords, "
-            "archived_at, pinned_at, owner_id FROM sessions"
+            "archived_at, pinned_at, owner_id, model_profile_id FROM sessions"
         )
         clauses: list[str] = []
         params: list[object] = []
@@ -81,6 +92,17 @@ class SessionsMixin:
                 "SELECT * FROM sessions WHERE id = ?", (session_id,)
             ).fetchone()
             return dict(row) if row else None
+
+
+    def set_session_model_profile(self, session_id: str, profile_id: str) -> dict | None:
+        """Bind one session to a model profile without changing its activity time."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE sessions SET model_profile_id = ? WHERE id = ?",
+                (str(profile_id or ""), session_id),
+            )
+            self._conn.commit()
+        return self.get_session(session_id)
 
 
     def pin_session(self, session_id: str, pinned: bool = True) -> dict | None:

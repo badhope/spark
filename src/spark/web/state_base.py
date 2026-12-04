@@ -202,6 +202,10 @@ class SessionRuntime:
     #: whether settings/terminal APIs are reachable.
     owner_id: str = "admin"
     role: str = "admin"
+    #: Model profile this session was created with. The loop is built from a
+    #: snapshot when this differs from the global active profile, so switching
+    #: an old chat can never silently answer with the newest global model.
+    model_profile_id: str = ""
     _lease_lock: Any = field(
         default_factory=threading.RLock, repr=False, compare=False
     )

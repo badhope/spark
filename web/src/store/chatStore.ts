@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import type { ChatEvent, GoalState, PlanStep, ChatAttachment, ModelErrorInfo } from "../types"
-import { streamChat, fetchHistory, fetchSessionPending, followSessionEvents, deleteMessage as deleteMessageApi, truncateFromMessage as truncateFromMessageApi, runInlineShell, fetchReplays, setMessageFeedback } from "../api"
+import { streamChat, fetchHistory, fetchSessionPending, followSessionEvents, deleteMessage as deleteMessageApi, truncateFromMessage as truncateFromMessageApi, runInlineShell, fetchReplays, setMessageFeedback, fetchStatus } from "../api"
 import { useSessionStore } from "./sessionStore"
 import { useSessionRuntimeStore } from "./sessionRuntime"
 import { useUiStore } from "./uiStore"
@@ -1039,6 +1039,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
         if (useSessionStore.getState().status?.session_id === turnSessionId) {
           useSessionStore.getState().setApproval(null)
         }
+      }
+      if (useSessionStore.getState().status?.session_id === turnSessionId) {
+        // The runtime receipt (actual model / fallback / latency / cost) is
+        // written by the backend at round end; refresh it before the user
+        // clicks back into settings.
+        fetchStatus()
+          .then((s) => useSessionStore.getState().setStatus(s))
+          .catch(() => undefined)
       }
       await useSessionStore.getState().refreshSessions()
       // Attach database ids to the messages just produced. Without this the

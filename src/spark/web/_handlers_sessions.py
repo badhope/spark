@@ -131,6 +131,7 @@ def _handle_sessions_new(handler: HandlerBase, body: dict) -> None:
             state.cfg.provider.model,
             title=str(body.get("title") or "IDE 会话"),
             owner_id=owner,
+            model_profile_id=state.cfg.active_profile_id,
         )
         runtime = state.get_runtime(sid)
         if runtime is not None:
@@ -138,6 +139,7 @@ def _handle_sessions_new(handler: HandlerBase, body: dict) -> None:
             # surface and system prompt are derived from runtime.role.
             runtime.owner_id = owner
             runtime.role = "admin" if owner == "admin" else "member"
+            runtime.model_profile_id = state.cfg.active_profile_id
         runtime = state.ensure_runtime(sid)
         if runtime is None:  # pragma: no cover - get_runtime(create=True) always returns
             handler._json(500, {"error": "cannot create isolated session"})
@@ -640,7 +642,10 @@ def _handle_session_import(handler: HandlerBase, body: dict) -> None:
     title = str(payload.get("title") or "导入会话").strip()[:80] or "导入会话"
     with state.turn_lock:
         sid = state.store.create_session(
-            state.workdir, state.cfg.provider.model, title=title
+            state.workdir,
+            state.cfg.provider.model,
+            title=title,
+            model_profile_id=state.cfg.active_profile_id,
         )
         from spark.models import ChatMessage
 

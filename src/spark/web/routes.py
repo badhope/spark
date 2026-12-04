@@ -825,6 +825,9 @@ def build_handler_class(html: str):
                             state.session_id, model=state.cfg.provider.model
                         ),
                         "by_model": state.store.session_usage_by_model(state.session_id),
+                        "by_profile": state.store.session_usage_by_profile(
+                            state.session_id
+                        ),
                         "budget_usd": float(
                             getattr(state.cfg.agent, "max_session_cost_usd", 0) or 0
                         )
