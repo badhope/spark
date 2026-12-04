@@ -11,6 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 URL="${SPARK_OPS_URL:-https://spark.badhope.top/_ops}"
+URL="${URL%/}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 TAR="/tmp/spark-ops-${STAMP}.tgz"
 HEALTH_URL="${URL%/_ops}/"
