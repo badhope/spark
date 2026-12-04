@@ -51,6 +51,21 @@ export const IconPencil = (p: P) =>
       <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
     </>
   ))
+export const IconMore = (p: P) =>
+  base(p, (
+    <>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </>
+  ))
+export const IconArchive = (p: P) =>
+  base(p, (
+    <>
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" />
+    </>
+  ))
 export const IconRefresh = (p: P) =>
   base(p, (
     <>

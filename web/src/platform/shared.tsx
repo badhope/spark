@@ -1,8 +1,8 @@
 // i18n-exempt: 平台新页面中文首发；F2 拆 i18n 命名空间时统一迁移
-import type { ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import type { SessionRow } from "../types"
 import { cls } from "../components/ui"
-import { IconChevronRight, IconFolder, IconChat, IconPin } from "../components/icons"
+import { IconArchive, IconChevronRight, IconFolder, IconChat, IconMore, IconPencil, IconPin, IconTrash } from "../components/icons"
 
 export function baseName(path: string): string {
   const clean = (path || "").replace(/\/+$/, "")
@@ -91,6 +91,9 @@ export function SessionRowItem({
   running,
   onOpen,
   onPin,
+  onRename,
+  onArchive,
+  onDelete,
   dense,
   unread,
   showWorkdir = true,
@@ -100,15 +103,32 @@ export function SessionRowItem({
   running?: boolean
   onOpen: (id: string) => void
   onPin?: (id: string, pinned: boolean) => void
+  onRename?: (id: string) => void
+  onArchive?: (id: string, archived: boolean) => void
+  onDelete?: (id: string) => void
   dense?: boolean
   unread?: boolean
   showWorkdir?: boolean
 }) {
   const pinned = Boolean(row.pinned_at)
+  const archived = Boolean(row.archived_at)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const hasActions = Boolean(onRename || onArchive || onDelete)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: PointerEvent) => {
+      if (!actionsRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener("pointerdown", close)
+    return () => document.removeEventListener("pointerdown", close)
+  }, [menuOpen])
+
   return (
     <div
       className={cls(
-        "group flex w-full min-w-0 items-center gap-1 rounded-lg transition-colors hover:bg-hover",
+        "group relative flex w-full min-w-0 items-center gap-1 rounded-lg transition-colors hover:bg-hover",
         active && "bg-selected/60",
       )}
     >
@@ -128,6 +148,9 @@ export function SessionRowItem({
             <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
               {row.title && row.title !== "untitled" ? row.title : "未命名会话"}
             </span>
+            {archived && (
+              <span className="shrink-0 rounded border border-line px-1 text-[9px] leading-4 text-ink3">已归档</span>
+            )}
             {unread && (
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="未读" />
             )}
@@ -167,6 +190,54 @@ export function SessionRowItem({
         >
           <IconPin size={13} />
         </button>
+      )}
+      {hasActions && (
+        <div ref={actionsRef} className="relative mr-1 shrink-0">
+          <button
+            type="button"
+            aria-label="会话操作"
+            title="会话操作"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+            className={cls(
+              "flex h-8 w-8 items-center justify-center rounded-md text-ink3 hover:bg-hover hover:text-ink",
+              menuOpen ? "bg-hover text-ink" : "sm:opacity-0 sm:group-hover:opacity-100",
+            )}
+          >
+            <IconMore size={13} />
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-9 z-30 w-32 overflow-hidden rounded-lg border border-line bg-panel py-1 shadow-[var(--shadow)]">
+              {onRename && (
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onRename(row.id) }}
+                  className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-ink2 hover:bg-hover"
+                >
+                  <IconPencil size={12} /> 重命名
+                </button>
+              )}
+              {onArchive && (
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onArchive(row.id, !archived) }}
+                  className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-ink2 hover:bg-hover"
+                >
+                  <IconArchive size={12} /> {archived ? "恢复" : "归档"}
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onDelete(row.id) }}
+                  className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-err hover:bg-err/10"
+                >
+                  <IconTrash size={12} /> 删除
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

@@ -268,12 +268,30 @@ export async function pinSession(sessionId: string, pinned = true): Promise<Sess
   return body.session
 }
 
-export async function archiveSession(sessionId: string, archived = true): Promise<void> {
-  await fetchWithTimeout("/api/sessions/archive", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ session_id: sessionId, archived }),
-  })
+export async function archiveSession(
+  sessionId: string,
+  archived = true,
+): Promise<{ ok: boolean; status?: Status; session?: SessionRow }> {
+  return readJson(
+    await fetchWithTimeout("/api/sessions/archive", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, archived }),
+    }),
+  )
+}
+
+export async function renameSession(
+  sessionId: string,
+  title: string,
+): Promise<{ ok: boolean; status?: Status }> {
+  return readJson(
+    await fetchWithTimeout("/api/sessions/rename", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, title }),
+    }),
+  )
 }
 
 export async function fetchHistory(): Promise<{ session_id: string; messages: HistoryMessage[]; goal?: GoalState | null }> {

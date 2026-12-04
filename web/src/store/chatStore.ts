@@ -146,6 +146,8 @@ interface ChatState {
   setStreaming: (v: boolean) => void
   setItems: (items: ChatMsg[]) => void
   saveVisibleItems: (sessionId: string) => void
+  /** Delete a deleted session's cached bubbles so it cannot reappear later. */
+  dropSessionItems: (sessionId: string) => void
   setLoading: (v: boolean) => void
   setWebSearch: (v: boolean) => void
   addErrorItem: (text: string, error?: ModelErrorInfo) => void
@@ -243,6 +245,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (!sessionId) return
     const items = get().items
     set((s) => ({ itemsBySession: { ...s.itemsBySession, [sessionId]: items } }))
+  },
+  dropSessionItems: (sessionId) => {
+    if (!sessionId) return
+    set((s) => {
+      if (!(sessionId in s.itemsBySession)) return s
+      const itemsBySession = { ...s.itemsBySession }
+      delete itemsBySession[sessionId]
+      return { itemsBySession }
+    })
   },
   setLoading: (v) => set({ loading: v }),
   setWebSearch: (v) => {

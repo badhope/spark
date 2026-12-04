@@ -2,10 +2,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
+import { useUiStore } from "../store/uiStore"
 import { Button, cls } from "../components/ui"
 import { IconChevronRight, IconFolder, IconPlus, IconSearch, IconSettings, IconX } from "../components/icons"
 import { SessionRowItem, baseName } from "./shared"
+import { SessionRenameDialog } from "./SessionRenameDialog"
 import { ensureReadBaseline, isUnread, loadReadMap, markSessionRead, type ReadMap } from "../lib/sessionRead"
+import type { SessionRow } from "../types"
 
 type Props = {
   onOpenSession: (id: string) => void
@@ -32,10 +35,14 @@ export function ConversationSidebar({
   const currentId = useSessionStore((s) => s.status?.session_id)
   const streaming = useChatStore((s) => s.streaming)
   const handlePin = useSessionStore((s) => s.handlePin)
+  const handleArchive = useSessionStore((s) => s.handleArchive)
+  const handleDelete = useSessionStore((s) => s.handleDelete)
+  const handleRename = useSessionStore((s) => s.handleRename)
   const status = useSessionStore((s) => s.status)
   const [q, setQ] = useState("")
   const [workdir, setWorkdir] = useState("all")
   const [readMap, setReadMap] = useState<ReadMap>(() => loadReadMap())
+  const [renameRow, setRenameRow] = useState<SessionRow | null>(null)
 
   useEffect(() => {
     if (sessions.length > 0) setReadMap(ensureReadBaseline(sessions.map((s) => s.id)))
@@ -148,6 +155,21 @@ export function ConversationSidebar({
                 showWorkdir={variant !== "desktop"}
                 onOpen={open}
                 onPin={(id, pinned) => void handlePin(id, pinned)}
+                onRename={(id) => {
+                  const row = sessions.find((s) => s.id === id) ?? null
+                  setRenameRow(row)
+                }}
+                onArchive={(id, archived) => void handleArchive(id, archived)}
+                onDelete={(id) => {
+                  const row = sessions.find((s) => s.id === id)
+                  useUiStore.getState().requestConfirm({
+                    title: "删除会话？",
+                    message: `「${row?.title && row.title !== "untitled" ? row.title : "未命名会话"}」的消息和检查点会一起删除，且不可恢复。`,
+                    confirmLabel: "删除",
+                    danger: true,
+                    onConfirm: () => void handleDelete(id),
+                  })
+                }}
               />
             ))}
           </div>
@@ -180,6 +202,14 @@ export function ConversationSidebar({
           </button>
         )}
       </div>
+
+      {renameRow && (
+        <SessionRenameDialog
+          session={renameRow}
+          onClose={() => setRenameRow(null)}
+          onSave={(title) => handleRename(renameRow.id, title)}
+        />
+      )}
     </div>
   )
 }

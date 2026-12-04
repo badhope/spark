@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import type { ApprovalInfo, GoalState, PlanStep, SessionRow, Status, ToolCall } from "../types"
-import { listSessions, newSession, switchSession, deleteSession, archiveSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending } from "../api"
+import { listSessions, newSession, switchSession, deleteSession, archiveSession, renameSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending } from "../api"
 import { useChatStore, historyToItems, attachReplayDurations, setDraftSession, type ChatMsg } from "./chatStore"
 import { useSessionRuntimeStore } from "./sessionRuntime"
 import { useUiStore } from "./uiStore"
@@ -37,6 +37,7 @@ interface SessionState {
   handleSwitch: (id: string) => Promise<void>
   handleDelete: (id: string) => Promise<void>
   handleArchive: (id: string, archived?: boolean) => Promise<void>
+  handleRename: (id: string, title: string) => Promise<void>
   handlePin: (id: string, pinned: boolean) => Promise<void>
   handleFork: (id?: string) => Promise<void>
   handleCancel: () => Promise<void>
@@ -97,6 +98,36 @@ export const useSessionStore = create<SessionState>((set, get) => {
       streaming: active,
       abortController: active ? rt.abortController : null,
     })
+  }
+
+  /**
+   * Make a server-owned status the visible session and hydrate its real
+   * history. Deleting/archiving the active row is a *handoff*, not a blank
+   * page: the backend already picked the next session, so the client must
+   * follow it instead of leaving the old bubbles (or an empty panel) behind.
+   */
+  async function activateVisibleSession(
+    status: Status,
+    options: { dropSessionId?: string; loadHistory?: boolean } = {},
+  ) {
+    const sid = status.session_id
+    const dropId = options.dropSessionId
+    if (dropId && dropId !== sid) {
+      useChatStore.getState().dropSessionItems(dropId)
+    }
+    useSessionRuntimeStore.getState().ensure(sid)
+    set({
+      status,
+      plan: status.plan || [],
+      approval: null,
+      question: null,
+      activeGoal: null,
+    })
+    syncVisibleStreaming(sid)
+    if (options.loadHistory !== false) {
+      await useChatStore.getState().loadInitialHistory()
+    }
+    await hydratePending(sid)
   }
 
   return {
@@ -168,12 +199,9 @@ export const useSessionStore = create<SessionState>((set, get) => {
       if (previous) useChatStore.getState().saveVisibleItems(previous)
       try {
         const st = await newSession()
-        useSessionRuntimeStore.getState().ensure(st.session_id)
-        set({ status: st, plan: st.plan || [], approval: null, question: null })
-        syncVisibleStreaming(st.session_id)
-        const chat = useChatStore.getState()
-        chat.setItems([])
-        chat.setInput(localStorage.getItem(`spark.draft:${st.session_id}`) ?? "")
+        // A new conversation must not inherit the previous goal/approval
+        // overlays, even though the old session keeps running in its runtime.
+        await activateVisibleSession(st)
         await get().refreshSessions()
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
@@ -214,18 +242,19 @@ export const useSessionStore = create<SessionState>((set, get) => {
     handleDelete: async (id: string) => {
       const { status: currentStatus } = get()
       if (!currentStatus) return
+      useChatStore.getState().saveVisibleItems(currentStatus.session_id)
       try {
         const data = await deleteSession(id)
         useSessionRuntimeStore.getState().remove(id)
-        if (data.status) set({ status: data.status })
+        useChatStore.getState().dropSessionItems(id)
         if (id === currentStatus.session_id) {
-          const chat = useChatStore.getState()
-          chat.setItems([])
-          set({ plan: data.status?.plan || [] })
-          if (data.status?.session_id) {
-            useSessionRuntimeStore.getState().ensure(data.status.session_id)
-            syncVisibleStreaming(data.status.session_id)
-            await hydratePending(data.status.session_id)
+          if (data.status) {
+            // The backend has already chosen the surviving session (or
+            // created a fresh one). Follow it and load its real history; do
+            // not leave the deleted conversation's bubbles on screen.
+            await activateVisibleSession(data.status, { dropSessionId: id })
+          } else {
+            await useChatStore.getState().loadInitialHistory()
           }
         }
         await get().refreshSessions()
@@ -238,11 +267,30 @@ export const useSessionStore = create<SessionState>((set, get) => {
 
     handleArchive: async (id, archived = true) => {
       try {
-        await archiveSession(id, archived)
+        const currentId = get().status?.session_id
+        const data = await archiveSession(id, archived)
+        // Archiving the row that is currently open also hands the pointer to
+        // another session. Follow that handoff and hydrate it; otherwise the
+        // UI would keep rendering an archived, no-longer-active conversation.
+        if (archived && id === currentId && data.status) {
+          await activateVisibleSession(data.status, { dropSessionId: id })
+        }
         await get().refreshSessions()
         useUiStore.getState().pushToast(archived ? "toast.sessionArchived" : "toast.sessionRestored", "success")
       } catch {
         useUiStore.getState().pushToast("toast.archiveFailed", "error")
+      }
+    },
+
+    handleRename: async (id, title) => {
+      const next = title.trim()
+      if (!next) return
+      try {
+        await renameSession(id, next)
+        await get().refreshSessions()
+        useUiStore.getState().pushToast("toast.sessionRenamed", "success")
+      } catch {
+        useUiStore.getState().pushToast("toast.renameFailed", "error")
       }
     },
 
