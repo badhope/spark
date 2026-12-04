@@ -795,23 +795,6 @@ def build_handler_class(html: str):
                 state.ensure_default_profile()
                 self._json(200, state.full_config())
                 return
-            if path == "/api/provider-presets":
-                from spark.providers.presets import presets_payload
-
-                qs = parse_qs(urlparse(self.path).query)
-                native_only = (qs.get("native", ["0"])[0] or "").lower() in {
-                    "1",
-                    "true",
-                    "yes",
-                }
-                self._json(
-                    200,
-                    {
-                        "presets": presets_payload(native_only=native_only),
-                        "native": [p["id"] for p in presets_payload(native_only=True)],
-                    },
-                )
-                return
             if path == "/api/routing/preview":
                 from spark.providers.routing import describe_decision, route_for_cli
 

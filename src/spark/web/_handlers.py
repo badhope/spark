@@ -7,7 +7,8 @@
 * ``_handlers_knowledge.py`` — AGENTS.md 编辑 + 长期记忆管理
 * ``_handlers_sessions.py``  — 取消/审批/会话生命周期/检查点回滚
 * ``_handlers_chat.py``      — 对话（含 SSE 流式与 /test slash 回灌）
-* ``_handlers_settings.py``  — 设置保存 + 模型探活
+* ``_handlers_settings.py``  — 设置保存
+* ``_handlers_provider.py``  — 模型发现 + 连接测试
 
 子模块是真实实现位置；本模块保留原导入路径——``routes.py`` 的 dispatch
 表与测试从 ``spark.web._handlers`` 取符号，re-export 保持全部稳定。
@@ -58,6 +59,10 @@ from spark.web._handlers_models import (  # noqa: F401
     _handle_models_delete,
     _handle_models_save,
 )
+from spark.web._handlers_provider import (  # noqa: F401
+    _handle_discover_models,
+    _handle_test,
+)
 from spark.web._handlers_queue import _handle_queue  # noqa: F401
 from spark.web._handlers_sessions import (  # noqa: F401
     _handle_approval,
@@ -80,9 +85,7 @@ from spark.web._handlers_sessions import (  # noqa: F401
     _history_messages,
 )
 from spark.web._handlers_settings import (  # noqa: F401
-    _handle_discover_models,
     _handle_settings,
-    _handle_test,
 )
 from spark.web._handlers_wiki import (  # noqa: F401
     _handle_wiki,

@@ -11,23 +11,20 @@ from spark.providers.openai_compat import (
     _apply_anthropic_cache,
     _apply_anthropic_tool_cache,
 )
-from spark.providers.presets import NATIVE_PRESETS, PRESETS, get_preset, presets_payload
+from spark.providers.presets import PRESETS, presets_payload
 from spark.store import SessionStore
 
 
 def test_all_native_names_are_valid_provider_names() -> None:
     assert {"anthropic", "openai", "gemini", "azure", "bedrock"} <= set(PROVIDER_NAMES)
-    assert {p.provider for p in NATIVE_PRESETS} == {
-        "anthropic", "openai", "gemini", "azure", "bedrock"
-    }
+    native = {p.provider for p in PRESETS if p.native}
+    assert native == {"anthropic", "openai", "gemini", "azure", "bedrock"}
 
 
-def test_presets_are_serialisable_and_addressable() -> None:
+def test_presets_are_serialisable() -> None:
     rows = presets_payload()
     assert len(rows) == len(PRESETS)
     assert {row["id"] for row in rows} >= {"deepseek", "anthropic", "bedrock"}
-    assert get_preset("ANTHROPIC") is not None
-    assert get_preset("not-a-provider") is None
     assert len(presets_payload(native_only=True)) == 5
 
 

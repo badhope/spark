@@ -114,7 +114,8 @@ stdlib `http.server` — no web framework:
 | --- | --- |
 | `server.py` | Entry point; builds `SparkHTTPServer` + `SparkWebState` |
 | `routes.py` | Handler class: security guards (loopback/host/origin/CSRF/token) + GET routes + POST dispatch table |
-| `_handlers.py` | Standalone POST handlers (models/agents_md/memory/sessions/checkpoints/chat/settings/test) |
+| `_handlers.py` | Standalone POST handlers (models/agents_md/memory/sessions/checkpoints/chat/settings/test/discovery) |
+| `_handlers_provider.py` | Provider diagnostics: connection test + model discovery |
 | `sse.py` | SSE session: text coalescing, heartbeat, backpressure queue, disconnect-cancels-turn |
 | `state.py` | `SparkWebState`: config, loop lifecycle, approver bridge, MCP boot, memory |
 | `utils.py` / `_httpbase.py` / `_routing.py` | Shared helpers |

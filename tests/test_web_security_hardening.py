@@ -424,7 +424,7 @@ def test_fs_read_reuses_configured_protected_paths(web) -> None:
 
 
 def test_test_endpoint_limits_concurrent_probes(web, monkeypatch) -> None:
-    import spark.web._handlers_settings as settings_module
+    import spark.web._handlers_provider as provider_module
     from spark.providers.probe import ProbeResult
 
     base, _, _ = web
@@ -449,7 +449,7 @@ def test_test_endpoint_limits_concurrent_probes(web, monkeypatch) -> None:
             rounds=1,
         )
 
-    monkeypatch.setattr(settings_module, "probe_provider", fake_probe)
+    monkeypatch.setattr(provider_module, "probe_provider", fake_probe)
 
     def request_probe() -> int:
         status, _ = _request(
@@ -1026,7 +1026,7 @@ def test_cross_endpoint_switch_clears_stale_environment_binding(web, monkeypatch
 
 
 def test_discover_models_requires_explicit_key_for_new_origin(web, monkeypatch) -> None:
-    import spark.web._handlers_settings as settings_module
+    import spark.web._handlers_provider as provider_module
     from spark.providers.probe import DiscoveredModel, ModelDiscoveryResult
 
     base, state, _ = web
@@ -1042,7 +1042,7 @@ def test_discover_models_requires_explicit_key_for_new_origin(web, monkeypatch) 
             latency_ms=12,
         )
 
-    monkeypatch.setattr(settings_module, "discover_models", fake_discover)
+    monkeypatch.setattr(provider_module, "discover_models", fake_discover)
 
     status, body = _request(
         base,

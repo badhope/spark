@@ -174,24 +174,14 @@ PRESETS: tuple[ProviderPreset, ...] = (
     ),
 )
 
-_PRESET_BY_ID: dict[str, ProviderPreset] = {preset.id: preset for preset in PRESETS}
-NATIVE_PRESETS = tuple(preset for preset in PRESETS if preset.native)
-
-
-def get_preset(preset_id: str) -> ProviderPreset | None:
-    return _PRESET_BY_ID.get(preset_id.strip().lower())
-
-
 def presets_payload(*, native_only: bool = False) -> list[dict[str, object]]:
-    source = NATIVE_PRESETS if native_only else PRESETS
+    source = tuple(p for p in PRESETS if p.native) if native_only else PRESETS
     return [preset.as_dict() for preset in source]
 
 
 __all__ = [
-    "NATIVE_PRESETS",
     "PRESETS",
     "PresetId",
     "ProviderPreset",
-    "get_preset",
     "presets_payload",
 ]

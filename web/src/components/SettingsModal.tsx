@@ -1007,6 +1007,9 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                       {selectedOutput ? t("model.maxOutput", lang, { value: selectedOutput }) : ""}
                     </p>
                   )}
+                  {discovered?.ok && discovered.models.length > 0 && (
+                    <p className="text-[10.5px] leading-relaxed text-ink3">{t("model.discoverCaveat", lang)}</p>
+                  )}
                 </Field>
                 <Field label={t("model.apiKey", lang)} hint={t("model.apiKeyHint", lang)}>
                   <TextInput
@@ -1019,7 +1022,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                       setProbe(null)
                       setApiKeyInput(e.target.value)
                     }}
-                    placeholder={cfg.provider.has_api_key ? t("model.apiKeyKeep", lang, { masked: cfg.provider.api_key_masked }) : t("model.apiKeyPhNew", lang)}
+                    placeholder={cfg.provider.has_api_key ? t("model.apiKeyKeep", lang) : t("model.apiKeyPhNew", lang)}
                   />
                 </Field>
                 <div className="overflow-hidden rounded-xl border border-line bg-panel2/30">
