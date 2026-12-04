@@ -71,3 +71,21 @@ pair_claim=200           # 新设备可经 Go 领取令牌
 尚未完成：nginx 灰度、SSE 黄金回放 20 条、1,000 并发回放、7 天 5xx 观察。
 
 **切流前必须先改 nginx token 头**：当前 `sites-available/opencode` 用 `proxy_set_header X-Spark-Token <固定值>` 覆盖客户端令牌；切 Go 边缘前改成 `$http_x_spark_token`（无令牌时留空），否则所有设备都会退化成同一个固定身份，吊销和按设备限流失效。
+
+## 证据（2026-12-04 代码收口）
+
+```text
+cd services/gateway && go test ./...    # 14 passed
+go vet ./... && go build -o /tmp/sparkd .
+
+新增：
+- golden_test.go：20 条 W2 golden 经 httptest 网关卡逐帧比对，0 帧差异；
+  1,000 个并发回放（20 案例循环）0 失败，0.58s。
+- scripts/replay_golden.py --via URL --token ...：可对真实网关做 20 条回放；
+  本轮用 fake upstream + sparkd 实测 20/20 passed。
+
+仍未完成（不能标 W4 完成）：
+- nginx 1% 影子 → 5%/50%/100% 灰度、7 天 5xx 观察；
+- 真实 Python worker 的 1,000 并发回放；
+- 生产切流与 <1 分钟回退演练。
+```
