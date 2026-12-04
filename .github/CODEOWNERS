@@ -1,0 +1,10 @@
+# Spark ownership by context.
+*                   @badhope
+/src/spark/domain/  @badhope
+/src/spark/ports/   @badhope
+/src/spark/app/     @badhope
+/src/spark/adapters/ @badhope
+/src/spark/transport/ @badhope
+/src/spark/control/ @badhope
+/services/          @badhope
+/crates/            @badhope

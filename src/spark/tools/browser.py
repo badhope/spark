@@ -1,4 +1,4 @@
-from spark.tools.browser_parts.base import (
+from spark.adapters.browser.base import (
     _CHROME_UA,
     _CHROMIUM_ENGINES,
     _ENGINE_CHANNELS,
@@ -47,7 +47,7 @@ from spark.tools.browser_parts.base import (
     search_url,
     validate_browser_url,
 )
-from spark.tools.browser_parts.capture import (  # noqa: E402
+from spark.adapters.browser.capture import (  # noqa: E402
     _safe_filename,
     browser_console,
     browser_dialog,
@@ -62,7 +62,7 @@ from spark.tools.browser_parts.capture import (  # noqa: E402
     browser_trace_stop,
     browser_viewport,
 )
-from spark.tools.browser_parts.inspect import (  # noqa: E402
+from spark.adapters.browser.inspect import (  # noqa: E402
     _action_failure,
     _frame,
     _interactive,
@@ -73,7 +73,7 @@ from spark.tools.browser_parts.inspect import (  # noqa: E402
     _settle,
     _snapshot,
 )
-from spark.tools.browser_parts.live import (  # noqa: E402
+from spark.adapters.browser.live import (  # noqa: E402
     _close_all,
     _get_worker,
     _lock,
@@ -92,7 +92,7 @@ from spark.tools.browser_parts.live import (  # noqa: E402
     live_state,
     tab_host,
 )
-from spark.tools.browser_parts.nav import (  # noqa: E402
+from spark.adapters.browser.nav import (  # noqa: E402
     _tabs,
     browser_click,
     browser_history,
@@ -107,7 +107,7 @@ from spark.tools.browser_parts.nav import (  # noqa: E402
     browser_type,
     browser_wait,
 )
-from spark.tools.browser_parts.worker import _Worker  # noqa: E402
+from spark.adapters.browser.worker import _Worker  # noqa: E402
 
 __all__ = [
 '_Worker', '_workers', '_lock', '_revision', '_touch', 'live_revision', 'has_worker', 'tab_host', 'current_host', 'evaluate_call_guard', 'browser_install_hint', 'diagnose_browser', 'live_state', 'live_screenshot', 'live_action', '_get_worker', 'close_worker', '_close_all', '_page_title', '_page_guid', '_settle', '_interactive', '_snapshot', '_ref', '_locator', '_frame', '_network_allowed', '_action_failure', 'browser_open', 'browser_search', 'browser_snapshot', 'browser_click', 'browser_type', 'browser_press', 'browser_hover', 'browser_select', 'browser_scroll', 'browser_history', '_tabs', 'browser_tabs', 'browser_wait', 'browser_screenshot', 'browser_viewport', 'browser_eval', 'browser_trace_start', 'browser_trace_stop', 'browser_metrics', 'browser_file_upload', '_safe_filename', 'browser_download', 'browser_pdf', 'browser_console', 'browser_network', 'browser_dialog',

@@ -8,7 +8,7 @@
 | W0 | 基线、可回滚、黄金会话 | 已完成 | — | 2026-12-02 | 2026-12-03 | 审计基线 `8bc281b`；前端构建通过；Go `services/gateway` 12 tests |
 | W1 | 拆 6 个巨型文件 + 5 个环 | 已完成 | — | 2026-12-02 | 2026-12-04 | 6 文件 4006/1992/1872/2201/1391/1330 → 465/44/48/161/316/207，全部 ≤600；AST+Tarjan 277 模块 SCC>1=0；lint-imports 9 kept/0 broken；全量 2054 passed, 16 skipped；证据见 `docs/refactor/tasks/W1-拆文件.md` |
 | W2 | domain/ports/app 骨架 | 已完成 | — | 2026-12-03 | 2026-12-04 | AgentRuntime + 5 app 服务；fake 8 passed，golden 20/20，domain/app 覆盖率 94.66%；3 条 W2 契约 KEPT；证据见 `docs/refactor/tasks/W2-骨架.md` |
-| W3 | 物理迁移 + 插件 SDK + 架构图 | 未开始 | — | — | — | — |
+| W3 | 物理迁移 + 插件 SDK + 架构图 | 已完成 | — | 2026-12-04 | 2026-12-04 | config→platform/config、browser→adapters/browser，旧路径保留 ≤6 行壳；plugin_api + 示例 + PLUGIN_SDK；arch_map + CODEOWNERS；全量 2057 passed；证据见 `docs/refactor/tasks/W3-迁移.md` |
 | W4 | Go 边缘 | 待验收（代码候选） | — | 2026-12-02 | — | `services/gateway` 12 tests；服务器已下线，未切 nginx，不做线上验证 |
 | W5 | Go 控制面 + Postgres | 未开始 | — | — | — | — |
 | W6 | Rust 执行原语 | 未开始 | — | — | — | — |

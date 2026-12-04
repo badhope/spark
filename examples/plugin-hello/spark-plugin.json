@@ -1,0 +1,19 @@
+{
+  "name": "hello",
+  "version": "1.0.0",
+  "description": "Minimal Spark plugin SDK example",
+  "permissions": ["tools"],
+  "tools": [
+    {
+      "name": "greet",
+      "description": "Return a greeting",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "description": "Who to greet"}
+        }
+      },
+      "command": "main.py"
+    }
+  ]
+}

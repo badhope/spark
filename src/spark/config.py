@@ -13,7 +13,8 @@ import re
 import sys
 from pathlib import Path
 
-from spark.config_loader import (
+from spark.errors import ConfigError
+from spark.platform.config.loader import (
     _backup_broken_config,
     _is_repo_local,
     _load_scoped_permission_rules,
@@ -30,7 +31,7 @@ from spark.config_loader import (
     require_api_key,
     write_config_template,
 )
-from spark.config_models import (
+from spark.platform.config.models import (
     APPROVAL_MODES,
     PROVIDER_NAMES,
     SANDBOX_MODES,
@@ -58,7 +59,7 @@ from spark.config_models import (
     ensure_home,
     validate_choice,
 )
-from spark.config_writer import (
+from spark.platform.config.writer import (
     _agent_table,
     _approval_profiles_aot,
     _context_table,
@@ -72,7 +73,6 @@ from spark.config_writer import (
     _provider_table,
     save_config,
 )
-from spark.errors import ConfigError
 from spark.platform_compat import CREATE_NO_WINDOW
 from spark.proc import run_bounded
 

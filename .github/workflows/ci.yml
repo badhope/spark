@@ -22,6 +22,8 @@ jobs:
         run: ruff check src/spark tests
       - name: Architecture contracts
         run: lint-imports
+      - name: Architecture map is current
+        run: python scripts/arch_map.py --check
       - name: Tests
         run: pytest -q
       - name: W2 domain/app coverage gate
