@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import sys
@@ -299,8 +300,7 @@ def _harden_permissions(f: Path) -> None:
     必须用 icacls 移除继承并只保留当前用户 SID。全部失败安全。
     """
     if sys.platform == "win32":
-        from spark.config import _win_user_sid
-
+        _win_user_sid = importlib.import_module("spark.config")._win_user_sid
         sid = _win_user_sid()
         if sid:
             try:

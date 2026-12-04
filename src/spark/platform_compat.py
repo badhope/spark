@@ -19,6 +19,7 @@ Linux 服务器 / 手机浏览器访问），而差异不止 subprocess 标志�
 
 from __future__ import annotations
 
+import importlib
 import os
 import shutil
 import subprocess
@@ -176,8 +177,7 @@ def kill_process_tree(pid: int, process: subprocess.Popen | None = None) -> None
 
 def default_home_dir() -> Path:
     """``$SPARK_HOME`` / ``~/.spark`` — resolved the same way on both platforms."""
-    from spark.config import default_home
-
+    default_home = importlib.import_module("spark.config").default_home
     return default_home()
 
 

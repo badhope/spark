@@ -28,15 +28,12 @@ Checkpointer：``build_turn_graph(loop, checkpointer=...)``——主会话传
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import Any, TypedDict
 
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 
 from spark.models import ToolCall
-
-if TYPE_CHECKING:  # pragma: no cover - 仅类型引用，避免运行时循环依赖
-    from spark.core.loop import AgentLoop
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +65,7 @@ class AgentTurnState(TypedDict, total=False):
 # ---------------------------------------------------------------------------
 
 
-def _make_node_llm(loop: "AgentLoop"):
+def _make_node_llm(loop: Any):
     async def node_llm(state: AgentTurnState) -> dict[str, Any]:
         """一轮 LLM 调用：停止条件检查 → 流式调模型 → 计账 → 熔断检查。"""
         writer = get_stream_writer()
@@ -89,7 +86,7 @@ def _make_node_llm(loop: "AgentLoop"):
     return node_llm
 
 
-def _make_node_approve(loop: "AgentLoop"):
+def _make_node_approve(loop: Any):
     async def node_approve(state: AgentTurnState) -> dict[str, Any]:
         """审批阶段：逐 call 判定（hooks 前置结论/plan-only/策略/interrupt）。
 
@@ -103,7 +100,7 @@ def _make_node_approve(loop: "AgentLoop"):
     return node_approve
 
 
-def _make_node_execute(loop: "AgentLoop"):
+def _make_node_execute(loop: Any):
     async def node_execute(state: AgentTurnState) -> dict[str, Any]:
         """执行阶段：assistant 入历史 → 逐个跑工具（事件实时透传）→ rounds+1。"""
         writer = get_stream_writer()
@@ -128,7 +125,7 @@ def _make_node_execute(loop: "AgentLoop"):
     return node_execute
 
 
-def _make_node_finalize(loop: "AgentLoop"):
+def _make_node_finalize(loop: Any):
     async def node_finalize(state: AgentTurnState) -> dict[str, Any]:
         """收尾：assistant 入历史 → 检查点 → context/预算 → turn_end。"""
         writer = get_stream_writer()
@@ -161,7 +158,7 @@ def route_after_llm(state: AgentTurnState) -> str:
 # ---------------------------------------------------------------------------
 
 
-def build_turn_graph(loop: "AgentLoop", checkpointer: Any = None) -> Any:
+def build_turn_graph(loop: Any, checkpointer: Any = None) -> Any:
     """为 *loop* 构建单 turn 的 ReAct 状态机（CompiledStateGraph）。
 
     graph 跨 turn 复用（无 turn 间状态，state 每次新建）；节点闭包绑定

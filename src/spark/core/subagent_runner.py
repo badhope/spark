@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio as _asyncio
 import fnmatch
+import importlib
 import logging
 from typing import Any
 
@@ -32,7 +33,7 @@ def _create_sub_loop(
     """Build a fresh child loop and register it for parent cancellation."""
     from pathlib import Path as _Path
 
-    from spark.core.loop import AgentLoop
+    AgentLoop = importlib.import_module("spark.core.loop").AgentLoop
 
     sub_ctx = owner._make_sub_context()
     sub_registry = ToolRegistry(sub_ctx)

@@ -23,6 +23,7 @@ never kills the main loop) while spawning resolves strictly.
 """
 from __future__ import annotations
 
+import importlib
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -138,7 +139,7 @@ def discover_declared_agents(
 
     # OpenCode project agents are read-only compatibility assets: the body is
     # already a system prompt, and its deny permissions become tool denylists.
-    from spark.opencode_compat import discover_agents as discover_opencode_agents
+    discover_opencode_agents = importlib.import_module("spark.opencode_compat").discover_agents
 
     for oc_agent in discover_opencode_agents(workdir):
         declared = oc_agent.to_declared()
@@ -175,7 +176,7 @@ def get_declared_agent(
 
     # OpenCode uses the filename (including nested directories) as the agent
     # ID. Exact match wins; a unique basename is accepted for convenience.
-    from spark.opencode_compat import discover_agents as discover_opencode_agents
+    discover_opencode_agents = importlib.import_module("spark.opencode_compat").discover_agents
 
     matches = [
         agent for agent in discover_opencode_agents(workdir)
