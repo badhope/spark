@@ -6,7 +6,7 @@
 | 波次 | 任务 | 状态 | 负责人 | 开始 | 完成 | 证据 |
 |---|---|---|---|---|---|---|
 | W0 | 基线、可回滚、黄金会话 | 已完成 | — | 2026-12-02 | 2026-12-03 | 审计基线 `8bc281b`；前端构建通过；Go `services/gateway` 12 tests |
-| W1 | 拆 6 个巨型文件 + 5 个环 | 进行中 | — | 2026-12-02 | — | 首个切片：`relay` 组迁到 `transport/cli/commands/relay.py`（`cli.py` 4006→3877 行）；`tests/test_cli_transport_relay.py` 2 passed；CLI 回归 59 passed；lint-imports 8 kept |
+| W1 | 拆 6 个巨型文件 + 5 个环 | 进行中 | — | 2026-12-02 | — | `cli.py` 已拆 relay/pr/plugins/profiles/ide/mcp 六组（4006→2931 行）；`tests/test_cli_transport_relay.py` 2 passed；CLI 相关回归 117 passed；ruff 通过；lint-imports 8 kept |
 | W2 | domain/ports/app 骨架 | 进行中 | — | 2026-12-03 | — | domain/ports/app 空壳已落地，`tests/test_domain_ports.py` 5 passed；AgentRuntime 注入未开始 |
 | W3 | 物理迁移 + 插件 SDK + 架构图 | 未开始 | — | — | — | — |
 | W4 | Go 边缘 | 待验收（代码候选） | — | 2026-12-02 | — | `services/gateway` 12 tests；服务器已下线，未切 nginx，不做线上验证 |
