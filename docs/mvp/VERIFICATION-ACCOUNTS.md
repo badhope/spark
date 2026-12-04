@@ -18,7 +18,7 @@
 - 登录成功发 opaque token：数据库只保存 token 的 SHA-256；Cookie 为 `HttpOnly; Path=/; SameSite=Lax; Max-Age=604800`，HTTPS 下追加 `Secure`。
 - 会话 7 天过期；登出、改密、停用账号会吊销会话；登录成功会轮换浏览器里旧的会话 Cookie。
 - 写请求要求 `X-Spark-CSRF`，Cookie 认证的 POST 没有该头直接 403；登录接口豁免（登录本身用同源检查与失败限流）。
-- 登录失败按 `IP + 用户名` 计数：15 分钟窗口内 5 次失败锁定 5 分钟；用户名不存在也走固定 dummy scrypt，降低枚举时序差异。
+- 登录失败按 `IP + 用户名` 计数：15 分钟窗口内 5 次失败锁定 5 分钟；用户名不存在也走固定 dummy scrypt，降低枚举时序差异。容器里 Caddy 的连接来自 Docker 私网网关，因此仅对 loopback/RFC1918 私网 peer 信任 `X-Real-IP`，避免所有公网登录共用一个限流桶，也避免直连者伪造该头。
 - 不开放自助注册。管理员通过环境变量初始化首个账号，之后在「我的 → 账号管理」创建、停用、启用、重置密码。
 - 密码策略：用户名 3–32 位字母/数字/点/下划线/连字符；密码至少 10 位。
 
@@ -61,6 +61,7 @@
 - 管理员与普通账号的会话列表、当前会话、历史、SSE、审批、取消、删除、归档、置顶、fork 均按 owner 校验。
 - 管理员默认只看到自己的会话，不默认读取普通账号会话；普通账号即使显式传别人的 session_id 也返回 404。
 - 多账号同时在线时不再共用全局 `state.session_id`；member 使用各自 owner 指针与 runtime，避免互相切会话。
+- 服务重启时 `reuse_latest=True` 只从 `owner_id="admin"` 的会话中取最新一条；管理员当前指针、`owner_session_id("admin")` 与 `switch_session` 都会拒绝 member 会话。线上曾出现重启后 admin `/api/status` 指向 member 会话的回归，已修复并重新部署。
 
 ## 前端
 
@@ -88,7 +89,7 @@ SPARK_ADMIN_PASSWORD=<首次启动写入的长随机密码>
 
 ## 本地验证
 
-- 账号/权限/纯聊天/legacy：`tests/test_web_accounts.py` 3 passed（含 isolated 会话越权 403、member 空工具面、系统提示不含工作目录）。
+- 账号/权限/纯聊天/legacy：`tests/test_web_accounts.py` 4 passed（含 isolated 会话越权 403、member 空工具面、系统提示不含工作目录、重启管理员指针不落入 member、Caddy 后真实客户端 IP 限流）。
 - 账号与安全合并回归：`tests/test_web_security_hardening.py` 等 74 passed、2 skipped。
 - 工具面回归：`tests/test_tool_preset.py` 空 allowlist 缓存测试通过。
 - 前端：`npm run build` 通过；i18n 550 keys aligned，510 个 `t()` 全解析。
