@@ -35,6 +35,14 @@ uv run spark web --provider mock --model mock --workdir ~/SparkProjects
 # 想看审批卡：设置 → Agent 关闭“全局自动通过”，再输入一次
 ```
 
+## 公网部署的账号模式
+
+设置 `SPARK_AUTH_ENABLED=1`，并用 `SPARK_ADMIN_USER` + `SPARK_ADMIN_PASSWORD` 初始化首个管理员。首次启动会在 `SPARK_HOME/auth.db` 建号；之后改 `.env` 里的密码不会重置已有账号。不开放自助注册，管理员在**我的 → 账号管理**里创建、停用和重置账号。
+
+`admin` 保留完整工作台（文件、终端、浏览器、设置、队列、MCP、Skills、账号管理）。`member` 只有纯对话面：后端默认拒绝全部后台端点，模型看不到任何工具 schema，状态与历史里没有服务器工作目录，也不附加项目指令、MCP 或长期记忆。会话按 owner 隔离，普通账号不能列出、打开、订阅、fork 或删除管理员会话。
+
+角色矩阵、威胁检查和部署证据见 [docs/mvp/VERIFICATION-ACCOUNTS.md](docs/mvp/VERIFICATION-ACCOUNTS.md)。
+
 ## 开发与测试
 
 全量测试需要控制面、办公导出与平台依赖，以及内置浏览器：
