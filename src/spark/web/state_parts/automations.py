@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from spark.web.state import (
+from spark.web.state_base import (
     WebApprover,
     logger,
 )

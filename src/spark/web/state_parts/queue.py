@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from spark.task_queue import QueueOutcome
-from spark.web.state import (
+from spark.web.state_base import (
     WebApprover,
     _QueuedAutopilotSpec,
     logger,

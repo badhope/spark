@@ -12,7 +12,7 @@ from spark.config import (
 )
 from spark.mcp_metrics import summarize_latencies
 from spark.providers.errors import provider_preflight
-from spark.web.state import (
+from spark.web.state_base import (
     logger,
 )
 from spark.web.utils import MCP_REDACTED_HEADER, probe_env, redact_mcp_headers

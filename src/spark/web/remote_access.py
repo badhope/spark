@@ -17,6 +17,7 @@ the link is protected by ``DevicePairing``'s short-lived one-time code.
 from __future__ import annotations
 
 import base64
+import importlib
 import ipaddress
 import logging
 import socket
@@ -243,7 +244,7 @@ class RemoteAccessManager:
                 raise RemoteAccessError(
                     "没有检测到局域网 IPv4 地址；请用 --host 0.0.0.0 启动或配置 --public-url"
                 )
-            from spark.web.server import SparkHTTPServer
+            SparkHTTPServer = importlib.import_module("spark.web.server").SparkHTTPServer
 
             try:
                 server = SparkHTTPServer(("0.0.0.0", 0), handler_class)

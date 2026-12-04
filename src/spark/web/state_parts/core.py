@@ -23,7 +23,7 @@ from spark.task_queue import TaskQueue
 from spark.tools import bg as bg_tools
 from spark.tools.mcp_bridge import McpBridge
 from spark.web.accounts import AccountStore
-from spark.web.state import (
+from spark.web.state_base import (
     _ACTIVE_STATES,
     _ACTIVE_STATES_LOCK,
     SessionRuntime,
@@ -102,8 +102,7 @@ class CoreMixin:
         self.pairing = DevicePairing(path=Path(default_home()) / "devices.json")
         self.audit = RemoteAuditLog(Path(default_home()) / "remote-audit.jsonl")
         self.pairing.set_admin_expiry_listener(self._audit_admin_expiry)
-        from spark.web.remote_access import RemoteAccessManager
-
+        RemoteAccessManager = importlib.import_module("spark.web.remote_access").RemoteAccessManager
         self.remote_access = RemoteAccessManager(self)
         from spark.web.web_push import WebPushManager
 

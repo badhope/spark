@@ -10,7 +10,7 @@ from spark.core.loop import AgentLoop
 from spark.providers.factory import create_provider
 from spark.tools.mcp_bridge import McpBridge
 from spark.tools.registry import ToolContext, ToolRegistry
-from spark.web.state import (
+from spark.web.state_base import (
     _ACTIVE_STATES,
     _ACTIVE_STATES_LOCK,
     MEMBER_SYSTEM_PROMPT,
