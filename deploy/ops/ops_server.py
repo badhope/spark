@@ -191,16 +191,30 @@ def _compose_up() -> tuple[int, str]:
     )
 
 
-def _deploy(tar_url: str, expected_sha: str) -> None:
+def _start_job(target, *args) -> dict[str, Any] | None:
+    with _JOB_LOCK:
+        if _JOB["status"] == "running":
+            return None
+        _JOB.clear()
+        _JOB.update(
+            id=str(int(_now() * 1000)),
+            status="running",
+            started_at=_now(),
+            finished_at=0.0,
+            log="",
+            error="",
+        )
+        job = dict(_JOB)
+    threading.Thread(target=target, args=args, name="spark-ops-deploy", daemon=True).start()
+    return job
+
+
+def _deploy_archive(archive: Path) -> None:
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    work = Path("/tmp/spark-ops-deploy")
     backup: Path | None = None
     old_image = ""
     try:
         _log("deploy: start")
-        work.mkdir(parents=True, exist_ok=True)
-        archive = work / "source.tgz"
-        _download(tar_url, archive, expected_sha)
         source = _validate_tar(archive)
         backup = _backup_source(stamp)
         if backup:
@@ -251,6 +265,20 @@ def _deploy(tar_url: str, expected_sha: str) -> None:
             except Exception as rollback_exc:  # noqa: BLE001
                 _log(f"rollback failed: {rollback_exc}")
     finally:
+        _JOB["finished_at"] = _now()
+
+
+def _deploy_url(tar_url: str, expected_sha: str) -> None:
+    work = Path("/tmp/spark-ops-deploy")
+    work.mkdir(parents=True, exist_ok=True)
+    archive = work / "source.tgz"
+    try:
+        _download(tar_url, archive, expected_sha)
+        _deploy_archive(archive)
+    except Exception as exc:  # noqa: BLE001 - job boundary
+        _JOB["status"] = "failed"
+        _JOB["error"] = str(exc)[:1200]
+        _log(f"deploy: failed: {exc}")
         _JOB["finished_at"] = _now()
 
 
@@ -308,6 +336,46 @@ class Handler(BaseHTTPRequestHandler):
         if path != "/deploy":
             self._json(404, {"error": "not found"})
             return
+        content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if content_type == "application/gzip":
+            with _JOB_LOCK:
+                if _JOB["status"] == "running":
+                    self._json(409, {"error": "deploy already running", "job": dict(_JOB)})
+                    return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > MAX_TAR_BYTES:
+                    raise ValueError("invalid upload size")
+                expected_sha = self.headers.get("X-Spark-Ops-Sha256", "").strip().lower()
+                if expected_sha and not re.fullmatch(r"[0-9a-f]{64}", expected_sha):
+                    raise ValueError("sha256 must be 64 hex characters")
+                archive = Path("/tmp/spark-ops-deploy") / f"upload-{int(_now() * 1000)}.tgz"
+                archive.parent.mkdir(parents=True, exist_ok=True)
+                remaining = length
+                with archive.open("wb") as handle:
+                    while remaining:
+                        chunk = self.rfile.read(min(1_000_000, remaining))
+                        if not chunk:
+                            raise ValueError("short upload")
+                        handle.write(chunk)
+                        remaining -= len(chunk)
+                if expected_sha:
+                    actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+                    if not hmac.compare_digest(actual, expected_sha):
+                        archive.unlink(missing_ok=True)
+                        raise ValueError("sha256 mismatch")
+            except (ValueError, OSError) as exc:
+                self._json(400, {"error": str(exc)})
+                return
+            job = _start_job(_deploy_archive, archive)
+            if job is None:
+                archive.unlink(missing_ok=True)
+                with _JOB_LOCK:
+                    running = dict(_JOB)
+                self._json(409, {"error": "deploy already running", "job": running})
+                return
+            self._json(202, {"ok": True, "job": job})
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length > 20_000:
@@ -323,21 +391,12 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError) as exc:
             self._json(400, {"error": str(exc)})
             return
-        with _JOB_LOCK:
-            if _JOB["status"] == "running":
-                self._json(409, {"error": "deploy already running", "job": dict(_JOB)})
-                return
-            _JOB.clear()
-            _JOB.update(
-                id=str(int(_now() * 1000)),
-                status="running",
-                started_at=_now(),
-                finished_at=0.0,
-                log="",
-                error="",
-            )
-            job = dict(_JOB)
-        threading.Thread(target=_deploy, args=(tar_url, expected_sha), name="spark-ops-deploy", daemon=True).start()
+        job = _start_job(_deploy_url, tar_url, expected_sha)
+        if job is None:
+            with _JOB_LOCK:
+                running = dict(_JOB)
+            self._json(409, {"error": "deploy already running", "job": running})
+            return
         self._json(202, {"ok": True, "job": job})
 
     def log_message(self, fmt: str, *args: Any) -> None:

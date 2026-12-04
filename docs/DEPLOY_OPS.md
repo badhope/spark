@@ -63,6 +63,22 @@ curl -H "X-Spark-Ops-Token: $TOKEN" https://spark.badhope.top/_ops/deploy/status
 `healthy`；任一步失败会恢复源码和旧镜像。部署是异步的，HTTP 请求不会再被
 `/api/shell` 的 120 秒客户端超时截断。
 
+仓库里提供了免 SSH 的发布脚本：
+
+```bash
+SPARK_OPS_TOKEN_FILE=~/.spark_ops_token scripts/deploy-ops.sh
+```
+
+也可以直接 POST 源码 gzip，服务端会校验 tar 路径和可选 sha256：
+
+```bash
+curl -X POST https://spark.badhope.top/_ops/deploy \
+  -H "X-Spark-Ops-Token: $TOKEN" \
+  -H 'Content-Type: application/gzip' \
+  -H "X-Spark-Ops-Sha256: $(sha256sum source.tgz | awk '{print $1}')" \
+  --data-binary @source.tgz
+```
+
 ## 边界
 
 - `/_ops/health` 公开，只返回存活和任务状态，不返回容器日志。
