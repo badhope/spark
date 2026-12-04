@@ -37,7 +37,8 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   const streaming = useChatStore((s) => s.streaming)
   const pushToast = useUiStore((s) => s.pushToast)
   const setRightPanelOpen = useUiStore((s) => s.setRightPanelOpen)
-  const rightPanelOpen = !isMember && useUiStore((s) => s.rightPanelOpen)
+  const rightPanelStored = useUiStore((s) => s.rightPanelOpen)
+  const rightPanelOpen = !isMember && rightPanelStored
   const workbenchTab = useUiStore((s) => s.workbenchTab)
   const openWorkbench = useUiStore((s) => s.openWorkbench)
   const [drawerOpen, setDrawerOpen] = useState(false)
