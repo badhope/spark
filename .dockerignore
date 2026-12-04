@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+web/node_modules
+.spark
+*.log
+deploy/spark/.env
+deploy/spark/.env.*
+tests
+docs
