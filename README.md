@@ -26,6 +26,14 @@ uv run spark web           # local UI on 127.0.0.1
 
 When you launch from Spark's own source checkout, the workspace automatically switches to `~/SparkProjects`; pass `--workdir .` only when you intend to develop Spark itself.
 
+## Account mode for public deployments
+
+Set `SPARK_AUTH_ENABLED=1` and bootstrap the first administrator with `SPARK_ADMIN_USER` + `SPARK_ADMIN_PASSWORD`. On first start Spark creates the account in `SPARK_HOME/auth.db`; later password changes in `.env` do not reset an existing account. There is no self-service registration: an administrator creates, disables and resets accounts in **Profile → Accounts**.
+
+`admin` keeps the full workbench (files, shell, browser, settings, queue, MCP, Skills, accounts). `member` gets a chat-only surface: the backend denies every admin endpoint by default, exposes no tool schemas, strips the server workdir from status/history and never attaches project instructions, MCP servers or long-term memory. Sessions are owner-scoped; a member cannot list, open, stream, fork or delete an administrator's session.
+
+See [docs/mvp/VERIFICATION-ACCOUNTS.md](docs/mvp/VERIFICATION-ACCOUNTS.md) for the role matrix, threat checks and deployment evidence.
+
 No key yet? Use the explicit Mock demo, which never pretends to be a real model:
 
 ```bash
