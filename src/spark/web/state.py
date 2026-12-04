@@ -652,8 +652,19 @@ class SparkWebState:
         """
         owner = str(owner_id or "admin")
         if owner in {"", "admin", "local"}:
-            if not self.session_id:
-                self.ensure_session()
+            row = self.store.get_session(self.session_id) if self.session_id else None
+            if not self.session_id or not row or str(row.get("owner_id") or "admin") != "admin":
+                # Startup or an old pointer can leave self.session_id on the
+                # most recent global row, which may belong to a member. Never
+                # let the admin surface adopt a member-owned session.
+                admin_rows = self.store.list_sessions(owner_id="admin")
+                admin_rows = [
+                    r for r in admin_rows if r["workdir"] == str(self.workdir)
+                ]
+                if admin_rows:
+                    self.rebuild_loop(session_id=str(admin_rows[0]["id"]))
+                else:
+                    self.new_session_for("admin")
             return self.session_id
         sid = self._owner_session.get(owner, "")
         row = self.store.get_session(sid) if sid else None
@@ -751,6 +762,10 @@ class SparkWebState:
         sid = str(session_id or "").strip()
         row = self.store.get_session(sid) if sid else None
         if not row or row.get("workdir") != str(self.workdir):
+            return False
+        if str(row.get("owner_id") or "admin") != "admin":
+            # The legacy global pointer is the admin surface; a member session
+            # must never become the current admin session.
             return False
         previous = self.session_id
         runtime = self.get_runtime(sid)
@@ -973,7 +988,7 @@ class SparkWebState:
             latest = next(
                 (
                     row
-                    for row in self.store.list_sessions()
+                    for row in self.store.list_sessions(owner_id="admin")
                     if row["workdir"] == str(self.workdir)
                 ),
                 None,

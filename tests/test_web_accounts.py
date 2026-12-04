@@ -135,6 +135,9 @@ def test_public_login_and_member_scope(accounts_web):
     )
     assert status == 200 and admin["role"] == "admin"
     admin_cookie, admin_csrf = _cookie(set_cookie), admin["csrf"]
+    status, admin_status, _ = _request(base, "/api/status", cookie=admin_cookie)
+    assert status == 200 and admin_status["role"] == "admin"
+    admin_session = admin_status["session_id"]
 
     status, member, member_cookie_header = _request(
         base,
@@ -208,6 +211,12 @@ def test_public_login_and_member_scope(accounts_web):
     member_prompt = system_prompt(state.workdir, runtime.loop.cfg)
     assert "纯对话助手" in member_prompt
     assert "Workdir:" not in member_prompt and "Detected environment" not in member_prompt
+
+    # A restart reuses the latest admin-owned session. The member session is
+    # newer in the global table, but the admin pointer must never adopt it.
+    state.rebuild_loop(reuse_latest=True)
+    assert state.session_id == admin_session
+    assert state.owner_session_id("admin") == admin_session
 
     status, chat, _ = _request(
         base,
