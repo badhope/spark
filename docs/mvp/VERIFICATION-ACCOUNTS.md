@@ -95,6 +95,13 @@ SPARK_ADMIN_PASSWORD=<首次启动写入的长随机密码>
 - 前端：`npm run build` 通过；i18n 550 keys aligned，510 个 `t()` 全解析。
 - 完整后端测试见下方「发布闸门」。
 
+## 发布闸门
+
+- 完整后端 + UI 测试（2026-12-04，不再改动前端、无额外浏览器负载）：`2039 passed, 16 skipped, 17 warnings in 644.82s`，退出码 0。
+- 前端：`npm run build` 通过；i18n 550 keys aligned，510 个 `t()` 全解析。
+- 线上：`spark:1.4.0-accounts` healthy；匿名、管理员、member、跨 owner、member 实际聊天、Cookie 安全属性、重启后管理员指针均已复验。
+- 单独失败复跑不再存在；上一轮全量中的 2 个 UI 超时是浏览器资源竞争导致的偶发，关闭多余标签后本轮全绿。
+
 ## 线上验证（https://spark.badhope.top）
 
 部署镜像：`spark:1.4.0-accounts`，容器 `spark` healthy；Caddy 未改动。
