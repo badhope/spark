@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import unquote, urljoin, urlparse
 
 from spark.models import ToolResult
-from spark.tools.browser import (
+from spark.tools.browser_parts.base import (
     BROWSER_DIR,
     BrowserConsoleArgs,
     BrowserDialogArgs,

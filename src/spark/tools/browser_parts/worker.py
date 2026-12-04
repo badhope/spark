@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from spark.tools.browser import (
+from spark.tools.browser_parts.base import (
     _CHROME_UA,
     BrowserError,
     BrowserOptions,

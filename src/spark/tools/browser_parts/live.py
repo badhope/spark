@@ -9,7 +9,7 @@ from typing import Any
 
 from spark.browser_policy import DEFAULT_SENSITIVE_RULES, host_of_url
 from spark.browser_policy import guard as site_guard
-from spark.tools.browser import (
+from spark.tools.browser_parts.base import (
     DEFAULT_BROWSER_HOME,
     DEFAULT_BROWSER_SEARCH,
     BrowserError,

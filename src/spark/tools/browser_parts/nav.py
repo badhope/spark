@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from spark.models import ToolResult
-from spark.tools.browser import (
+from spark.tools.browser_parts.base import (
     DEFAULT_BROWSER_HOME,
     BrowserArgs,
     BrowserClickArgs,

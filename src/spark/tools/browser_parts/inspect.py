@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from spark.models import ToolResult
-from spark.tools.browser import MAX_INTERACTIVE, MAX_TEXT, BrowserError
+from spark.tools.browser_parts.base import MAX_INTERACTIVE, MAX_TEXT, BrowserError
 from spark.tools.untrusted import wrap
 
 
