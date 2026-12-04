@@ -160,11 +160,24 @@ def write_file(sandbox: WorkdirSandbox, args: WriteFileArgs) -> ToolResult:
     newline, bom = "\n", ""
     if path.is_file():
         _old, newline, bom = _decode_file(path)
-    try:
-        with path.open("w", encoding="utf-8", newline="") as handle:
-            handle.write(_encode_file(args.content, newline, bom))
-    except OSError as exc:
-        return ToolResult(ok=False, payload={"error": f"cannot write file: {exc}"})
+    encoded = _encode_file(args.content, newline, bom)
+    cfg = getattr(sandbox, "cfg", None)
+    if getattr(cfg, "exec_backend", "python") == "rust":
+        try:
+            from spark.exec_backend import write_atomic
+
+            write_atomic(str(path), encoded.encode("utf-8"))
+        except Exception as exc:  # noqa: BLE001 - configured backend must fail closed
+            return ToolResult(
+                ok=False,
+                payload={"error": f"rust exec backend unavailable: {exc}"},
+            )
+    else:
+        try:
+            with path.open("w", encoding="utf-8", newline="") as handle:
+                handle.write(encoded)
+        except OSError as exc:
+            return ToolResult(ok=False, payload={"error": f"cannot write file: {exc}"})
     payload: dict[str, Any] = {
         "path": args.path,
         "bytes": len(args.content.encode("utf-8")),

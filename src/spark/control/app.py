@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from uuid import uuid4
@@ -26,7 +27,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import HTMLResponse
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -47,6 +48,9 @@ from spark.control.documents import (
 from spark.control.email_imap import ImapConnector
 from spark.control.gateway import ModelGateway
 from spark.control.models import (
+    AgentQuota,
+    AgentSession,
+    AgentUsage,
     Artifact,
     AuditEvent,
     Organization,
@@ -58,6 +62,8 @@ from spark.control.office import MeetingMinutesService
 from spark.control.office_ui import OFFICE_HTML
 from spark.control.report import ReportService
 from spark.control.schemas import (
+    AgentSessionCreate,
+    AgentSessionOut,
     ArtifactCreate,
     ArtifactOut,
     AuditOut,
@@ -69,12 +75,15 @@ from spark.control.schemas import (
     HealthOut,
     ImapFetchOut,
     ImapFetchRequest,
+    LeaseOut,
+    LeaseRequest,
     MeetingCreate,
     MeetingListItem,
     MeetingOut,
     MeOut,
     ProjectCreate,
     ProjectOut,
+    QuotaOut,
     ReportCreate,
     ReportListItem,
     ReportOut,
@@ -131,6 +140,73 @@ def _audit(
             meta=meta,
         )
     )
+
+
+def _agent_day() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def _agent_quota(session: Session, tenant_id: str) -> AgentQuota:
+    return session.get(AgentQuota, tenant_id) or AgentQuota(
+        tenant_id=tenant_id,
+        max_active_sessions=50,
+        daily_tokens=1_000_000,
+        daily_cost_usd=100.0,
+        lease_ttl_seconds=30,
+    )
+
+
+def _agent_usage(session: Session, tenant_id: str) -> AgentUsage:
+    day = _agent_day()
+    return session.get(AgentUsage, (tenant_id, day)) or AgentUsage(
+        tenant_id=tenant_id, day=day, tokens=0, cost_usd=0.0
+    )
+
+
+def _check_agent_quota(
+    session: Session,
+    tenant_id: str,
+    *,
+    extra_tokens: int = 0,
+    extra_cost: float = 0.0,
+    new_session: bool = False,
+) -> AgentQuota:
+    quota = _agent_quota(session, tenant_id)
+    usage = _agent_usage(session, tenant_id)
+    active = int(
+        session.scalar(
+            select(func.count()).select_from(AgentSession).where(
+                AgentSession.tenant_id == tenant_id,
+                AgentSession.status == "active",
+            )
+        )
+        or 0
+    )
+    too_many = new_session and active >= quota.max_active_sessions
+    too_many_tokens = usage.tokens + extra_tokens > quota.daily_tokens
+    too_many_cost = usage.cost_usd + extra_cost > quota.daily_cost_usd
+    if too_many or too_many_tokens or too_many_cost:
+        now = datetime.now(timezone.utc)
+        retry = int(
+            (
+                now.replace(hour=0, minute=0, second=0, microsecond=0)
+                + timedelta(days=1)
+                - now
+            ).total_seconds()
+        )
+        reason = (
+            "concurrent sessions"
+            if too_many
+            else "daily tokens"
+            if too_many_tokens
+            else "daily cost"
+        )
+        raise HTTPException(
+            status_code=429,
+            detail=f"agent quota exceeded: {reason}",
+            headers={"Retry-After": str(max(retry, 1))},
+        )
+    return quota
 
 
 def _ensure_default_tenant(db: Database) -> None:
@@ -363,6 +439,11 @@ def _build_router() -> Any:
         task and every artifact.
         """
         task = _tenant_task(session, auth.tenant_id, task_id)
+        _check_agent_quota(
+            session,
+            auth.tenant_id,
+            new_session=not bool(payload.session_id or task.session_id),
+        )
         prompt = (
             payload.prompt
             or str((task.payload or {}).get("prompt") or "")
@@ -408,6 +489,29 @@ def _build_router() -> Any:
 
         task.session_id = result.session_id
         task.status = result.status
+        agent_row = session.get(AgentSession, result.session_id)
+        if agent_row is None:
+            agent_row = AgentSession(
+                id=result.session_id,
+                tenant_id=auth.tenant_id,
+                owner_id=auth.subject,
+                input_tokens=0,
+                output_tokens=0,
+                cost_usd=0.0,
+                lease_owner="",
+                status="active",
+            )
+            session.add(agent_row)
+        agent_row.workdir = str(task_root)
+        agent_row.model = request.app.state.cfg.provider.model
+        agent_row.title = task.title[:300]
+        agent_row.status = "active" if result.status == "completed" else "failed"
+        agent_row.last_seen_at = datetime.now(timezone.utc)
+        output_tokens = max(len(result.text) // 4, result.event_count)
+        agent_row.output_tokens += output_tokens
+        usage = _agent_usage(session, auth.tenant_id)
+        usage.tokens += output_tokens
+        session.add(usage)
         task.payload = {
             **(task.payload or {}),
             "agent_run": {
@@ -1149,6 +1253,141 @@ def _build_router() -> Any:
         )
         session.commit()
         return DocumentOut(**document.to_dict())
+
+
+    # ---- agent sessions: ownership, leases and quota -----------------
+    @router.post("/agent/sessions", response_model=AgentSessionOut, status_code=201)
+    def register_agent_session(
+        payload: AgentSessionCreate,
+        session: Annotated[Session, Depends(_get_session)],
+        auth: Annotated[AuthContext, Depends(_require("tasks", "write"))],
+    ) -> AgentSession:
+        _check_agent_quota(session, auth.tenant_id, new_session=True)
+        row = session.get(AgentSession, payload.id)
+        if row is not None and row.tenant_id != auth.tenant_id:
+            raise HTTPException(status_code=404, detail="agent session not found")
+        if row is None:
+            row = AgentSession(id=payload.id, tenant_id=auth.tenant_id)
+            session.add(row)
+        row.owner_id = payload.owner_id or auth.subject
+        row.workdir = payload.workdir
+        row.model = payload.model
+        row.title = payload.title
+        row.status = "active"
+        row.last_seen_at = datetime.now(timezone.utc)
+        _audit(session, auth, "agent.session.register", payload.id, model=payload.model)
+        session.commit()
+        return row
+
+    @router.get("/agent/sessions", response_model=list[AgentSessionOut])
+    def list_agent_sessions(
+        session: Annotated[Session, Depends(_get_session)],
+        auth: Annotated[AuthContext, Depends(_require("tasks", "read"))],
+        status: str = Query(default="", max_length=20),
+    ) -> list[AgentSession]:
+        stmt = select(AgentSession).where(AgentSession.tenant_id == auth.tenant_id)
+        if status:
+            stmt = stmt.where(AgentSession.status == status)
+        return list(session.scalars(stmt.order_by(AgentSession.updated_at.desc())).all())
+
+    @router.get("/agent/sessions/{session_id}", response_model=AgentSessionOut)
+    def get_agent_session(
+        session_id: str,
+        session: Annotated[Session, Depends(_get_session)],
+        auth: Annotated[AuthContext, Depends(_require("tasks", "read"))],
+    ) -> AgentSession:
+        row = session.get(AgentSession, session_id)
+        if row is None or row.tenant_id != auth.tenant_id:
+            raise HTTPException(status_code=404, detail="agent session not found")
+        return row
+
+    @router.post("/agent/sessions/{session_id}/lease", response_model=LeaseOut)
+    def acquire_agent_lease(
+        session_id: str,
+        payload: LeaseRequest,
+        session: Annotated[Session, Depends(_get_session)],
+        auth: Annotated[AuthContext, Depends(_require("tasks", "write"))],
+    ) -> LeaseOut:
+        row = session.get(AgentSession, session_id)
+        if row is None or row.tenant_id != auth.tenant_id:
+            raise HTTPException(status_code=404, detail="agent session not found")
+        _check_agent_quota(
+            session,
+            auth.tenant_id,
+            extra_tokens=payload.tokens,
+            extra_cost=payload.cost_usd,
+        )
+        now = datetime.now(timezone.utc)
+        lease_until = row.lease_until
+        if lease_until is not None and lease_until.tzinfo is None:
+            lease_until = lease_until.replace(tzinfo=timezone.utc)
+        if row.lease_owner and lease_until and lease_until > now:
+            if row.lease_owner != payload.worker_id:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"session leased by {row.lease_owner}",
+                )
+        row.lease_owner = payload.worker_id
+        row.lease_until = now + timedelta(seconds=payload.ttl_seconds)
+        row.last_seen_at = now
+        usage = _agent_usage(session, auth.tenant_id)
+        usage.tokens += payload.tokens
+        usage.cost_usd += payload.cost_usd
+        row.input_tokens += payload.tokens
+        row.cost_usd += payload.cost_usd
+        session.add(usage)
+        _audit(session, auth, "agent.lease.acquire", session_id, worker=payload.worker_id)
+        session.commit()
+        return LeaseOut(
+            session_id=session_id,
+            worker_id=payload.worker_id,
+            lease_until=row.lease_until,
+            renewed=True,
+        )
+
+    @router.delete("/agent/sessions/{session_id}/lease", status_code=204)
+    def release_agent_lease(
+        session_id: str,
+        worker_id: str = Query(min_length=1, max_length=320),
+        session: Session = Depends(_get_session),
+        auth: AuthContext = Depends(_require("tasks", "write")),
+    ) -> Response:
+        row = session.get(AgentSession, session_id)
+        if row is None or row.tenant_id != auth.tenant_id:
+            raise HTTPException(status_code=404, detail="agent session not found")
+        if row.lease_owner and row.lease_owner != worker_id:
+            raise HTTPException(status_code=409, detail="lease owner mismatch")
+        row.lease_owner = ""
+        row.lease_until = None
+        _audit(session, auth, "agent.lease.release", session_id, worker=worker_id)
+        session.commit()
+        return Response(status_code=204)
+
+    @router.get("/agent/quota", response_model=QuotaOut)
+    def get_agent_quota(
+        session: Annotated[Session, Depends(_get_session)],
+        auth: Annotated[AuthContext, Depends(_require("tasks", "read"))],
+    ) -> QuotaOut:
+        quota = _agent_quota(session, auth.tenant_id)
+        usage = _agent_usage(session, auth.tenant_id)
+        active = int(
+            session.scalar(
+                select(func.count()).select_from(AgentSession).where(
+                    AgentSession.tenant_id == auth.tenant_id,
+                    AgentSession.status == "active",
+                )
+            )
+            or 0
+        )
+        return QuotaOut(
+            tenant_id=auth.tenant_id,
+            max_active_sessions=quota.max_active_sessions,
+            active_sessions=active,
+            daily_tokens=quota.daily_tokens,
+            daily_cost_usd=quota.daily_cost_usd,
+            used_tokens=usage.tokens,
+            used_cost_usd=round(usage.cost_usd, 6),
+        )
 
     return router
 

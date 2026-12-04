@@ -241,3 +241,55 @@ class GatewayStatusOut(BaseModel):
     model: str
     base_url: str
     fallbacks: list[str]
+
+
+class AgentSessionCreate(BaseModel):
+    id: str = Field(min_length=8, max_length=64)
+    owner_id: str = Field(default="", max_length=320)
+    workdir: str = Field(default="", max_length=2000)
+    model: str = Field(default="", max_length=200)
+    title: str = Field(default="", max_length=300)
+
+
+class AgentSessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    tenant_id: str
+    owner_id: str
+    workdir: str
+    model: str
+    title: str
+    status: str
+    lease_owner: str
+    lease_until: datetime | None
+    last_seen_at: datetime | None
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    created_at: datetime
+    updated_at: datetime
+
+
+class LeaseRequest(BaseModel):
+    worker_id: str = Field(min_length=1, max_length=320)
+    ttl_seconds: int = Field(default=30, ge=1, le=600)
+    tokens: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0.0, ge=0)
+
+
+class LeaseOut(BaseModel):
+    session_id: str
+    worker_id: str
+    lease_until: datetime
+    renewed: bool
+
+
+class QuotaOut(BaseModel):
+    tenant_id: str
+    max_active_sessions: int
+    active_sessions: int
+    daily_tokens: int
+    daily_cost_usd: float
+    used_tokens: int
+    used_cost_usd: float
+    retry_after_seconds: int = 0

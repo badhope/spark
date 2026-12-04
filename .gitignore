@@ -89,3 +89,6 @@ npm-debug.log*
 
 # Local Go gateway build output
 /services/gateway/bin/
+
+# Rust build artifacts
+target/

@@ -440,6 +440,7 @@ class SparkConfig(BaseSettings):
         )
 
     active_profile_id: str = ""
+    exec_backend: Literal["python", "rust"] = "python"
     provider: ProviderConfig = Field(default_factory=ProviderConfig)
     agent: AgentConfig = Field(default_factory=AgentConfig)
     context: ContextConfig = Field(default_factory=ContextConfig)

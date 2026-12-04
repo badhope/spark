@@ -10,8 +10,8 @@
 | W2 | domain/ports/app 骨架 | 已完成 | — | 2026-12-03 | 2026-12-04 | AgentRuntime + 5 app 服务；fake 8 passed，golden 20/20，domain/app 覆盖率 94.66%；3 条 W2 契约 KEPT；证据见 `docs/refactor/tasks/W2-骨架.md` |
 | W3 | 物理迁移 + 插件 SDK + 架构图 | 已完成 | — | 2026-12-04 | 2026-12-04 | config→platform/config、browser→adapters/browser，旧路径保留 ≤6 行壳；plugin_api + 示例 + PLUGIN_SDK；arch_map + CODEOWNERS；全量 2057 passed；证据见 `docs/refactor/tasks/W3-迁移.md` |
 | W4 | Go 边缘 | 待验收（代码收口） | — | 2026-12-02 | — | `services/gateway` 14 tests；20 条 golden 经网关 0 帧差异；1,000 并发回放 0 失败；待 nginx 灰度与 7 天观察 |
-| W5 | Go 控制面 + Postgres | 进行中 | — | 2026-12-04 | — | Postgres 14 已装、迁移成功、`test_control_postgres.py` 3 passed；Go 控制面/双写/reconcile/租约/配额未开始 |
-| W6 | Rust 执行原语 | 未开始 | — | — | — | — |
+| W5 | Go 控制面 + Postgres | 进行中（代码主干） | — | 2026-12-04 | — | Python 控制面 + Postgres：AgentSession/Quota/Lease API、镜像/对账、双租户 50 会话、429、租约接管；72h/7d 观察与 worker 队列接入未完成 |
+| W6 | Rust 执行原语 | 进行中（代码主干） | — | 2026-12-04 | — | `spark-exec`（PTY/原子写/diff/Landlock+seccomp/JSON-RPC）+ `spark-index`（6 语言 + SHA 增量缓存）；`cargo test --workspace` 13 passed；50 仓对照、默认灰度未完成 |
 
 ## 途中发现（不在当前任务卡范围内的问题，先记不修）
 

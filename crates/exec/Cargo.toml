@@ -1,0 +1,18 @@
+[package]
+name = "spark-exec"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+libc = "0.2"
+serde_json = "1"
+tiktoken-rs = "0.5.9"
+
+[[bin]]
+name = "spark-exec"
+path = "src/main.rs"
+
+[lib]
+name = "spark_exec"
+path = "src/lib.rs"

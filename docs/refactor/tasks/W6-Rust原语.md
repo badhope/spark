@@ -63,3 +63,28 @@ PYTHONPATH=/root/spark-dev/src /opt/spark/venv/bin/pytest -q tests/test_sandbox_
 2026-12-04 已安装 rustc 1.75.0 / cargo 1.75.0。
 尚未创建 crates/exec 与 crates/index；不写无法验收的空壳。
 ```
+
+## 实现记录（2026-12-04，代码主干）
+
+```text
+Cargo.toml                          workspace：spark-exec / spark-index
+crates/exec                         PTY、原子写、统一 diff、token 近似计数、JSON-RPC、Landlock + seccomp
+crates/index                        tree-sitter Python/TS/TSX/JS/Go/Rust 符号/调用边/repo 遍历
+```
+
+本机验证：
+
+```text
+cargo test --workspace              13 passed（exec 6 + sandbox 4 + index 3）
+cargo build --release              通过
+crates/exec/tests/sandbox.rs        4 passed：正常命令、越界写拒绝、网络 socket 拒绝、符号链接写逃逸拒绝
+Python/Rust 四语言夹具               scanned_files=4、symbols=10、calls=6，符号字段和调用边逐项一致
+JSON-RPC Unix socket                 ping / fs.write_atomic / tokens.count / pty.spawn / sandbox.run 手工通过
+```
+
+未完成：
+
+- ~~精确 tiktoken BPE~~ 已接 `tiktoken-rs`，`tokens.count` 返回 `exact:true`；离线时回退近似并带 `error`。
+- 50 个真实仓库对照、10 万行 <3 秒与 <100MB 内存。
+- ~~`exec_backend` 开关~~ 已加 `SPARK_EXEC_BACKEND=rust`，`write_file` 走 Unix socket；其余工具/默认灰度未切。
+- fork bomb 仅用 RLIMIT_NPROC 4096 限制，未做更细的进程数/CPU 配额。
