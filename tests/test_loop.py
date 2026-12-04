@@ -54,6 +54,27 @@ async def test_loop_tool_then_final(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_empty_final_round_gets_visible_fallback(tmp_path: Path) -> None:
+    """模型只回工具调用、最终不产出文本时，不能把聊天区留成空白。"""
+    provider = MockProvider(
+        rounds=[
+            [
+                ChatDelta(type="tool_call", tool_call=ToolCall(id="c1", name="list_dir", arguments={"path": "."})),
+                ChatDelta(type="end"),
+            ],
+            [ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    events = await loop.run("check the workspace")
+    assert events[-1].type == "turn_end"
+    assert "没有生成可见回复" in events[-1].text
+    messages = loop.store.load_messages(loop.session_id)
+    assert messages[-1].role == "assistant"
+    assert "没有生成可见回复" in (messages[-1].content or "")
+
+
+@pytest.mark.asyncio
 async def test_max_tool_rounds(tmp_path: Path) -> None:
     call = ChatDelta(type="tool_call", tool_call=ToolCall(id="c1", name="list_dir", arguments={"path": "."}))
     provider = MockProvider(rounds=[[call, ChatDelta(type="end")] for _ in range(5)])

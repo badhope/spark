@@ -94,13 +94,27 @@ class SessionsMixin:
             return dict(row) if row else None
 
 
-    def set_session_model_profile(self, session_id: str, profile_id: str) -> dict | None:
-        """Bind one session to a model profile without changing its activity time."""
+    def set_session_model_profile(
+        self, session_id: str, profile_id: str, model: str | None = None
+    ) -> dict | None:
+        """Bind one session to a model profile without changing its activity time.
+
+        ``model`` keeps the sidebar row's display model in sync with the
+        profile selected for this session; activation otherwise leaves a stale
+        ``小学生公益自研-V2-Pro`` label over a session that is actually running
+        another profile.
+        """
         with self._lock:
-            self._conn.execute(
-                "UPDATE sessions SET model_profile_id = ? WHERE id = ?",
-                (str(profile_id or ""), session_id),
-            )
+            if model:
+                self._conn.execute(
+                    "UPDATE sessions SET model = ?, model_profile_id = ? WHERE id = ?",
+                    (str(model), str(profile_id or ""), session_id),
+                )
+            else:
+                self._conn.execute(
+                    "UPDATE sessions SET model_profile_id = ? WHERE id = ?",
+                    (str(profile_id or ""), session_id),
+                )
             self._conn.commit()
         return self.get_session(session_id)
 

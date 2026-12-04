@@ -83,6 +83,9 @@ export const Onboarding = memo(function Onboarding() {
       role="dialog"
       aria-modal="true"
       aria-label={t("onboarding.title", lang)}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) finish()
+      }}
     >
       <div className="anim-fade flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">

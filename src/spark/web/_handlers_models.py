@@ -201,7 +201,7 @@ def _handle_models_activate_locked(handler: HandlerBase, body: dict) -> None:
         return
     activate_model_profile(state.cfg, profile)
     _save_config(state.cfg)
-    _bind_session_profile(state, profile.id)
+    _bind_session_profile(state, profile.id, model=profile.model)
     try:
         state.rebuild_loop(session_id=state.session_id)
     except SparkError as exc:
@@ -210,7 +210,7 @@ def _handle_models_activate_locked(handler: HandlerBase, body: dict) -> None:
     handler._json(200, {"ok": True, "status": state.status()})
 
 
-def _bind_session_profile(state, profile_id: str) -> None:
+def _bind_session_profile(state, profile_id: str, model: str = "") -> None:
     """Keep the current session's own model binding in sync with activation.
 
     Unit tests use a lightweight state stub without a store; the binding is a
@@ -219,7 +219,7 @@ def _bind_session_profile(state, profile_id: str) -> None:
     sid = str(getattr(state, "session_id", "") or "")
     store = getattr(state, "store", None)
     if store is not None and sid:
-        store.set_session_model_profile(sid, profile_id)
+        store.set_session_model_profile(sid, profile_id, model=model or None)
     runtime = state.runtime_for(sid) if hasattr(state, "runtime_for") else None
     if runtime is not None:
         runtime.model_profile_id = profile_id

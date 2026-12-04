@@ -276,7 +276,13 @@ class TurnControlMixin:
                         yield event
 
     async def _finalize_turn(self: Any, text: str = ""):
-        """收尾（原 while 循环体无工具分支，事件语义逐字节等价）。"""
+        """收尾；模型只回工具调用、没有可见文本时给用户一个明确出口。"""
+        text = (text or "").strip()
+        if not text:
+            text = (
+                "本轮没有生成可见回复。模型可能只完成了工具调用；"
+                "请点重试，或在设置里换一个模型。"
+            )
         assistant = ChatMessage(role="assistant", content=text)
         self._append_history(assistant)
         assistant_id = self.store.append_message(self.session_id, assistant)
