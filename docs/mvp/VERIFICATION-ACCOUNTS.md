@@ -88,8 +88,49 @@ SPARK_ADMIN_PASSWORD=<首次启动写入的长随机密码>
 
 ## 本地验证
 
-待最终完整测试结果填入。
+- 账号/权限/纯聊天/legacy：`tests/test_web_accounts.py` 3 passed（含 isolated 会话越权 403、member 空工具面、系统提示不含工作目录）。
+- 账号与安全合并回归：`tests/test_web_security_hardening.py` 等 74 passed、2 skipped。
+- 工具面回归：`tests/test_tool_preset.py` 空 allowlist 缓存测试通过。
+- 前端：`npm run build` 通过；i18n 550 keys aligned，510 个 `t()` 全解析。
+- 完整后端测试见下方「发布闸门」。
 
-## 线上验证
+## 线上验证（https://spark.badhope.top）
 
-待部署后填入。
+部署镜像：`spark:1.4.0-accounts`，容器 `spark` healthy；Caddy 未改动。
+
+匿名为：
+
+- `GET /api/auth/me` -> `{"authenticated": false, "auth_enabled": true}`
+- `GET /api/status` -> 401
+
+管理员 `badhope`：
+
+- 登录 200，`role=admin`
+- `Set-Cookie` 同时包含 `HttpOnly`、`Secure`、`SameSite=Lax`
+- `/api/status` 200，`role=admin`，带 `session_id` 与真实 `workdir`
+- `/api/config` 200，provider `openai_compat`，model `glm-4.5-flash`，`has_api_key=true`
+
+普通账号 `demo`（由管理员后台创建，role=member）：
+
+- 登录 200，`role=member`
+- `/api/status` 200，响应仅 `context/display/model/role/session_id/session_tokens/user`
+- `/api/config`、`/api/fs/tree`、`/api/browser/state`、`/api/shell`、`/api/settings`、`/api/admin/users`、`/api/commands`、`/api/queue` 全部 403
+- `/api/sessions` 的 `workdir` 全部为空字符串
+- 实际 `/api/chat` 200（31 个事件），回复 `ok`，说明纯对话链路可用
+- 管理员访问 member 的 `/api/sessions/<id>/pending` -> 404
+- member 用 admin 的 session_id 访问 `/api/status` -> 404
+- 管理员会话 `4040fc816682`、member 会话 `524eea295b57` 互不可见
+
+浏览器实测：
+
+- 未登录打开 `https://spark.badhope.top` 显示登录页（`desktop-login-accounts.png`）
+- `badhope` 登录后进入完整工作台，终端/浏览器/设置/工作台入口都在
+- `demo` 登录后没有终端/浏览器/设置/命令面板/联网搜索，空态是纯对话建议，输入框为普通聊天提示（`desktop-member-chat-accounts.png`）
+- member 「我的」页只有账号、外观、语言、改密、退出；无运行信息与账号管理
+
+部署前备份：
+
+- 旧源码 `/opt/spark/src.bak-accounts-20261204-085242`
+- 旧部署 `/opt/spark/deploy/spark.bak-accounts-20261204-085242`
+- 数据卷 `/opt/spark/backups/spark-home-20261204-085303.tar.gz`
+- 旧镜像 `spark:1.4.0` 保留，可回滚

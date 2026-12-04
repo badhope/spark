@@ -810,6 +810,15 @@ body::after {
 .btn-primary:hover {
   filter: brightness(1.06);
 }
+.btn-primary:disabled {
+  background: var(--hover);
+  color: var(--ink3);
+  box-shadow: none;
+  filter: none;
+}
+.btn-primary:disabled::after {
+  display: none;
+}
 
 /* 图标按钮悬停时图标轻轻上浮，提醒"这是可点的" */
 .icon-btn svg {
