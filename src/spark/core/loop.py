@@ -30,7 +30,6 @@ from spark.models import (
 from spark.providers.base import Provider
 from spark.providers.errors import classify_provider_error
 from spark.store import SessionStore
-from spark.tools.registry import ToolRegistry
 
 if TYPE_CHECKING:  # pragma: no cover - 仅类型引用
     from spark.core.turn_store import MemoryTurnCheckpointer, TurnCheckpointer
@@ -68,12 +67,13 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         workdir: Path,
         cfg: SparkConfig,
         provider: Provider,
-        registry: ToolRegistry,
+        registry: Any,
         store: SessionStore,
         session_id: str,
         approver: Approver | None = None,
         memory=None,
         checkpointer: "TurnCheckpointer | MemoryTurnCheckpointer | None" = None,
+        runtime: Any | None = None,
     ) -> None:
         self.workdir = workdir
         self.cfg = cfg
@@ -84,6 +84,9 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         self.session_id = session_id
         self.approver = approver
         self.memory = memory
+        # W2 seam: an application-layer runtime (ports) may take over the turn.
+        # Production leaves this None and keeps the legacy loop below unchanged.
+        self.runtime = runtime
         # turn 级检查点（A10）：主会话可注入持久 TurnCheckpointer；
         # 缺省进程内 Memory（子代理/短生命周期场景），审批挂起仍可工作。
         if checkpointer is None:
@@ -523,6 +526,10 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
     async def iter_turn(self, user_text: str, images=None):
         """公开 turn 入口：包一层 replay 记录（P2 上下文合同），实现见
         :meth:`_iter_turn_impl`。记录器永不阻塞主循环。"""
+        if self.runtime is not None:
+            async for event in self.runtime.iter_turn(user_text, images=images):
+                yield event
+            return
         recorder = self._replay_recorder_for(user_text or "", images, resumed=False)
         if recorder is None:
             async for event in self._iter_turn_impl(user_text, images=images):

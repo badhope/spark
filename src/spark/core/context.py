@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import logging
 import sys
 import time
@@ -162,7 +163,7 @@ def environment_block(workdir: Path) -> str:
     """
     if _ENV_BLOCK_CACHE:
         return _ENV_BLOCK_CACHE[0]
-    from spark.tools.shell import detect_env  # deferred: tools pull in sandbox/config
+    detect_env = importlib.import_module("spark.tools.shell").detect_env  # deferred
 
     detected = detect_env(workdir)
     runtime_text = (

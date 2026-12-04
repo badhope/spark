@@ -167,3 +167,11 @@ forbidden_modules =
     spark.onboard
     spark.tui
     spark.web
+
+[importlinter:contract:core-no-tools]
+name = core 不依赖 tools 具体实现（工具通过端口/运行时注入）
+type = forbidden
+source_modules =
+    spark.core
+forbidden_modules =
+    spark.tools

@@ -1,0 +1,762 @@
+[
+  {
+    "name": "text_1",
+    "user": "hello",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "hello"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_2",
+    "user": "write a poem",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "write a poem"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_3",
+    "user": "explain async",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "explain async"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_4",
+    "user": "review this",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "review this"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_5",
+    "user": "summarize",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "summarize"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_6",
+    "user": "translate",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "translate"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_7",
+    "user": "plan a trip",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "plan a trip"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_8",
+    "user": "debug this",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "debug this"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_9",
+    "user": "what is spark",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "what is spark"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "text_10",
+    "user": "say hi",
+    "llm_rounds": [
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "say hi"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "tool_1",
+    "user": "list files",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "c1",
+              "name": "list_dir",
+              "arguments": {
+                "path": "."
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "done"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "tool_2",
+    "user": "read config",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "c2",
+              "name": "list_dir",
+              "arguments": {
+                "path": "."
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "done"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "tool_3",
+    "user": "run tests",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "c3",
+              "name": "list_dir",
+              "arguments": {
+                "path": "."
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "done"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "tool_4",
+    "user": "search web",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "c4",
+              "name": "list_dir",
+              "arguments": {
+                "path": "."
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "done"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "tool_5",
+    "user": "git status",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "c5",
+              "name": "list_dir",
+              "arguments": {
+                "path": "."
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "done"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "multi_1",
+    "user": "two tools",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m1a",
+              "name": "read_file",
+              "arguments": {
+                "path": "a"
+              }
+            }
+          }
+        },
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m1b",
+              "name": "run_shell",
+              "arguments": {
+                "command": "true"
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "ok"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "multi_2",
+    "user": "tool then text",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m2a",
+              "name": "read_file",
+              "arguments": {
+                "path": "a"
+              }
+            }
+          }
+        },
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m2b",
+              "name": "run_shell",
+              "arguments": {
+                "command": "true"
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "ok"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "multi_3",
+    "user": "tool error path",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m3a",
+              "name": "read_file",
+              "arguments": {
+                "path": "a"
+              }
+            }
+          }
+        },
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m3b",
+              "name": "run_shell",
+              "arguments": {
+                "command": "true"
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "ok"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "multi_4",
+    "user": "retry tools",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m4a",
+              "name": "read_file",
+              "arguments": {
+                "path": "a"
+              }
+            }
+          }
+        },
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m4b",
+              "name": "run_shell",
+              "arguments": {
+                "command": "true"
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "ok"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  },
+  {
+    "name": "multi_5",
+    "user": "final",
+    "llm_rounds": [
+      [
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m5a",
+              "name": "read_file",
+              "arguments": {
+                "path": "a"
+              }
+            }
+          }
+        },
+        {
+          "type": "tool_call",
+          "data": {
+            "tool_call": {
+              "id": "m5b",
+              "name": "run_shell",
+              "arguments": {
+                "command": "true"
+              }
+            }
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ],
+      [
+        {
+          "type": "text_delta",
+          "data": {
+            "text": "ok"
+          }
+        },
+        {
+          "type": "llm_end",
+          "data": {}
+        }
+      ]
+    ],
+    "expected_types": [
+      "turn_start",
+      "tool_call",
+      "tool_result",
+      "tool_call",
+      "tool_result",
+      "llm_end",
+      "text_delta",
+      "llm_end",
+      "turn_end"
+    ]
+  }
+]

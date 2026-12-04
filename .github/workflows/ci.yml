@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, mvp/1.0]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src/spark tests
+      - name: Architecture contracts
+        run: lint-imports
+      - name: Tests
+        run: pytest -q
+      - name: W2 domain/app coverage gate
+        run: |
+          pytest -q tests/test_domain_ports.py tests/test_app_agent_fake.py \
+            --cov=spark.domain --cov=spark.app --cov-fail-under=60
+      - name: Golden replay
+        run: python scripts/replay_golden.py --all

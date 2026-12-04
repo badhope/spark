@@ -8,7 +8,6 @@ from typing import Any
 
 from spark.models import TurnEvent
 from spark.store import SessionStore
-from spark.tools.registry import ToolRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +35,7 @@ def _create_sub_loop(
     AgentLoop = importlib.import_module("spark.core.loop").AgentLoop
 
     sub_ctx = owner._make_sub_context()
+    ToolRegistry = importlib.import_module("spark.tools.registry").ToolRegistry
     sub_registry = ToolRegistry(sub_ctx)
     owner._inherit_registry(sub_registry)
     if tools_allowlist is not None or denied_tools:

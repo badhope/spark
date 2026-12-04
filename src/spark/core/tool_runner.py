@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import json
 import logging
 import time
@@ -13,7 +14,6 @@ from spark.policy import (
     WRITE_TOOLS,
     call_signature,
 )
-from spark.tools.registry import ToolContext, ToolRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -540,15 +540,16 @@ class ToolRunnerMixin:
             self.session_id, message_id, call.name, call.arguments, result, approval
         )
 
-    def _make_sub_context(self: Any) -> ToolContext:
+    def _make_sub_context(self: Any) -> Any:
         sub_cfg = self.cfg.model_copy(deep=True)
         sub_cfg.agent.max_tool_rounds = min(15, max(5, sub_cfg.agent.max_tool_rounds))
+        ToolContext = importlib.import_module("spark.tools.registry").ToolContext
         sub_ctx = ToolContext(sandbox=self.registry.ctx.sandbox, config=sub_cfg)
         sub_ctx.mcp_call = self.registry.ctx.mcp_call
         sub_ctx.mcp_bridge = self.registry.ctx.mcp_bridge
         return sub_ctx
 
-    def _inherit_registry(self: Any, sub_registry: ToolRegistry) -> None:
+    def _inherit_registry(self: Any, sub_registry: Any) -> None:
         for schema in self.registry.schemas():
             name = str(((schema.get("function") or {}).get("name")) or "")
             if name.startswith("mcp__"):

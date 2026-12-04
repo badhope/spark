@@ -1,1 +1,5 @@
-"""Agent use cases (skeleton; runtime injection lands in W2)."""
+"""Agent application services."""
+
+from .runtime import AgentRuntime
+
+__all__ = ["AgentRuntime"]

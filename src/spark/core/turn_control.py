@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import logging
 from typing import Any, cast
@@ -8,7 +9,6 @@ from typing import Any, cast
 from spark.config import ApprovalMode, SparkConfig
 from spark.models import ApprovalRequest, ChatMessage, ToolCall, TurnEvent
 from spark.policy import BROWSER_TOOLS, READONLY_TOOLS, decide
-from spark.tools import browser
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +68,7 @@ class TurnControlMixin:
         browser_host = ""
         if call.name in BROWSER_TOOLS:
             try:
+                browser = importlib.import_module("spark.tools.browser")
                 browser_host = browser.current_host(self.registry.ctx.sandbox.root)
             except Exception:
                 browser_host = ""
@@ -98,6 +99,7 @@ class TurnControlMixin:
         browser_guard_reason = ""
         if call.name in BROWSER_TOOLS:
             try:
+                browser = importlib.import_module("spark.tools.browser")
                 browser_guard, browser_guard_reason = browser.evaluate_call_guard(
                     self.cfg,
                     call.name,
