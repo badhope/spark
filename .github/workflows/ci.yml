@@ -32,3 +32,16 @@ jobs:
             --cov=spark.domain --cov=spark.app --cov-fail-under=60
       - name: Golden replay
         run: python scripts/replay_golden.py --all
+
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: services/gateway/go.mod
+      - name: Gateway tests
+        working-directory: services/gateway
+        run: go test ./... && go vet ./...
