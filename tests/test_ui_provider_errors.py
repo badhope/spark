@@ -147,7 +147,8 @@ def test_http_provider_failure_renders_actionable_card(
         page.get_by_placeholder(
             "给 Spark 发送任务，Enter 发送 / Shift+Enter 换行（/test 跑测试）"
         ).fill("hello")
-        page.get_by_title("发送").click()
+        send = page.get_by_title("发送")
+        send.click(timeout=20000)
 
         error = page.get_by_test_id("model-error")
         error.wait_for(state="visible", timeout=20000)
@@ -189,7 +190,8 @@ def test_connection_refused_explains_local_service(tmp_path) -> None:
         page.get_by_placeholder(
             "给 Spark 发送任务，Enter 发送 / Shift+Enter 换行（/test 跑测试）"
         ).fill("hello")
-        page.get_by_title("发送").click()
+        send = page.get_by_title("发送")
+        send.click(timeout=20000)
 
         error = page.get_by_test_id("model-error")
         # Windows 的连接拒绝会走 LiteLLM 重试/退避，12s 不够；Linux/macOS 仍然秒回。
