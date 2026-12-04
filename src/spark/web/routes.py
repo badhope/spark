@@ -71,8 +71,6 @@ from spark.web._handlers import (
     _handle_message_feedback,
     _handle_messages_delete,
     _handle_messages_truncate,
-    _handle_local_models_activate,
-    _handle_local_models_download,
     _handle_demo_toggle,
     _handle_models_activate,
     _handle_models_delete,
@@ -98,6 +96,7 @@ from spark.web._handlers import (
     _handle_sessions_new,
     _handle_sessions_rename,
     _handle_sessions_switch,
+    _handle_discover_models,
     _handle_settings,
     _handle_shell,
     _handle_test,
@@ -849,9 +848,6 @@ def build_handler_class(html: str):
                     },
                 )
                 return
-            if path == "/api/local-models":
-                self._json(200, state.local_models.snapshot(active_path=str(state.cfg.provider.model)))
-                return
             if path == "/api/models":
                 from spark.config import mask_secret
 
@@ -1246,8 +1242,6 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/auth/logout": handle_auth_logout,
     "/api/auth/password": handle_auth_change_password,
     "/api/admin/users": handle_admin_users_action,
-    "/api/local-models/download": _handle_local_models_download,
-    "/api/local-models/activate": _handle_local_models_activate,
     "/api/models/save": _handle_models_save,
     "/api/models/delete": _handle_models_delete,
     "/api/models/activate": _handle_models_activate,
@@ -1294,6 +1288,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/knowledge": _handle_knowledge,
     "/api/wiki": _handle_wiki,
     "/api/settings": _handle_settings,
+    "/api/models/discover": _handle_discover_models,
     "/api/test": _handle_test,
     "/api/shell": _handle_shell,
     "/api/browser/navigate": handle_browser_navigate,

@@ -94,7 +94,6 @@ def admin_write_paths(path: str) -> bool:
         "/api/models/save",
         "/api/models/delete",
         "/api/models/activate",
-        "/api/local-models/activate",
         "/api/demo",
         "/api/knowledge",
         "/api/wiki",

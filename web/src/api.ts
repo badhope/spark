@@ -3,12 +3,12 @@ import type {
   SessionPending,
   Status,
   ProbeResult,
+  ModelDiscoveryResult,
   SessionRow,
   HistoryMessage,
   FullConfig,
   SettingsPayload,
   ModelProfile,
-  ProviderPreset,
   ChatAttachment,
   GoalState,
 } from "./types"
@@ -216,10 +216,6 @@ export async function setDemoMode(demo: boolean): Promise<{ ok: boolean; demo_mo
 
 export async function fetchConfig(): Promise<FullConfig> {
   return readJson<FullConfig>(await fetchWithTimeout("/api/config"))
-}
-
-export async function fetchProviderPresets(): Promise<{ presets: ProviderPreset[]; native: string[] }> {
-  return readJson(await fetchWithTimeout("/api/provider-presets"))
 }
 
 export interface SlashCommandInfo {
@@ -490,10 +486,43 @@ export async function activateModelProfile(id: string): Promise<{ status: Status
   )
 }
 
+export async function discoverModels(payload: {
+  base_url: string
+  api_key: string
+}): Promise<ModelDiscoveryResult> {
+  const res = await fetchWithTimeout(
+    "/api/models/discover",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    45000,
+  )
+  if (!res.ok) {
+    const text = await res.text()
+    let detail = text
+    try {
+      detail = (JSON.parse(text) as { error?: string }).error || text
+    } catch {
+      /* non-JSON error body */
+    }
+    return {
+      ok: false,
+      error: detail || `HTTP ${res.status}`,
+      base_url: payload.base_url,
+      models: [],
+      latency_ms: 0,
+    }
+  }
+  return (await res.json()) as ModelDiscoveryResult
+}
+
 export async function testConnection(payload: {
   base_url: string
   model: string
   api_key: string
+  rounds?: number
 }): Promise<ProbeResult> {
   const res = await fetchWithTimeout(
     "/api/test",

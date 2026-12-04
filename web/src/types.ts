@@ -366,6 +366,25 @@ export interface ProbeResult {
   details?: string[]
 }
 
+export interface DiscoveredModel {
+  id: string
+  name?: string
+  owned_by?: string
+  context_length?: number | null
+  max_output_tokens?: number | null
+  created?: number | null
+}
+
+export interface ModelDiscoveryResult {
+  ok: boolean
+  error?: string
+  base_url?: string
+  models: DiscoveredModel[]
+  latency_ms?: number
+  details?: string[]
+  needs_api_key?: boolean
+}
+
 export interface SessionRow {
   id: string
   title: string
@@ -418,20 +437,6 @@ export interface ApprovalInfo {
   tool?: string
   /** Exact arguments the tool will run with. */
   arguments?: Record<string, unknown>
-}
-
-export interface ProviderPreset {
-  id: string
-  label: string
-  label_en?: string
-  provider: string
-  base_url: string
-  model: string
-  api_key_env: string
-  native: boolean
-  prompt_cache: boolean
-  tier: string
-  note: string
 }
 
 export interface CostBreakdownRow {

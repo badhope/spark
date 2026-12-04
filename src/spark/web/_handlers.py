@@ -52,10 +52,6 @@ from spark.web._handlers_knowledge import (  # noqa: F401
     _handle_agents_md,
     _handle_memory,
 )
-from spark.web._handlers_local_models import (  # noqa: F401
-    _handle_local_models_activate,
-    _handle_local_models_download,
-)
 from spark.web._handlers_models import (  # noqa: F401
     _handle_demo_toggle,
     _handle_models_activate,
@@ -84,6 +80,7 @@ from spark.web._handlers_sessions import (  # noqa: F401
     _history_messages,
 )
 from spark.web._handlers_settings import (  # noqa: F401
+    _handle_discover_models,
     _handle_settings,
     _handle_test,
 )
@@ -110,8 +107,6 @@ __all__ = [
     "_handle_memory",
     "_handle_messages_delete",
     "_handle_messages_truncate",
-    "_handle_local_models_activate",
-    "_handle_local_models_download",
     "_handle_models_activate",
     "_handle_models_delete",
     "_handle_models_save",
@@ -127,6 +122,7 @@ __all__ = [
     "_handle_sessions_new",
     "_handle_sessions_rename",
     "_handle_sessions_switch",
+    "_handle_discover_models",
     "_handle_settings",
     "_handle_shell",
     "_handle_test",

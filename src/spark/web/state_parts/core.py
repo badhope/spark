@@ -88,9 +88,6 @@ class CoreMixin:
         self._fallback_question_bridge = WebQuestionBridge()
         self._orphan_loop: AgentLoop | None = None
         self.settings_lock = threading.Lock()
-        from spark.local_models import LocalModelManager
-
-        self.local_models = LocalModelManager()
         self.mcp_bridge: McpBridge | None = None
         # 本进程内每次 boot_mcp 的耗时（毫秒），最多保留 50 个样本。
         # 冷启动的“跨进程 p95”由 scripts/mcp_cold_start.py 采样，不把

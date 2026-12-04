@@ -1023,3 +1023,41 @@ def test_cross_endpoint_switch_clears_stale_environment_binding(web, monkeypatch
     loaded = load_config(config_path=path, workdir=tmp_path)
     assert loaded.provider.api_key_env == ""
     assert loaded.provider.api_key == "fresh-key"
+
+
+def test_discover_models_requires_explicit_key_for_new_origin(web, monkeypatch) -> None:
+    import spark.web._handlers_settings as settings_module
+    from spark.providers.probe import DiscoveredModel, ModelDiscoveryResult
+
+    base, state, _ = web
+    state.cfg.provider.base_url = "https://trusted.example/v1"
+    state.cfg.provider.api_key = "trusted-key"
+
+    async def fake_discover(**kwargs):
+        assert kwargs["api_key"] == "new-key"
+        return ModelDiscoveryResult(
+            ok=True,
+            base_url=kwargs["base_url"],
+            models=[DiscoveredModel(id="model-x", context_length=32768)],
+            latency_ms=12,
+        )
+
+    monkeypatch.setattr(settings_module, "discover_models", fake_discover)
+
+    status, body = _request(
+        base,
+        "/api/models/discover",
+        {"base_url": "https://new.example/v1"},
+    )
+    assert status == 400
+    assert body["needs_api_key"] is True
+
+    status, body = _request(
+        base,
+        "/api/models/discover",
+        {"base_url": "https://new.example/v1", "api_key": "new-key"},
+    )
+    assert status == 200, body
+    assert body["ok"] is True
+    assert body["models"][0]["id"] == "model-x"
+    assert body["latency_ms"] == 12

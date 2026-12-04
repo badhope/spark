@@ -326,7 +326,8 @@ def check_health(
                 (
                     "bad",
                     f"本地模型文件不存在：{cfg.provider.model}",
-                    "在设置 → 本地模型重新下载，或用 --model 指定 GGUF",
+                    "把 GGUF 放进 ~/.spark/models 并在模型名里填文件名，"
+                    "或用 --model 指定完整路径",
                 )
             )
     elif not cfg.provider.api_key and not env_api_key(cfg):

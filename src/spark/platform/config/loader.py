@@ -405,6 +405,17 @@ def load_config(
     # happened (silent self-heal is indistinguishable from silent data loss).
     cfg.recovery_notes = recovery_notes
 
+    # A selected profile is the source of truth. Older configs persisted both
+    # ``active_profile_id`` and a copied ``[provider]`` table; resolve the
+    # profile at load so a stale copy can never become the runtime model.
+    if cfg.active_profile_id:
+        profile = next(
+            (p for p in cfg.model_profiles if p.id == cfg.active_profile_id),
+            None,
+        )
+        if profile is not None:
+            activate_model_profile(cfg, profile)
+
     if approval:
         cfg.agent.approval = cast(
             ApprovalMode, validate_choice(approval, APPROVAL_MODES, "approval mode")

@@ -1,4 +1,4 @@
-"""Local GGUF catalog and MiniCPM/Qwen tool-call adapters."""
+"""Local GGUF path and MiniCPM/Qwen tool-call adapters."""
 
 from __future__ import annotations
 
@@ -7,36 +7,12 @@ from pathlib import Path
 
 from spark.config import SparkConfig
 from spark.core.context import system_prompt
-from spark.local_models import CATALOG, LocalModelManager, get_spec
 from spark.providers.llama_cpp import (
     _filter_tools,
     _localize_tool_results,
     _needs_tools,
     parse_tool_calls,
 )
-
-
-def test_catalog_contains_strong_small_long_context_defaults() -> None:
-    mini = get_spec("minicpm5-1b")
-    assert mini is not None
-    assert mini.params == "1.08B"
-    assert mini.context == 131_072
-    assert mini.size_bytes == 688_065_920
-    assert mini.recommended
-    assert mini.license == "Apache-2.0"
-    assert any("MiniCPM5-1B-Q4_K_M.gguf" in u for u in mini.urls)
-
-
-def test_catalog_covers_light_balanced_and_4b_tiers() -> None:
-    for spec in CATALOG:
-        assert spec.context >= 32_768
-        assert spec.urls and all(u.startswith("https://") for u in spec.urls)
-        assert spec.tool_parser in {"minicpm5", "qwen3.5"}
-        # 本地 GPU/CPU 可跑的档位：最大 4B 级，不超过 3.5GB。
-        assert float(spec.params.rstrip("B")) <= 4.5
-        assert spec.size_bytes <= 3_500_000_000
-    ids = {spec.id for spec in CATALOG}
-    assert {"minicpm5-1b", "minicpm5-2b", "qwen3.5-2b", "qwen3.5-4b"} <= ids
 
 
 def test_parse_minicpm_function_block() -> None:
@@ -61,15 +37,6 @@ def test_parse_qwen_json_tool_block_and_keep_prose() -> None:
     assert "我先看一下" in cleaned
 
 
-def test_snapshot_marks_uninstalled_models(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("SPARK_MODEL_DIR", str(tmp_path / "models"))
-    manager = LocalModelManager()
-    snap = manager.snapshot()
-    assert snap["models_dir"].endswith("models")
-    assert all(not m["installed"] for m in snap["models"])
-    assert snap["models"][0]["name"] == "MiniCPM5-1B"
-
-
 def test_preflight_blocks_missing_local_file(monkeypatch) -> None:
     from spark.providers.errors import provider_preflight
 
@@ -79,7 +46,7 @@ def test_preflight_blocks_missing_local_file(monkeypatch) -> None:
     issue = provider_preflight(cfg, live_provider=object())
     assert issue is not None
     assert issue.code == "local_model_missing"
-    assert "下载" in issue.hint
+    assert "GGUF" in issue.hint
 
 
 def test_parse_qwen35_function_equals_block() -> None:
@@ -181,55 +148,3 @@ def test_hallucinated_tool_name_is_not_executed() -> None:
 
 async def _collect(agen):
     return [item async for item in agen]
-
-
-def test_download_resumes_verifies_and_marks_installed(tmp_path, monkeypatch) -> None:
-    import http.server
-    import threading
-    import time
-
-    import spark.local_models as lm
-
-    payload_dir = tmp_path / "payload"
-    payload_dir.mkdir()
-    payload = payload_dir / "MiniCPM5-1B-Q4_K_M.gguf"
-    payload.write_bytes(b"GGUF" + b"x" * (1024 * 1024 - 4))
-    import functools
-
-    handler = functools.partial(
-        http.server.SimpleHTTPRequestHandler, directory=str(payload_dir)
-    )
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_address[1]}/{payload.name}"
-    spec = lm.LocalModelSpec(
-        id="download-test",
-        name="Download test",
-        params="1B",
-        filename=payload.name,
-        size_bytes=payload.stat().st_size,
-        context=1024,
-        license="Apache-2.0",
-        languages="中文",
-        summary="test",
-        strengths=("test",),
-        tool_parser="minicpm5",
-        chat_format="default",
-        urls=(url,),
-    )
-    monkeypatch.setenv("SPARK_MODEL_DIR", str(tmp_path / "models"))
-    monkeypatch.setattr(lm, "CATALOG", (spec,))
-    monkeypatch.setattr(lm, "get_spec", lambda model_id: spec if model_id == spec.id else None)
-    try:
-        manager = lm.LocalModelManager()
-        manager.start_download(spec.id)
-        for _ in range(100):
-            if manager.installed(spec):
-                break
-            time.sleep(0.1)
-        assert manager.installed(spec), manager._jobs.get(spec.id)
-        assert (tmp_path / "models" / (spec.filename + ".sha256")).is_file()
-        assert manager.snapshot()["models"][0]["installed"] is True
-    finally:
-        server.shutdown()
-        server.server_close()

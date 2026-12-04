@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { FullConfig, HookEntry, McpServer, ProbeResult, ProviderPreset, SettingsPayload, Status } from "../types"
-import { fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
+import type { FullConfig, HookEntry, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
+import { discoverModels, fetchConfig, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
 import { McpRegistryModal } from "./McpRegistryModal"
 import { PALETTES, type Palette, type Theme } from "../theme"
@@ -48,27 +48,6 @@ type Tab =
   | "shortcuts"
   | "mcp"
   | "advanced"
-
-// Server presets are authoritative; this fallback only keeps the select usable
-// if /api/provider-presets is unreachable during startup.
-const DEFAULT_PRESETS: ProviderPreset[] = [
-  { id: "deepseek", label: "DeepSeek", provider: "openai_compat", base_url: "https://api.deepseek.com/v1", model: "deepseek-chat", api_key_env: "DEEPSEEK_API_KEY", native: false, prompt_cache: false, tier: "cost", note: "" },
-  { id: "qwen", label: "Qwen / 百炼", label_en: "Qwen / Bailian", provider: "openai_compat", base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen3-coder-plus", api_key_env: "DASHSCOPE_API_KEY", native: false, prompt_cache: false, tier: "capability", note: "" },
-  { id: "kimi", label: "Kimi / Moonshot", provider: "openai_compat", base_url: "https://api.moonshot.cn/v1", model: "kimi-k2-0905-preview", api_key_env: "MOONSHOT_API_KEY", native: false, prompt_cache: false, tier: "capability", note: "" },
-  { id: "glm", label: "GLM / 智谱", label_en: "GLM / Zhipu", provider: "openai_compat", base_url: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4.5", api_key_env: "ZHIPUAI_API_KEY", native: false, prompt_cache: false, tier: "capability", note: "" },
-  { id: "doubao", label: "豆包 / 方舟", label_en: "Doubao / Ark", provider: "openai_compat", base_url: "https://ark.cn-beijing.volces.com/api/v3", model: "doubao-seed-code-preview", api_key_env: "ARK_API_KEY", native: false, prompt_cache: false, tier: "cost", note: "" },
-  { id: "anthropic", label: "Anthropic Claude", provider: "anthropic", base_url: "", model: "claude-sonnet-4-5", api_key_env: "ANTHROPIC_API_KEY", native: true, prompt_cache: true, tier: "capability", note: "" },
-  { id: "openai", label: "OpenAI", provider: "openai", base_url: "", model: "gpt-5", api_key_env: "OPENAI_API_KEY", native: true, prompt_cache: false, tier: "capability", note: "" },
-  { id: "gemini", label: "Google Gemini", provider: "gemini", base_url: "", model: "gemini-2.5-pro", api_key_env: "GEMINI_API_KEY", native: true, prompt_cache: false, tier: "capability", note: "" },
-  { id: "azure", label: "Azure OpenAI", provider: "azure", base_url: "https://YOUR-RESOURCE.openai.azure.com", model: "gpt-4.1", api_key_env: "AZURE_OPENAI_API_KEY", native: true, prompt_cache: false, tier: "capability", note: "" },
-  { id: "bedrock", label: "AWS Bedrock", provider: "bedrock", base_url: "", model: "anthropic.claude-3-5-sonnet-20240620-v1:0", api_key_env: "AWS_ACCESS_KEY_ID", native: true, prompt_cache: false, tier: "capability", note: "" },
-  { id: "ollama", label: "Ollama 本地", label_en: "Ollama (local)", provider: "ollama", base_url: "http://127.0.0.1:11434/v1", model: "qwen3-coder:latest", api_key_env: "", native: false, prompt_cache: false, tier: "offline", note: "" },
-  { id: "mock", label: "Mock 演示", label_en: "Mock demo", provider: "mock", base_url: "http://localhost", model: "mock-model", api_key_env: "", native: false, prompt_cache: false, tier: "offline", note: "" },
-]
-
-function presetLabel(preset: ProviderPreset, lang: "zh" | "en"): string {
-  return lang === "zh" ? preset.label : (preset.label_en || preset.label)
-}
 
 const PROVIDER_OPTIONS: [string, TranslationKey][] = [
   ["openai_compat", "provider.openaiCompat"],
@@ -227,6 +206,23 @@ function HealthSection({ lang }: { lang: "zh" | "en" }) {
     </section>
   )
 }
+
+function pickSmallModel(ids: string[], primary: string): string {
+  const candidates = ids.filter((id) => id !== primary)
+  return candidates.find((id) => /flash|mini|small|haiku|lite|turbo/i.test(id)) ?? ""
+}
+
+function formatTokenCount(value: number | null | undefined): string {
+  if (!value || value <= 0) return ""
+  if (value >= 1_000_000) return `${Math.round(value / 1_000_000)}M`
+  if (value >= 1_000) return `${Math.round(value / 1_000)}K`
+  return String(value)
+}
+
+function normalizeBaseUrl(value: string): string {
+  return value.trim().replace(/\/+$/, "")
+}
+
 export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const lang = useUiStore((s) => s.lang)
   const setLang = useUiStore((s) => s.setLang)
@@ -256,10 +252,11 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const activeTabs = settingsGroups.find((group) => group.key === activeGroup.key)?.tabs ?? activeGroup.tabs
   const [cfg, setCfg] = useState<FullConfig | null>(null)
   const [probe, setProbe] = useState<ProbeResult | null>(null)
+  const [discovered, setDiscovered] = useState<ModelDiscoveryResult | null>(null)
+  const [discoveryBusy, setDiscoveryBusy] = useState(false)
   const [apiKeyInput, setApiKeyInput] = useState("")
   const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState<"save" | "test" | null>(null)
-  const [presets, setPresets] = useState<ProviderPreset[]>(DEFAULT_PRESETS)
   const [demoBusy, setDemoBusy] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [protectedText, setProtectedText] = useState("")
@@ -299,6 +296,14 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   // Loaded env-var name, so an untouched field is never re-submitted (a legacy
   // config value that fails today's validation must not break unrelated saves).
   const apiKeyEnvRef = useRef("")
+  // Saved endpoint, used to decide whether the stored key may be reused while
+  // the user is still editing the Base URL.
+  const savedBaseUrlRef = useRef("")
+  // Latest config without making discovery effects depend on every keystroke.
+  const cfgRef = useRef<FullConfig | null>(null)
+  cfgRef.current = cfg
+  // Avoid re-listing the same endpoint after a save echoes the same config.
+  const lastDiscoveryRef = useRef("")
 
   function patchAgent(patch: Partial<FullConfig["agent"]>) {
     dirtyRef.current.cfg = true
@@ -392,12 +397,10 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   }
 
   useEffect(() => {
-    fetchProviderPresets()
-      .then((d) => { if (d.presets?.length) setPresets(d.presets) })
-      .catch(() => undefined)
     fetchConfig()
       .then((data) => {
         if (!dirtyRef.current.cfg) setCfg(data)
+        savedBaseUrlRef.current = data.provider.base_url
         if (!dirtyRef.current.mcp) {
           setMcpRows(data.mcp_servers.map((s) => ({
             ...s,
@@ -439,6 +442,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           // Empty means "keep the stored key": the backend falls back to
           // cfg.provider.api_key / the env var when this is blank.
           api_key: apiKeyInput.trim(),
+          fallback_models: cfg.provider.fallback_models,
+          small_model: cfg.provider.small_model,
           // 环境变量名是可编辑字段；只有用户确实改过才提交，避免把历史配置
           // 里不合法的名字在无关保存时再次送上校验。
           ...(cfg.provider.api_key_env !== undefined && cfg.provider.api_key_env !== apiKeyEnvRef.current
@@ -490,6 +495,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       // Re-base the form on what the backend actually stored, so masked echoes
       // and server-side normalisation are reflected without a reload.
       setCfg(data.config)
+      savedBaseUrlRef.current = data.config.provider.base_url
       setProtectedText(data.config.agent.protected_paths?.join("\n") ?? "")
       setHookRows((data.config.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
       setMcpRows(data.config.mcp_servers.map((s) => ({
@@ -522,6 +528,112 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     }
   }
 
+  const probeModel = useCallback(async (baseUrl: string, model: string, key: string, rounds = 1) => {
+    if (!baseUrl.trim() || !model.trim()) return
+    setBusy("test")
+    setProbe(null)
+    try {
+      const res = await testConnection({ base_url: baseUrl, model, api_key: key, rounds })
+      setProbe(res)
+    } catch (e) {
+      setNotice(t("settings.testFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
+    } finally {
+      setBusy(null)
+    }
+  }, [lang])
+
+  const runDiscovery = useCallback(async (baseUrlArg: string, keyArg: string) => {
+    const base = baseUrlArg.trim()
+    if (!base) return
+    setDiscoveryBusy(true)
+    setDiscovered(null)
+    try {
+      const result = await discoverModels({ base_url: base, api_key: keyArg.trim() })
+      setDiscovered(result)
+      if (!result.ok || result.models.length === 0) return
+      const ids = result.models.map((m) => m.id)
+      const currentModel = cfgRef.current?.provider.model.trim() ?? ""
+      // Never overwrite a working model just because a gateway's list is
+      // incomplete; only fill an empty field with the first advertised model.
+      const primary = currentModel || ids[0]
+      setCfg((current) => {
+        if (!current) return current
+        const selected = result.models.find((m) => m.id === primary)
+        const alternatives = ids.filter((id) => id !== primary)
+        const nextSmall = current.provider.small_model || pickSmallModel(ids, primary)
+        const nextFallback = current.provider.fallback_models.length > 0
+          ? current.provider.fallback_models
+          : alternatives.slice(0, 2)
+        const modelContext = selected?.context_length ?? null
+        const nextContext = modelContext
+          ? Math.min(current.context.max_context_tokens ?? modelContext, modelContext)
+          : current.context.max_context_tokens
+        const changed = primary !== current.provider.model
+          || nextSmall !== current.provider.small_model
+          || nextFallback.join("\u0000") !== current.provider.fallback_models.join("\u0000")
+          || nextContext !== current.context.max_context_tokens
+        if (changed) dirtyRef.current.cfg = true
+        return {
+          ...current,
+          provider: {
+            ...current.provider,
+            model: primary,
+            small_model: nextSmall,
+            fallback_models: nextFallback,
+          },
+          context: { ...current.context, max_context_tokens: nextContext },
+        }
+      })
+      // One cheap live round-trip tells the user whether the model actually
+      // answers (several gateways list models they cannot serve).
+      void probeModel(result.base_url || base, primary, keyArg, 1)
+    } catch (e) {
+      setDiscovered({
+        ok: false,
+        error: e instanceof Error ? e.message : String(e),
+        base_url: base,
+        models: [],
+        latency_ms: 0,
+      })
+    } finally {
+      setDiscoveryBusy(false)
+    }
+  }, [probeModel])
+
+  async function handleDiscover() {
+    if (!cfg) return
+    if (cfg.provider.name === "mock" || cfg.provider.name === "llama_cpp") {
+      setNotice(t("model.discoverLocal", lang))
+      return
+    }
+    await runDiscovery(cfg.provider.base_url, apiKeyInput)
+  }
+
+  // Auto-discovery: once a valid Base URL + key (or the stored key for the
+  // configured origin) is present, list models after a short typing pause.
+  // It deliberately does not depend on the selected model, so auto-filling a
+  // model cannot loop back into another network request.
+  useEffect(() => {
+    if (!cfg) return
+    if (cfg.provider.name === "mock" || cfg.provider.name === "llama_cpp") return
+    const base = cfg.provider.base_url.trim()
+    if (!/^https?:\/\//i.test(base)) return
+    const key = apiKeyInput.trim()
+    const storedKeyForOrigin = cfg.provider.has_api_key
+      && normalizeBaseUrl(base) === normalizeBaseUrl(savedBaseUrlRef.current)
+    if (!key && !storedKeyForOrigin) return
+    const signature = `${cfg.provider.name}|${normalizeBaseUrl(base)}|${key ? "explicit" : "stored"}`
+    if (lastDiscoveryRef.current === signature) return
+    const timer = window.setTimeout(() => {
+      lastDiscoveryRef.current = signature
+      void runDiscovery(base, key)
+    }, 1000)
+    return () => window.clearTimeout(timer)
+    // Only endpoint/key changes should retrigger discovery; cfg itself changes
+    // on every auto-fill and would create a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg?.provider.name, cfg?.provider.base_url, cfg?.provider.has_api_key, apiKeyInput, runDiscovery])
+
   async function handleTest() {
     // Mock is a local, offline provider: there is no endpoint to probe. Keep
     // the button honest instead of reporting a misleading 502 from a URL the
@@ -536,21 +648,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setNotice(lang === "zh" ? "本地 GGUF 由应用内加载，直接发消息即可；首次加载会慢几秒。" : "Local GGUF is loaded in-process; send a message directly. The first load takes a few seconds.")
       return
     }
-    setBusy("test")
-    setProbe(null)
-    setNotice("")
-    try {
-      const res = await testConnection({
-        base_url: cfg!.provider.base_url,
-        model: cfg!.provider.model,
-        api_key: apiKeyInput.trim(),
-      })
-      setProbe(res)
-    } catch (e) {
-      setNotice(t("settings.testFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
-    } finally {
-      setBusy(null)
-    }
+    if (!cfg) return
+    await probeModel(cfg.provider.base_url, cfg.provider.model, apiKeyInput.trim(), 2)
   }
 
   async function refreshGovernance() {
@@ -608,6 +707,10 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       </div>
     )
   }
+
+  const selectedDiscoveredModel = discovered?.models.find((m) => m.id === cfg.provider.model)
+  const selectedContext = formatTokenCount(selectedDiscoveredModel?.context_length)
+  const selectedOutput = formatTokenCount(selectedDiscoveredModel?.max_output_tokens)
 
   const displayKeys: { key: keyof FullConfig["agent"] & `show_${string}`; label: string }[] = [
     { key: "show_thinking", label: t("display.thinking", lang) },
@@ -832,43 +935,90 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </div>
                 )}
                 <Field label={t("model.provider", lang)}>
-                  <Select value={cfg.provider.name} onChange={(e) => { dirtyRef.current.cfg = true; setCfg((c) => (c ? { ...c, provider: { ...c.provider, name: e.target.value } } : c)) }}>
+                  <Select value={cfg.provider.name} onChange={(e) => {
+                    dirtyRef.current.cfg = true
+                    lastDiscoveryRef.current = ""
+                    setDiscovered(null)
+                    setProbe(null)
+                    setCfg((c) => (c ? { ...c, provider: { ...c.provider, name: e.target.value } } : c))
+                  }}>
                     {PROVIDER_OPTIONS.map(([value, label]) => (
                       <option key={value} value={value}>{t(label, lang)}</option>
                     ))}
                   </Select>
                 </Field>
-                <Field label={t("settings.presets", lang)}>
-                  <Select
-                    value=""
-                    onChange={(e) => {
-                      const p = presets.find((x) => x.id === e.target.value)
-                      if (!p) return
-                      dirtyRef.current.cfg = true
-                      setCfg((c) => (c ? { ...c, provider: { ...c.provider, name: p.provider, base_url: p.base_url, model: p.model, api_key_env: p.api_key_env || c.provider.api_key_env } } : c))
-                      setNotice(lang === "zh"
-                        ? `已填入 ${presetLabel(p, lang)}${p.native ? t("settings.nativeSuffix", lang) : ""}，只需补 API Key`
-                        : `Filled ${presetLabel(p, lang)}${p.native ? t("settings.nativeSuffix", lang) : ""}; add the API key`)
-                    }}
-                  >
-                    <option value="">{t("settings.selectPreset", lang)}</option>
-                    {presets.map((p) => (
-                      <option key={p.id} value={p.id}>{presetLabel(p, lang)}{p.native ? " · native" : ""}</option>
-                    ))}
-                  </Select>
-                </Field>
                 <Field label={t("model.baseUrl", lang)}>
-                  <TextInput value={cfg.provider.base_url} onChange={(e) => { dirtyRef.current.cfg = true; setCfg((c) => (c ? { ...c, provider: { ...c.provider, base_url: e.target.value } } : c)) }} placeholder={t("model.baseUrlPh", lang)} />
+                  <TextInput value={cfg.provider.base_url} onChange={(e) => {
+                    dirtyRef.current.cfg = true
+                    lastDiscoveryRef.current = ""
+                    setDiscovered(null)
+                    setProbe(null)
+                    setCfg((c) => (c ? { ...c, provider: { ...c.provider, base_url: e.target.value } } : c))
+                  }} placeholder={t("model.baseUrlPh", lang)} />
                 </Field>
-                <Field label={t("model.model", lang)}>
-                  <TextInput value={cfg.provider.model} onChange={(e) => { dirtyRef.current.cfg = true; setCfg((c) => (c ? { ...c, provider: { ...c.provider, model: e.target.value } } : c)) }} placeholder={t("model.modelPh", lang)} />
+                <Field label={t("model.model", lang)} hint={t("model.discoverHint", lang)}>
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <TextInput
+                        list="spark-discovered-models"
+                        value={cfg.provider.model}
+                        onChange={(e) => {
+                          dirtyRef.current.cfg = true
+                          setProbe(null)
+                          setCfg((c) => (c ? { ...c, provider: { ...c.provider, model: e.target.value } } : c))
+                        }}
+                        placeholder={t("model.modelPh", lang)}
+                        className="font-mono"
+                      />
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => void handleDiscover()} disabled={discoveryBusy}>
+                      {discoveryBusy ? <Spinner size={11} /> : t("model.discover", lang)}
+                    </Button>
+                  </div>
+                  <datalist id="spark-discovered-models">
+                    {discovered?.models.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.id}{m.context_length ? ` · ${formatTokenCount(m.context_length)} ctx` : ""}
+                      </option>
+                    ))}
+                  </datalist>
+                  {(discoveryBusy || discovered) && (
+                    <div className={cls(
+                      "rounded-lg border px-3 py-2 text-[11px] leading-relaxed",
+                      discoveryBusy
+                        ? "border-line bg-panel2/40 text-ink3"
+                        : discovered?.ok
+                          ? "border-ok/40 bg-ok/8 text-ok"
+                          : "border-err/40 bg-err/8 text-err",
+                    )}>
+                      {discoveryBusy
+                        ? t("model.discovering", lang)
+                        : discovered?.ok
+                          ? (discovered.models.length > 0
+                            ? t("model.discoverOk", lang, { count: discovered.models.length, latency: discovered.latency_ms ?? 0 })
+                            : t("model.discoverEmpty", lang))
+                          : t("model.discoverFail", lang, { error: discovered?.error ?? "" })}
+                    </div>
+                  )}
+                  {selectedDiscoveredModel && (selectedContext || selectedOutput) && (
+                    <p className="text-[10.5px] text-ink3">
+                      {selectedContext ? t("model.contextWindow", lang, { value: selectedContext }) : ""}
+                      {selectedContext && selectedOutput ? " · " : ""}
+                      {selectedOutput ? t("model.maxOutput", lang, { value: selectedOutput }) : ""}
+                    </p>
+                  )}
                 </Field>
                 <Field label={t("model.apiKey", lang)} hint={t("model.apiKeyHint", lang)}>
                   <TextInput
                     type="password"
                     autoComplete="off"
                     value={apiKeyInput}
-                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    onChange={(e) => {
+                      lastDiscoveryRef.current = ""
+                      setDiscovered(null)
+                      setProbe(null)
+                      setApiKeyInput(e.target.value)
+                    }}
                     placeholder={cfg.provider.has_api_key ? t("model.apiKeyKeep", lang, { masked: cfg.provider.api_key_masked }) : t("model.apiKeyPhNew", lang)}
                   />
                 </Field>
@@ -901,6 +1051,29 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                           />
                         </Field>
                       )}
+                      <Field label={t("model.fallbackModels", lang)} hint={t("model.fallbackHint", lang)}>
+                        <TextInput
+                          value={cfg.provider.fallback_models.join(", ")}
+                          onChange={(e) => {
+                            dirtyRef.current.cfg = true
+                            const list = e.target.value.split(",").map((s) => s.trim()).filter(Boolean)
+                            setCfg((c) => (c ? { ...c, provider: { ...c.provider, fallback_models: list } } : c))
+                          }}
+                          placeholder={t("model.fallbackPh", lang)}
+                          className="font-mono"
+                        />
+                      </Field>
+                      <Field label={t("model.smallModel", lang)} hint={t("model.smallHint", lang)}>
+                        <TextInput
+                          value={cfg.provider.small_model}
+                          onChange={(e) => {
+                            dirtyRef.current.cfg = true
+                            setCfg((c) => (c ? { ...c, provider: { ...c.provider, small_model: e.target.value } } : c))
+                          }}
+                          placeholder={t("model.smallPh", lang)}
+                          className="font-mono"
+                        />
+                      </Field>
                       <Field label={t("settings.effort", lang)} hint={t("settings.effortDesc", lang)}>
                         <Select value={cfg.agent.effort ?? "medium"} onChange={(e) => patchAgent({ effort: e.target.value as "low" | "medium" | "high" })}>
                           <option value="low">{t("settings.effortLow", lang)}</option>

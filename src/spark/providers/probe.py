@@ -4,6 +4,7 @@ import json
 import logging
 import time
 from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 
@@ -55,6 +56,179 @@ class ProbeResult:
 
 def _headers(api_key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+
+
+@dataclass(frozen=True)
+class DiscoveredModel:
+    """A model advertised by an OpenAI-compatible ``GET /models`` endpoint."""
+
+    id: str
+    name: str = ""
+    owned_by: str = ""
+    context_length: int | None = None
+    max_output_tokens: int | None = None
+    created: int | None = None
+
+    def public_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name or self.id,
+            "owned_by": self.owned_by,
+            "context_length": self.context_length,
+            "max_output_tokens": self.max_output_tokens,
+            "created": self.created,
+        }
+
+
+@dataclass
+class ModelDiscoveryResult:
+    ok: bool
+    base_url: str
+    models: list[DiscoveredModel] = field(default_factory=list)
+    latency_ms: int = 0
+    error: str | None = None
+    details: list[str] = field(default_factory=list)
+
+    def public_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "base_url": self.base_url,
+            "models": [m.public_dict() for m in self.models],
+            "latency_ms": self.latency_ms,
+            "error": self.error,
+            "details": self.details,
+        }
+
+
+def _positive_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def _first_positive_int(item: dict[str, Any], *keys: str) -> int | None:
+    for key in keys:
+        number = _positive_int(item.get(key))
+        if number is not None:
+            return number
+    return None
+
+
+def _discovered_model(item: dict[str, Any]) -> DiscoveredModel | None:
+    model_id = item.get("id") or item.get("name")
+    if not model_id:
+        return None
+    # Some gateways put limits under ``meta`` / ``model_info``; read both the
+    # flat and nested forms without inventing values.
+    meta = item.get("meta") if isinstance(item.get("meta"), dict) else {}
+    info = item.get("model_info") if isinstance(item.get("model_info"), dict) else {}
+    merged = {**info, **meta, **item}
+    return DiscoveredModel(
+        id=str(model_id),
+        name=str(item.get("display_name") or item.get("name") or model_id),
+        owned_by=str(item.get("owned_by") or ""),
+        context_length=_first_positive_int(
+            merged,
+            "context_length",
+            "context_window",
+            "max_context_length",
+            "max_model_len",
+        ),
+        max_output_tokens=_first_positive_int(
+            merged,
+            "max_output_tokens",
+            "max_tokens",
+            "output_token_limit",
+        ),
+        created=_positive_int(item.get("created")),
+    )
+
+
+def _model_list_urls(base_url: str) -> list[str]:
+    base = base_url.strip().rstrip("/")
+    if base.endswith("/chat/completions"):
+        base = base[: -len("/chat/completions")].rstrip("/")
+    urls = [f"{base}/models"]
+    # Bare hosts (OpenAI, DeepSeek, Ollama) usually expose the OpenAI-compatible
+    # prefix under /v1. Try the direct path first because gateways such as
+    # NewAPI/BigModel already include their API prefix in base_url.
+    if not base.endswith("/v1"):
+        urls.append(f"{base}/v1/models")
+    return urls
+
+
+async def discover_models(
+    *, base_url: str, api_key: str, client: httpx.AsyncClient | None = None
+) -> ModelDiscoveryResult:
+    """List models from an OpenAI-compatible endpoint, with limits if exposed.
+
+    This is intentionally best-effort and diagnostic: an HTML page, a 404 or a
+    non-standard envelope is returned as ``ok=False`` with the HTTP detail,
+    not silently treated as an empty catalog.
+    """
+    base = base_url.strip().rstrip("/")
+    if not base:
+        return ModelDiscoveryResult(ok=False, base_url=base, error="base_url is required")
+    if not api_key.strip():
+        return ModelDiscoveryResult(ok=False, base_url=base, error="api_key is required")
+    timeout = httpx.Timeout(20.0, connect=10.0)
+    own_client = client is None
+    client = client or httpx.AsyncClient(timeout=timeout)
+    started = time.monotonic()
+    errors: list[str] = []
+    try:
+        for url in _model_list_urls(base):
+            try:
+                resp = await client.get(url, headers=_headers(api_key))
+            except Exception as exc:  # noqa: BLE001 - diagnostic endpoint
+                errors.append(f"{url}: {type(exc).__name__}")
+                continue
+            if resp.status_code != 200:
+                errors.append(f"{url}: HTTP {resp.status_code}")
+                continue
+            try:
+                payload = resp.json()
+            except (ValueError, TypeError):
+                errors.append(f"{url}: returned non-JSON (check the Base URL)")
+                continue
+            data = payload.get("data") if isinstance(payload, dict) else payload
+            if not isinstance(data, list):
+                errors.append(f"{url}: response has no model list")
+                continue
+            seen: set[str] = set()
+            models = []
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                model = _discovered_model(item)
+                if model is None or model.id in seen:
+                    continue
+                seen.add(model.id)
+                models.append(model)
+            models.sort(key=lambda m: m.id.lower())
+            latency_ms = int((time.monotonic() - started) * 1000)
+            return ModelDiscoveryResult(
+                ok=True,
+                base_url=base,
+                models=models,
+                latency_ms=latency_ms,
+                details=[f"{len(models)} models from {url}"],
+            )
+        latency_ms = int((time.monotonic() - started) * 1000)
+        return ModelDiscoveryResult(
+            ok=False,
+            base_url=base,
+            latency_ms=latency_ms,
+            error="; ".join(errors) or "model list unavailable",
+            details=errors,
+        )
+    finally:
+        if own_client:
+            await client.aclose()
 
 
 def _extract_reasoning(payload: dict) -> str:
@@ -263,33 +437,11 @@ async def list_models(
 
     Separate from :func:`probe_provider`: listing tells you what *exists* on the
     account, probing tells you what actually answers. Both are needed — several
-    gateways list models they cannot serve.
+    gateways list models they cannot serve. Kept as a thin compatibility
+    wrapper for CLI commands; the settings page uses :func:`discover_models`
+    for metadata and error details.
     """
     if not base_url.strip() or not api_key.strip():
         return []
-    url = base_url.rstrip("/")
-    if not url.endswith("/v1"):
-        url += "/v1"
-    url += "/models"
-    own_client = client is None
-    client = client or httpx.AsyncClient(
-            timeout=httpx.Timeout(20.0, connect=10.0)
-        )
-    try:
-        resp = await client.get(url, headers=_headers(api_key))
-        if resp.status_code != 200:
-            return []
-        payload = resp.json()
-    except Exception:  # noqa: BLE001 - listing is best-effort
-        return []
-    finally:
-        if own_client:
-            await client.aclose()
-    data = payload.get("data") if isinstance(payload, dict) else None
-    out: list[str] = []
-    for item in data or []:
-        if isinstance(item, dict):
-            mid = item.get("id") or item.get("name")
-            if mid:
-                out.append(str(mid))
-    return out
+    result = await discover_models(base_url=base_url, api_key=api_key, client=client)
+    return [model.id for model in result.models] if result.ok else []

@@ -25,7 +25,7 @@ from spark.config import (
     require_api_key,
 )
 from spark.errors import ConfigError, SparkError
-from spark.providers.probe import probe_provider
+from spark.providers.probe import discover_models, probe_provider
 from spark.sandbox import WorkdirSandbox, safe_bare_filename
 from spark.web._handlers_common import _save_config
 from spark.web._httpbase import HandlerBase
@@ -589,6 +589,10 @@ def _apply_provider_settings(cfg: SparkConfig, fields: dict[str, Any], same_targ
         )
     if resilience.get("small_model") is not None:
         cfg.provider.small_model = str(resilience["small_model"] or "").strip()
+    # The settings form is the direct-provider path.  Leaving an old
+    # active_profile_id here would let a stale profile override these fields on
+    # the next load; profile activation is an explicit action instead.
+    cfg.active_profile_id = ""
 
 
 def _apply_agent_settings(
@@ -1000,6 +1004,75 @@ def _handle_settings_locked(handler: HandlerBase, body: dict) -> None:
 
 
 TEST_PROBE_TIMEOUT_SEC = 120
+DISCOVERY_TIMEOUT_SEC = 30
+
+
+def _handle_discover_models(handler: HandlerBase, body: dict) -> None:
+    """List models advertised by an OpenAI-compatible endpoint.
+
+    Shares the test endpoint's credential rule: the stored key only travels to
+    the configured origin, while a different endpoint needs its own explicit
+    key. Listing is best-effort and returns the HTTP/JSON error instead of
+    pretending an empty list means "no models".
+    """
+    state = _route_state(handler)
+    base_url = str(body.get("base_url") or state.cfg.provider.base_url).strip()
+    explicit_key = str(body.get("api_key") or "").strip()
+    if not base_url:
+        handler._json(400, {"ok": False, "error": "base_url is required"})
+        return
+    if len(base_url) > _MAX_TEST_BASE_URL_CHARS:
+        handler._json(400, {"ok": False, "error": "base_url is too long"})
+        return
+    if len(explicit_key) > _MAX_TEST_API_KEY_CHARS:
+        handler._json(400, {"ok": False, "error": "api_key is too long"})
+        return
+    if not _probe_target_allowed(base_url, state.cfg.provider.base_url) and not explicit_key:
+        handler._json(
+            400,
+            {
+                "ok": False,
+                "needs_api_key": True,
+                "error": (
+                    "切换端点探测模型时请一并填入该端点的 API Key；"
+                    "存储的密钥只会发往当前已配置的地址"
+                ),
+            },
+        )
+        return
+    api_key = explicit_key or (state.cfg.provider.api_key or "")
+    if not api_key:
+        try:
+            api_key = require_api_key(state.cfg) or ""
+        except ConfigError as exc:
+            handler._json(400, {"ok": False, "error": str(exc)})
+            return
+    if len(api_key) > _MAX_TEST_API_KEY_CHARS:
+        handler._json(400, {"ok": False, "error": "api_key is too long"})
+        return
+    slots = getattr(state, "test_probe_semaphore", _TEST_PROBE_SEMAPHORE)
+    if not slots.acquire(blocking=False):
+        handler._json(429, {"ok": False, "error": "too many model discoveries; retry later"})
+        return
+    try:
+        result = _asyncio.run(
+            _asyncio.wait_for(
+                discover_models(base_url=base_url, api_key=api_key),
+                timeout=DISCOVERY_TIMEOUT_SEC,
+            )
+        )
+    except _asyncio.TimeoutError:
+        handler._json(504, {"ok": False, "error": "model discovery timed out"})
+        return
+    except Exception as exc:  # noqa: BLE001 - top-level diagnostic boundary
+        handler._json(
+            502,
+            {"ok": False, "error": f"model discovery failed: {type(exc).__name__}"},
+        )
+        return
+    finally:
+        slots.release()
+    handler._json(200, result.public_dict())
 
 
 def _handle_test(handler: HandlerBase, body: dict) -> None:
@@ -1018,6 +1091,10 @@ def _handle_test(handler: HandlerBase, body: dict) -> None:
     if len(explicit_key) > _MAX_TEST_API_KEY_CHARS:
         handler._json(400, {"error": "api_key is too long"})
         return
+    try:
+        rounds = max(1, min(int(body.get("rounds", 2)), 3))
+    except (TypeError, ValueError):
+        rounds = 2
     stored_key = state.cfg.provider.api_key or ""
     # The stored credential may only travel to the endpoint it belongs to. When
     # the user is testing a *different* endpoint before saving it, they must
@@ -1053,7 +1130,7 @@ def _handle_test(handler: HandlerBase, body: dict) -> None:
         result = _asyncio.run(
             _asyncio.wait_for(
                 probe_provider(
-                    base_url=base_url, api_key=api_key, model=model, rounds=2
+                    base_url=base_url, api_key=api_key, model=model, rounds=rounds
                 ),
                 timeout=TEST_PROBE_TIMEOUT_SEC,
             )

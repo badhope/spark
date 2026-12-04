@@ -54,7 +54,8 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `POST` | `/api/sessions/switch` | `{session_id}` | Switch sessions and return the message history |
 | `POST` | `/api/checkpoints/rollback` | `{checkpoint_id}` | Roll back to a checkpoint (restores workdir files + history) |
 | `POST` | `/api/settings` | provider/agent/context/memory/hooks/mcp_servers/replay/updater sections | Save settings and rebuild the AgentLoop; `400` without persisting on validation failures, `409` while busy; omitted fields usually remain unchanged (except the pool when changing target) |
-| `POST` | `/api/test` | `{base_url, model, api_key?}` | Probe the model endpoint (refuses to send the stored credential to a different host) |
+| `POST` | `/api/test` | `{base_url, model, api_key?, rounds?}` | Probe the model endpoint (refuses to send the stored credential to a different host) |
+| `POST` | `/api/models/discover` | `{base_url, api_key?}` | List models from an OpenAI-compatible endpoint; returns ids, context/max-output when advertised, and listing latency. Cross-origin calls also require an explicit key |
 
 Unknown paths return `404`; bodies above 32 MiB return `413`; malformed JSON returns `400`.
 

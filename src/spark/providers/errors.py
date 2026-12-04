@@ -189,9 +189,9 @@ def provider_preflight(cfg: SparkConfig, live_provider: Any = None) -> ProviderE
         if not path.is_file():
             return ProviderErrorInfo(
                 code="local_model_missing",
-                title="本地模型还没有下载",
+                title="本地模型文件不存在",
                 message=f"找不到本地 GGUF 文件：{path}",
-                hint="到「设置 → 模型 → 本地模型」选择 MiniCPM5-1B 等推荐模型，点下载并启用。",
+                hint="把 GGUF 放到 ~/.spark/models（或设置 SPARK_MODEL_DIR），在模型名里填文件名；也可以直接填 GGUF 的完整路径。",
                 retryable=False,
                 action="settings",
                 provider=provider,

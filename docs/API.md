@@ -77,7 +77,8 @@
 | `POST` | `/api/inline_edit` | `{path, selected, instruction, mode?, start_line?, end_line?}` | 单次内联编辑/下一编辑建议（`mode=edit` 需 `selected`，`nes` 只需光标上下文）；返回 `{ok,text,changed,latency_ms,base_sha256}`，不写盘；仅本机或 `device_admin` |
 | `POST` | `/api/inline_edit/apply` | `{path, selected, replacement, base_sha256}` | 显式应用内联预览：`base_sha256` 必须匹配当前文件，`selected` 必须在文件里唯一出现，否则 `409`；成功写回并返回 unified diff |
 | `POST` | `/api/plugins` | `{action, name?, require_signature?}` | `enable` / `disable` / `policy`；`policy` 写 `[plugins].require_signature`，仅本机或 `device_admin`，开启后未签名插件 enable 返回 `400` |
-| `POST` | `/api/test` | `{base_url, model, api_key?}` | 探活模型接口（拒绝向与已配置不同的地址发送存储的密钥） |
+| `POST` | `/api/test` | `{base_url, model, api_key?, rounds?}` | 探活模型接口（拒绝向与已配置不同的地址发送存储的密钥） |
+| `POST` | `/api/models/discover` | `{base_url, api_key?}` | 列出 OpenAI 兼容端点的模型；返回 id、上下文/最大输出（若端点提供）与列表耗时。跨端点同样必须显式带 Key |
 
 未知路径一律 `404`；请求体超过 32 MiB 返回 `413`；JSON 解析失败 `400`。
 

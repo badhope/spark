@@ -633,3 +633,32 @@ def test_cli_config_show_json_never_leaks_secrets(tmp_path: Path, monkeypatch) -
     assert result.exit_code == 0, result.stdout
     for secret in ("sk-embedding-secret", "ghp-super-secret", "Bearer top-secret"):
         assert secret not in result.stdout
+
+
+def test_load_config_resolves_active_profile_over_stale_provider(tmp_path: Path) -> None:
+    from spark.config import ModelProfile, SparkConfig, load_config, save_config
+
+    cfg = SparkConfig()
+    cfg.provider.base_url = "https://stale.example/v1"
+    cfg.provider.model = "stale-model"
+    cfg.active_profile_id = "p1"
+    cfg.model_profiles = [
+        ModelProfile(id="p1", base_url="https://profile.example/v1", model="profile-model")
+    ]
+    path = tmp_path / "config.toml"
+    save_config(cfg, path)
+
+    loaded = load_config(config_path=path, workdir=tmp_path)
+    assert loaded.provider.base_url == "https://profile.example/v1"
+    assert loaded.provider.model == "profile-model"
+    assert loaded.active_profile_id == "p1"
+
+
+def test_settings_save_detaches_stale_active_profile(web) -> None:
+    base, state, saved, tmp_path = web
+    state.cfg.active_profile_id = "old"
+    status, body = _request(base, "/api/settings", {"provider": {"model": "form-model"}})
+    assert status == 200, body
+    assert state.cfg.active_profile_id == ""
+    assert state.cfg.provider.model == "form-model"
+    assert _reload(saved, tmp_path).active_profile_id == ""

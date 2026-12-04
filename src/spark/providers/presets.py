@@ -1,9 +1,9 @@
-"""Provider presets — one-click model targets, domestic and native.
+"""Provider presets for the CLI ``spark providers`` command.
 
-This is the single source of truth for the Web settings preset picker and the
-CLI `spark providers` command.  It deliberately contains no secrets: presets
-name the environment variable that should hold the key, and the actual
-credential stays in config/env.
+These are optional starter targets, not a built-in model catalog.  The Web
+settings form takes ``base_url`` and ``model`` directly; users are expected to
+type the model they actually have access to.  Presets contain no secrets: they
+name the environment variable that should hold the key.
 """
 
 from __future__ import annotations
