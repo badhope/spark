@@ -17,7 +17,8 @@ from pathlib import Path
 
 from spark.capabilities import effective_context_limit
 from spark.config import SparkConfig
-from spark.core.context import history_token_usage, load_agents_md, load_system_prompt
+from spark.core.context import history_token_usage, load_agents_md, system_prompt
+from spark.core.context_budget import ContextBudget
 from spark.core.tokens import estimate_message_tokens
 from spark.models import ChatMessage
 from spark.store import SessionStore
@@ -47,13 +48,17 @@ class ContextProfile:
     limit: int
     segments: list[Segment] = field(default_factory=list)
     waste_signals: list[str] = field(default_factory=list)
+    usable: int = 0
+    compact_at: int = 0
 
     def render(self, top: int = 25) -> str:
-        lines = [
+        head = (
             f"上下文剖面：{self.total} / {self.limit} tokens "
-            f"({round(self.total * 100 / max(1, self.limit), 1)}%)",
-            "",
-        ]
+            f"({round(self.total * 100 / max(1, self.limit), 1)}%)"
+        )
+        if self.usable:
+            head += f" · 可用 {self.usable} · 压缩水位 {self.compact_at}"
+        lines = [head, ""]
         by_kind: dict[str, int] = {}
         for seg in self.segments:
             by_kind[seg.kind] = by_kind.get(seg.kind, 0) + seg.tokens
@@ -86,7 +91,7 @@ def profile_context(
     """对指定会话构建上下文剖面（与 AgentLoop 组装口径一致）。"""
     messages = store.load_messages(session_id)
     system_tokens = estimate_message_tokens(
-        ChatMessage(role="system", content=load_system_prompt())
+        ChatMessage(role="system", content=system_prompt(workdir, cfg))
     )
     agents_md = load_agents_md(workdir, cfg)
     agents_tokens = (
@@ -135,6 +140,14 @@ def profile_context(
     )
     total = usage["used"]
     limit = usage["limit"] or effective_context_limit(cfg)
+    budget = ContextBudget.from_cfg(cfg)
     for seg in segments:
         seg.percent = round(seg.tokens * 100 / max(1, total), 1)
-    return ContextProfile(total=total, limit=limit, segments=segments, waste_signals=waste)
+    return ContextProfile(
+        total=total,
+        limit=limit,
+        segments=segments,
+        waste_signals=waste,
+        usable=budget.usable,
+        compact_at=budget.compact_at,
+    )

@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from spark.config import SparkConfig
-from spark.core.context import build_messages
+from spark.core.context import build_context
+from spark.core.context_budget import ContextSegment
 from spark.core.context_window import ContextWindowMixin
 from spark.core.subagent_runner import SubagentRunnerMixin
 from spark.core.tokens import estimate_message_tokens
@@ -628,10 +629,10 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         compacted = await self._maybe_compact()
         if compacted:
             yield TurnEvent(type="compaction", data=compacted)
-        usage = self._usage()
+        usage = self._context_view()
         yield TurnEvent(type="context", data={"usage": usage})
         threshold = self.cfg.context.compact_threshold
-        if usage["percent"] >= threshold * 100:
+        if usage["used"] >= usage.get("compact_at", usage["limit"]):
             self._notify_safe(
                 "context_threshold",
                 {
@@ -639,6 +640,8 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                     "limit": usage["limit"],
                     "percent": usage["percent"],
                     "threshold": threshold,
+                    "usable": usage.get("usable"),
+                    "compact_at": usage.get("compact_at"),
                 },
             )
         memory_block = None
@@ -846,6 +849,8 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             self.tool_calls: list[ToolCall] = []
             self.reported_usage: dict[str, int] | None = None
             self.error: str | None = None
+            self.error_code: str | None = None
+            self.error_info: dict | None = None
             self.aborted = False
             self.latency_ms = 0
             self.started_at = time.monotonic()
@@ -889,23 +894,37 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         return None, None
 
     def _round_messages(self, memory_block: str | None) -> list[ChatMessage]:
-        messages = build_messages(
+        build = build_context(
             workdir=self.workdir,
             cfg=self.cfg,
             history=self.history,
             memory_block=memory_block,
+            tool_tokens=self._tool_overhead(),
             _compactor=self._compactor,
         )
+        self._last_context = build
+        messages = build.messages
+        extra_tokens = 0
         if self._extra_system_prompt and messages and messages[0].role == "system":
             base_system = messages[0].content or ""
-            messages[0] = messages[0].model_copy(
-                update={"content": f"{base_system}\n\n{self._extra_system_prompt}"}
+            extra = f"{base_system}\n\n{self._extra_system_prompt}"
+            extra_tokens += estimate_message_tokens(ChatMessage(role="system", content=extra)) - estimate_message_tokens(
+                ChatMessage(role="system", content=base_system)
             )
+            messages[0] = messages[0].model_copy(update={"content": extra})
         goal_block = self._goal_block()
         if goal_block and messages and messages[0].role == "system":
             base_system = messages[0].content or ""
-            messages[0] = messages[0].model_copy(
-                update={"content": f"{base_system}\n\n{goal_block}"}
+            extra = f"{base_system}\n\n{goal_block}"
+            extra_tokens += estimate_message_tokens(ChatMessage(role="system", content=extra)) - estimate_message_tokens(
+                ChatMessage(role="system", content=base_system)
+            )
+            messages[0] = messages[0].model_copy(update={"content": extra})
+        if extra_tokens > 0:
+            build.used += extra_tokens
+            build.overflow = build.used > build.budget.usable
+            build.segments.append(
+                ContextSegment("runtime", extra_tokens, extra_tokens)
             )
         return messages
 
@@ -949,6 +968,15 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                 stage="llm",
                 live_provider=self.provider,
             )
+            if info.code == "context_too_long":
+                # The LLM node gets one deterministic compaction retry; do not
+                # surface the first 413 as a failed turn yet.
+                buffer.error = info.text
+                buffer.error_code = info.code
+                buffer.error_info = info.to_dict()
+                if self._turn_metrics is not None:
+                    self._turn_metrics.end_provider_round(error=info.text)
+                return
             self._notify_safe("provider_error", info.to_dict())
             self._notify_safe(
                 "turn_error",
@@ -957,6 +985,8 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             if self._turn_metrics is not None:
                 self._turn_metrics.end_provider_round(error=info.text)
             buffer.error = info.text
+            buffer.error_code = info.code
+            buffer.error_info = info.to_dict()
             buffer.aborted = True
             yield TurnEvent(
                 type="turn_error",
@@ -984,7 +1014,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         context = TurnEvent(
             type="context",
             data={
-                "usage": self._usage(),
+                "usage": self._context_view(),
                 "circuit_breaker": {
                     "tool": name,
                     "repeats": count,
@@ -1023,11 +1053,37 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             if preflight_error is not None:
                 self._last_round["error"] = preflight_error
             return
-        messages = self._round_messages(memory_block)
+        messages: list[ChatMessage] = []
         buffer = self._RoundBuffer()
-        self._reported_usage = None  # P1：本轮流式真实 usage
-        async for event in self._stream_round(messages, buffer):
-            yield event
+        for attempt in range(2):
+            messages = self._round_messages(memory_block)
+            buffer = self._RoundBuffer()
+            self._reported_usage = None  # P1：本轮流式真实 usage
+            async for event in self._stream_round(messages, buffer):
+                yield event
+            if buffer.error_code != "context_too_long" or attempt == 1:
+                break
+            try:
+                compacted = await self._maybe_compact(force=True)
+            except Exception:
+                logger.debug("forced compaction failed", exc_info=True)
+                compacted = None
+            if not compacted:
+                break
+            yield TurnEvent(type="compaction", data=compacted)
+        if buffer.error_code == "context_too_long":
+            info = buffer.error_info or {"code": buffer.error_code, "text": buffer.error}
+            self._notify_safe("provider_error", info)
+            self._notify_safe(
+                "turn_error",
+                {"error": buffer.error, "stage": "llm", "diagnostic": info},
+            )
+            buffer.aborted = True
+            yield TurnEvent(
+                type="turn_error",
+                text=buffer.error or info.get("text", "context too long"),
+                data={"error": info},
+            )
         # Keep both the live receipt and the durable row on the same truth:
         # the model that actually answered, not just the configured head.
         self._last_model_call = {

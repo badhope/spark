@@ -9,6 +9,12 @@ from pathlib import Path
 
 from spark.capabilities import effective_context_limit
 from spark.config import SparkConfig
+from spark.core.context_budget import (
+    ContextBudget,
+    ContextBuild,
+    ContextSegment,
+    shrink_text,
+)
 from spark.core.tokens import estimate_message_tokens
 from spark.models import ChatMessage
 from spark.sandbox import safe_bare_filename
@@ -300,6 +306,193 @@ def trim_recent(recent: list[ChatMessage], budget_chars: int) -> list[ChatMessag
     return kept
 
 
+def _units(messages: list[ChatMessage]) -> tuple[list[list[ChatMessage]], list[ChatMessage]]:
+    """Group assistant tool calls with their results so a cut never orphans a tool row."""
+    units: list[list[ChatMessage]] = []
+    orphans: list[ChatMessage] = []
+    i = 0
+    while i < len(messages):
+        msg = messages[i]
+        if msg.role == "assistant" and msg.tool_calls:
+            unit = [msg]
+            i += 1
+            while i < len(messages) and messages[i].role == "tool":
+                unit.append(messages[i])
+                i += 1
+            units.append(unit)
+            continue
+        if msg.role == "tool":
+            orphans.append(msg)
+            i += 1
+            continue
+        units.append([msg])
+        i += 1
+    return units, orphans
+
+
+def _shrink_tool_messages(
+    messages: list[ChatMessage], cap: int
+) -> tuple[list[ChatMessage], int]:
+    """Clip each tool payload to the same per-message budget; keep the metadata."""
+    clipped = 0
+    out: list[ChatMessage] = []
+    for msg in messages:
+        if msg.role == "tool" and msg.content:
+            shorter = shrink_text(msg.content, cap)
+            if shorter != msg.content:
+                clipped += 1
+                msg = msg.model_copy(update={"content": shorter})
+        out.append(msg)
+    return out, clipped
+
+
+def build_context(
+    *,
+    workdir: Path,
+    cfg: SparkConfig,
+    history: list[ChatMessage],
+    memory_block: str | None = None,
+    tool_tokens: int = 0,
+    _compactor=None,
+) -> ContextBuild:
+    """Build the exact request and its budget ledger.
+
+    Priority: system → current turn → summary → project → memory → older
+    history. The current user turn and everything after it are pinned; older
+    units are evicted newest-first, preserving assistant/tool call pairs.
+    """
+    budget = ContextBudget.from_cfg(cfg, tool_tokens)
+    system = system_prompt(workdir, cfg)
+    system_tokens = estimate_message_tokens(ChatMessage(role="system", content=system))
+
+    rest = [m for m in history if m.role != "system"]
+    summaries = [m for m in rest if m.role == "summary"]
+    conversation = [m for m in rest if m.role != "summary"]
+    last_user = max(
+        (i for i, m in enumerate(conversation) if m.role == "user"), default=-1
+    )
+    if last_user >= 0:
+        older, current = conversation[:last_user], conversation[last_user:]
+    else:
+        older, current = conversation, []
+
+    tool_cap = max(128, int(budget.usable * 0.08))
+    current, current_clipped = _shrink_tool_messages(current, tool_cap)
+    older, older_clipped = _shrink_tool_messages(older, tool_cap)
+    current_tokens = sum(estimate_message_tokens(m) for m in current)
+    available = max(0, budget.input_limit - system_tokens - current_tokens)
+
+    agents = "" if getattr(cfg.agent, "chat_only", False) else (load_agents_md(workdir, cfg) or "")
+    project_tokens = 0
+    project_text = ""
+    project_message: ChatMessage | None = None
+    if agents:
+        project_limit = max(0, int(available * 0.25))
+        project_text = shrink_text(agents, project_limit) if project_limit else ""
+        if project_text:
+            project_message = ChatMessage(
+                role="user",
+                content=f"<project_instructions>\n{project_text}\n</project_instructions>",
+            )
+            project_tokens = estimate_message_tokens(project_message)
+
+    memory_text = ""
+    memory_tokens = 0
+    if memory_block:
+        memory_limit = max(0, int(available * 0.12))
+        memory_text = shrink_text(memory_block, memory_limit) if memory_limit else ""
+        memory_tokens = (
+            estimate_message_tokens(ChatMessage(role="user", content=memory_text))
+            if memory_text
+            else 0
+        )
+
+    summary_texts: list[ChatMessage] = []
+    summary_tokens = 0
+    if summaries:
+        # A compact summary is the point of compaction: keep at least a small
+        # slice even when a tiny test/default window leaves no room elsewhere.
+        summary_limit = max(64, int(available * 0.20))
+        per_message = max(1, summary_limit // len(summaries))
+        for msg in summaries:
+            text = shrink_text(msg.content or "", per_message) if per_message else ""
+            if text:
+                summary_texts.append(msg.model_copy(update={"content": text}))
+                summary_tokens += estimate_message_tokens(
+                    ChatMessage(role="summary", content=text)
+                )
+
+    history_limit = max(0, available - project_tokens - memory_tokens - summary_tokens)
+    units, orphans = _units(older)
+    kept_units: list[list[ChatMessage]] = []
+    used_history = 0
+    for unit in reversed(units):
+        unit_tokens = sum(estimate_message_tokens(m) for m in unit)
+        if used_history + unit_tokens > history_limit:
+            break
+        kept_units.append(unit)
+        used_history += unit_tokens
+    kept = [m for unit in reversed(kept_units) for m in unit]
+    kept = _collapse_old_images(kept + current)
+
+    out: list[ChatMessage] = [ChatMessage(role="system", content=system)]
+    if project_message is not None:
+        out.append(project_message)
+    if memory_text:
+        out.append(ChatMessage(role="user", content=memory_text))
+    out.extend(summary_texts)
+    out.extend(kept)
+
+    history_dropped = len(older) - sum(len(u) for u in kept_units)
+    history_segment = ContextSegment(
+        "history", used_history, history_limit, dropped=history_dropped
+    )
+    segments = [
+        ContextSegment("system", system_tokens, system_tokens),
+        ContextSegment("project", project_tokens, int(available * 0.25)),
+        ContextSegment("memory", memory_tokens, int(available * 0.12)),
+        ContextSegment("summary", summary_tokens, int(available * 0.20)),
+        history_segment,
+        ContextSegment("current", current_tokens, budget.input_limit),
+        ContextSegment("tools", budget.tool_tokens, budget.tool_tokens),
+    ]
+    dropped: list[str] = []
+    if history_segment.dropped:
+        dropped.append(f"older history: {history_segment.dropped} messages")
+    if orphans:
+        dropped.append(f"orphan tool rows: {len(orphans)}")
+    if agents and not project_text:
+        dropped.append("project instructions: over budget")
+    elif agents and project_text != agents:
+        dropped.append("project instructions: clipped")
+    if memory_block and not memory_text:
+        dropped.append("memory block: over budget")
+    elif memory_block and memory_text != memory_block:
+        dropped.append("memory block: clipped")
+    if summaries and not summary_texts:
+        dropped.append("summaries: over budget")
+    elif summaries and sum(
+        len((text.content or "")) for text in summary_texts
+    ) < sum(len((msg.content or "")) for msg in summaries):
+        dropped.append("summaries: clipped")
+    if current_clipped + older_clipped:
+        dropped.append(f"tool outputs: {current_clipped + older_clipped} clipped")
+    if last_user >= 0 and older and not kept_units:
+        dropped.append("older history: none fits")
+
+    # Count the final messages (image collapse can change placeholders) instead
+    # of summing pre-selection estimates.
+    used = sum(estimate_message_tokens(m) for m in out) + budget.tool_tokens
+    return ContextBuild(
+        messages=out,
+        budget=budget,
+        segments=segments,
+        dropped=dropped,
+        used=used,
+        overflow=used > budget.usable,
+    )
+
+
 def build_messages(
     *,
     workdir: Path,
@@ -308,37 +501,14 @@ def build_messages(
     memory_block: str | None = None,
     _compactor=None,
 ) -> list[ChatMessage]:
-    """Build the list of messages sent to the provider.
-
-    Budget trimming 走 Compactor 的字符预算实现（口径 =
-    ``context.history_budget_chars``）；``_compactor`` 参数仅为向后兼容
-    保留（可传实例或 None）。
-    """
-    messages: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt(workdir, cfg))]
-    agents = [] if getattr(cfg.agent, "chat_only", False) else load_agents_md(workdir, cfg)
-    if agents:
-        messages.append(
-            ChatMessage(
-                role="user",
-                content=f"<project_instructions>\n{agents}\n</project_instructions>",
-            )
-        )
-    if memory_block:
-        messages.append(ChatMessage(role="user", content=memory_block))
-    rest = [m for m in history if m.role != "system"]
-
-    summaries = [m for m in rest if m.role == "summary"]
-    recent = [m for m in rest if m.role != "summary"]
-
-    if _compactor is not None:
-        kept = _compactor.trim_recent(recent, cfg.context.history_budget_chars)
-    else:
-        kept = trim_recent(recent, cfg.context.history_budget_chars)
-
-    kept = _collapse_old_images(kept)
-    messages.extend(summaries)
-    messages.extend(kept)
-    return messages
+    """Compatibility wrapper: callers that only need the request use this."""
+    return build_context(
+        workdir=workdir,
+        cfg=cfg,
+        history=history,
+        memory_block=memory_block,
+        _compactor=_compactor,
+    ).messages
 
 
 def _collapse_old_images(kept: list[ChatMessage]) -> list[ChatMessage]:

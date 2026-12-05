@@ -360,7 +360,7 @@ class _ProviderErrorClassifier:
             "context_too_long",
             "上下文超出模型窗口",
             f"这轮请求超过了 {self.model or '当前模型'} 的上下文上限，模型拒绝了请求。",
-            "新建会话或清空较早消息；也可以在「设置 → Agent」调低历史预算 / 换用上下文更大的模型。",
+            "已自动压缩一次仍超出：新建会话或清空较早消息；也可以在「设置 → Agent」调低历史预算 / 换用上下文更大的模型。",
             retryable=False,
         )
 

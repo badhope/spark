@@ -9,6 +9,7 @@ import { ChatView } from "../components/ChatView"
 import { Composer } from "../components/Composer"
 import { ApprovalCard } from "../components/ApprovalModal"
 import { Header } from "../components/Header"
+import { ContextMeter } from "../components/ContextMeter"
 import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { ModelReceiptBar } from "../components/ModelReceiptBar"
 import { RightPanel } from "../components/RightPanel"
@@ -145,6 +146,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
                 <p className="truncate text-[13px] font-semibold text-ink">{currentTitle}</p>
                 <p className="truncate text-[10px] text-ink3">{status?.model || "连接中…"}</p>
               </div>
+              <ContextMeter />
               {!isMember && (
                 <>
                   <button

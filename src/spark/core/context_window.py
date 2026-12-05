@@ -9,6 +9,7 @@ from spark.core.context import (
     load_agents_md,
     system_prompt,
 )
+from spark.core.context_budget import ContextBudget
 from spark.core.tokens import estimate_message_tokens, estimate_tool_overhead
 from spark.models import ChatMessage
 from spark.sandbox import safe_bare_filename
@@ -114,6 +115,7 @@ class ContextWindowMixin:
         return self._system_prompt_tokens + self._agents_tokens + 512
 
     def _usage(self: Any) -> dict:
+        """Legacy three-field usage (kept stable for tight perf/contract tests)."""
         self._sync_history_tokens()
         limit = effective_context_limit(self.cfg)
         total = self._prompt_tokens() + self._history_tokens + self._tool_overhead()
@@ -121,6 +123,65 @@ class ContextWindowMixin:
             "used": total,
             "limit": limit,
             "percent": round(total * 100 / max(1, limit), 1),
+        }
+
+    def _context_view(self: Any) -> dict:
+        """Status payload: usage plus the same budget ledger the builder uses."""
+        usage = self._usage()
+        budget = ContextBudget.from_cfg(self.cfg, self._tool_overhead())
+        last = getattr(self, "_last_context", None)
+        limits = {s.kind: s.limit for s in last.segments} if last else {}
+        # Split the cached history total into summary / older history / current
+        # turn without re-tokenizing: the current turn starts at the last user.
+        current_start = max(
+            (i for i, m in enumerate(self.history) if m.role == "user"), default=-1
+        )
+        summary_tokens = 0
+        current_tokens = 0
+        older_tokens = 0
+        for i, message in enumerate(self.history):
+            tokens = estimate_message_tokens(message)
+            if message.role == "summary":
+                summary_tokens += tokens
+            elif current_start >= 0 and i >= current_start:
+                current_tokens += tokens
+            elif message.role != "system":
+                older_tokens += tokens
+        segments = [
+            {
+                "kind": "system",
+                "tokens": self._system_prompt_tokens,
+                "limit": limits.get("system", 0),
+            },
+            {
+                "kind": "project",
+                "tokens": self._agents_tokens,
+                "limit": limits.get("project", 0),
+            },
+            {"kind": "memory", "tokens": 512, "limit": limits.get("memory", 0)},
+            {
+                "kind": "summary",
+                "tokens": summary_tokens,
+                "limit": limits.get("summary", 0),
+            },
+            {
+                "kind": "history",
+                "tokens": older_tokens,
+                "limit": limits.get("history", 0),
+            },
+            {
+                "kind": "current",
+                "tokens": current_tokens,
+                "limit": limits.get("current", budget.input_limit),
+            },
+            {"kind": "tools", "tokens": budget.tool_tokens, "limit": budget.tool_tokens},
+        ]
+        return {
+            **usage,
+            **budget.as_dict(),
+            "segments": segments,
+            "dropped": list(last.dropped) if last else [],
+            "overflow": usage["used"] > budget.usable,
         }
 
     def _tool_overhead(self: Any) -> int:
@@ -161,14 +222,21 @@ class ContextWindowMixin:
             boundary -= 1
         return boundary if 0 < boundary < len(self.history) else -1
 
-    async def _maybe_compact(self: Any):
-        """Auto-compact: when usage crosses threshold, summarize old turns into one summary message."""
+    async def _maybe_compact(self: Any, *, force: bool = False):
+        """Auto-compact when usage crosses the usable-window water mark.
+
+        ``force=True`` is the recovery path for a provider that already returned
+        a context-length error: retry the same deterministic boundary/summary
+        once instead of failing the turn.
+        """
         usage = self._usage()
-        limit = effective_context_limit(self.cfg)
-        threshold = self.cfg.context.compact_threshold
+        budget = ContextBudget.from_cfg(self.cfg, self._tool_overhead())
         keep = max(2, self.cfg.context.keep_recent_messages)
-        if usage["used"] <= limit * threshold or len(self.history) <= keep:
+        if not force and (usage["used"] <= budget.compact_at or len(self.history) <= keep):
             return None
+        if len(self.history) <= keep:
+            return None
+        limit = budget.usable
         boundary = self._compact_boundary()
         if boundary < 0:
             return None
@@ -205,19 +273,16 @@ class ContextWindowMixin:
         else:
             self._replace_history([summary_msg, *self.history[boundary:]])
         after_usage = self._usage()
-        self._notify_safe(
-            "compaction",
-            {
-                "message_count": len(old_part),
-                "before_tokens": before_tokens,
-                "after_tokens": after_usage["used"],
-                "limit": limit,
-            },
-        )
-        return {
+        compacted = {
             "before_tokens": before_tokens,
             "after_tokens": after_usage["used"],
             "limit": limit,
+            "window": budget.window,
+            "usable": budget.usable,
+            "compact_at": budget.compact_at,
             "summarized_messages": len(old_part),
+            "trigger": "context_overflow" if force else "threshold",
             "usage": after_usage,
         }
+        self._notify_safe("compaction", {k: v for k, v in compacted.items() if k != "usage"})
+        return compacted

@@ -48,6 +48,14 @@ export interface ModelCapabilities {
   context_window?: number | null
 }
 
+export interface ContextSegmentView {
+  kind: string
+  tokens: number
+  limit?: number
+  dropped?: number
+  truncated?: number
+}
+
 export interface Status {
   session_id: string
   workdir: string
@@ -69,7 +77,20 @@ export interface Status {
   has_api_key: boolean
   mcp_servers?: string[]
   mcp_errors?: string[]
-  context?: { used: number; limit: number; percent: number }
+  context?: {
+    used: number
+    limit: number
+    percent: number
+    window?: number
+    usable?: number
+    output_reserve?: number
+    tool_tokens?: number
+    compact_at?: number
+    input_limit?: number
+    segments?: ContextSegmentView[]
+    dropped?: string[]
+    overflow?: boolean
+  }
   plan?: PlanStep[]
   /** True when the configured provider degraded to the scripted mock. */
   demo_mode?: boolean

@@ -11,6 +11,7 @@ from spark.config import (
     mask_secret,
     save_config,
 )
+from spark.core.context_budget import ContextBudget
 from spark.mcp_metrics import summarize_latencies
 from spark.providers.errors import provider_preflight
 from spark.web.state_base import (
@@ -39,15 +40,20 @@ class StatusMixin:
         )
         provider_live = loop.provider if loop is not None else None
         capabilities = eff_cfg.provider.capabilities
+        budget = ContextBudget.from_cfg(eff_cfg)
         usage = {
             "used": 0,
             "limit": effective_context_limit(eff_cfg),
             "percent": 0.0,
+            **budget.as_dict(),
+            "segments": [],
+            "dropped": [],
+            "overflow": False,
         }
         plan: list[dict] = []
         if loop is not None:
             try:
-                usage = loop._usage()
+                usage = loop._context_view()
             except Exception:
                 # usage 查询失败时降级为 0
                 logger.debug("查询 loop usage 失败", exc_info=True)

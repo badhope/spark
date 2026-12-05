@@ -16,6 +16,7 @@
 | **L0** | 契约与领域 | 实体、错误码、事件、端口 Protocol、JSON Schema | 目前散在 `config.py`、`types`、`web/api_spec.py`、`control/models.py`；没有真正的 `domain/ports` | Python dataclass/Protocol + JSON Schema；语言中立 | 先抽 `domain/`、`ports/`、`contracts/`；冻结 HTTP/SSE/工具/存储契约 |
 | **L1** | 平台基础 | 配置、路径、日志、密钥、进程、平台兼容 | `config.py`、`platform_compat.py`、`proc.py`、`paths` 逻辑 | Python + Pydantic Settings；日志用 stdlib/structlog | 配置只依赖 paths；密钥只从环境/钥匙串读；去掉全局单例耦合 |
 | **M1** | 模型能力契约（纵向） | 推理档、原生工具、结构化通道、上下文窗口；不新增横向层 | `capabilities.py`、`providers/`、`structured.py`、`ModelProfile` | Python + Pydantic；契约 JSON 可序列化 | 见 `MODEL_CAPABILITY.md`；与审批/上下文正交 |
+| **M2** | 上下文预算（纵向） | 窗口/输出预留/工具分账、构建优先级、压缩水位、溢出恢复、状态面板 | `core/context_budget.py`、`core/context.py`、`core/context_window.py`、`core/loop.py`、`ContextMeter` | Python + React；预算 JSON 可序列化 | 见 `CONTEXT_BUDGET.md`；`limit` 字段保持 `context.max_context_tokens` |
 | **L2** | 存储与状态 | 会话、消息、检查点、队列、租约、设备、配额、审计、记忆索引 | `store.py`、`memory/`、`task_queue.py`、`automations.py`、`control/models.py` | 本地 SQLite / 平台 PostgreSQL；SQLAlchemy 2 + Alembic | 用 Repository 接口统一；删除 raw SQL 迁移；消息/检查点先双写对账 |
 | **L3** | Agent 运行时 | 回合循环、上下文、压缩、计划、审批、恢复、子代理 | `core/`（5,765 行）、`providers/`（2,922 行） | **Python 保留**（LangGraph + LiteLLM） | 抽 `AgentRuntime`、`TurnState`；Provider 只做适配，不把 100 家厂商搬走 |
 | **L4** | 工具与执行 | 文件、Shell、PTY、沙箱、浏览器、Git、LSP、索引、MCP 工具 | `tools/`（8,245 行）、`sandbox.py`、`pty/`、`edit/`、`lsp/`、`symbol_graph.py`、`semantic_index.py` | Python 编排；Rust 只做执行/索引热点；Go 做 MCP 网关 | 先抽 `ports/tool.py`、`ports/exec.py`；Rust 只在有基准后接 sidecar |
