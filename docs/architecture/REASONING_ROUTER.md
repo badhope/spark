@@ -57,7 +57,9 @@
 ```bash
 .venv/bin/python -m pytest \
   tests/test_reasoning.py tests/test_loop.py \
-  tests/test_web_ide_sessions.py::test_session_effort_override -q
+  tests/test_turn_metrics.py tests/test_model_runtime_receipts.py \
+  tests/test_web_ide_sessions.py::test_session_effort_override \
+  tests/test_device_admin.py -q
 ```
 
 覆盖：简单/复杂分类、续跑继承、固定档不漂移、空能力不发 effort、连续失败升档、
