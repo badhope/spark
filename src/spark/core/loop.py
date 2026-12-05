@@ -112,7 +112,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         self._agents_cache_key: tuple = ()
         self._agents_tokens = 0
         self._knowledge_vectors_warmed = False
-        self._tool_schema_revision = -1
+        self._tool_schema_cache_key: tuple[int, int] | None = None
         self._tool_overhead_tokens = 0
         self._call_window: deque[str] = deque(maxlen=self._breaker_window())
         self._call_counts: dict[str, int] = {}
@@ -936,7 +936,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             self._turn_metrics.begin_provider_round()
         try:
             async for delta in self.provider.stream(
-                messages, self.registry.schemas(), **self._stream_extra
+                messages, self._request_schemas(), **self._stream_extra
             ):
                 if self.cancelled:
                     buffer.error = "cancelled"

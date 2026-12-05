@@ -25,6 +25,11 @@ from spark.core.tokens import estimate_tokens
 _MAX_OUTPUT_RESERVE = 8192
 _MIN_OUTPUT_RESERVE = 512
 
+#: Tool schemas may use at most this share of the usable window. Above it the
+#: registry exposes a smaller coding-first surface, so history/summary/current
+#: turn are never starved by 79 built-in schemas on an 8k model.
+_TOOL_BUDGET_SHARE = 0.55
+
 
 @dataclass(frozen=True)
 class ContextBudget:
@@ -57,6 +62,11 @@ class ContextBudget:
     def input_limit(self) -> int:
         """Tokens available to non-tool messages (system, memory, history)."""
         return max(0, self.usable - self.tool_tokens)
+
+    @property
+    def tool_budget(self) -> int:
+        """Upper bound for tool schemas on this window."""
+        return max(0, int(self.usable * _TOOL_BUDGET_SHARE))
 
     def as_dict(self) -> dict[str, int]:
         return {

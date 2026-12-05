@@ -28,7 +28,12 @@ class TurnControlMixin:
         from langgraph.types import interrupt
 
         verdicts: list[dict[str, Any]] = []
-        schemas = self.registry.schemas()
+        request_schemas = getattr(self, "_request_schemas", None)
+        schemas = (
+            request_schemas()
+            if callable(request_schemas)
+            else self.registry.schemas()
+        )
         for call in tool_calls:
             invalid = self._validation_error(call, schemas=schemas)
             if invalid is not None:

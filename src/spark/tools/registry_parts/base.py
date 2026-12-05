@@ -28,7 +28,7 @@ class CoreMixin:
         self.plan: list[dict[str, Any]] = []
         self._registered_scopes: dict[str, set[str]] = {}
         # P1-4: 声明式子代理的工具白名单（None = 全部工具，行为不变）
-        self.tool_allowlist: set[str] | None = None
+        self._tool_allowlist: set[str] | None = None
         self._preset_allowlist_active = False
         # 单轮禁用集（如输入框"联网搜索"关闭时移除 web_search/web_fetch）。
         # 与 allowlist 分开：这是「这一轮不给」，不是「这个 agent 永远不给」，
@@ -39,9 +39,26 @@ class CoreMixin:
         # schema 列表每轮都会进模型与校验器；只随 revision/allowlist/disabled 变化重建
         self._schema_cache_key: tuple[Any, ...] | None = None
         self._schema_cache: list[dict[str, Any]] | None = None
+        # Budget-filtered view cache: (schema cache key, max token budget).
+        self._budget_schema_cache_key: tuple[Any, ...] | None = None
+        self._budget_schema_cache: list[dict[str, Any]] | None = None
         # LSP is lazy: constructing a manager costs nothing, and the first
         # language-server tool call starts/approves the child process.
         self.lsp_manager = LSPManager(ctx.sandbox.root)
+
+
+    @property
+    def tool_allowlist(self) -> set[str] | None:
+        return self._tool_allowlist
+
+
+    @tool_allowlist.setter
+    def tool_allowlist(self, value: set[str] | None) -> None:
+        # Approval profiles and subagents set this after __init__; bumping the
+        # revision keeps both the schema cache and request-schema budget cache
+        # from serving a stale surface.
+        self._tool_allowlist = None if value is None else set(value)
+        self._schema_revision += 1
 
 
     @property
@@ -63,13 +80,11 @@ class CoreMixin:
             if self.tool_allowlist is None or self._preset_allowlist_active:
                 self.tool_allowlist = set(CODING_TOOL_ALLOWLIST)
                 self._preset_allowlist_active = True
-                self._schema_revision += 1
             return
         if name == "full":
             if self._preset_allowlist_active:
                 self.tool_allowlist = None
                 self._preset_allowlist_active = False
-                self._schema_revision += 1
             return
         raise ValueError(f"unknown tool preset: {name}")
 

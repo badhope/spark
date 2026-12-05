@@ -105,6 +105,10 @@ class ToolRunnerMixin:
         failure is marked retryable so the model can repair the arguments; a
         second failure for the same tool in one turn is terminal for that tool.
         """
+        if schemas is None:
+            request_schemas = getattr(self, "_request_schemas", None)
+            if callable(request_schemas):
+                schemas = request_schemas()
         error = self.registry.validation_error(call, schemas=schemas)
         if error is None:
             return None

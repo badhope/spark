@@ -10,12 +10,14 @@ output_reserve = 0                  if window < 2048
                = min(8192, max(512, 10% window))       otherwise
 usable        = max(1, window - output_reserve)
 compact_at    = int(usable * compact_threshold)
+tool_budget   = int(usable * 0.55)                    # schema cap; 0.55 leaves 45% for prompt/history
 input_limit   = max(0, usable - tool_schema_tokens)
 ```
 
 - `window` 仍是 `context.max_context_tokens`（profile 有更大窗口时取 profile），旧状态字段 `limit` 不变。
 - `output_reserve` 给模型回复留余量；小测试窗口（200）退化为 0，避免入口即压缩。
 - `tool_schema_tokens` 单独分账，不再让工具 schema 挤占历史预算。
+- 工具 schema 超过 `tool_budget` 时，`ToolRegistry.schemas_for_budget()` 按“最小 coding 面 → coding 扩展 → 其余内置/MCP”顺序裁剪；正常 32k 窗口仍返回完整 79 个 schema，8k 窗口只暴露能放进 55% 预算的子集。请求、校验和上下文水位读同一份裁剪结果，registry 的 handler 不缩水。
 
 ## 2. 构建优先级
 
@@ -49,7 +51,17 @@ input_limit   = max(0, usable - tool_schema_tokens)
 
 前端 `ContextMeter` 点击后展示同一账本，不再跳设置页；设置入口保留在面板底部。
 
-## 5. 兼容
+## 5. 长任务基准
+
+`tests/test_context_long_task.py` 用确定性 compactor 跑 40 回合、5 次强制压缩：
+
+```bash
+.venv/bin/python -m pytest tests/test_context_long_task.py -q -s
+```
+
+断言四件事：每次采样请求不超过 `usable`；摘要保留首尾关键标记；最近文件回填进入下一次请求；microcompact 确实处理了旧工具输出。基准在本地约 0.4 秒完成（不含首次 compact 模块导入），不依赖外部模型。
+
+## 6. 兼容
 
 - `build_messages()` 保留原签名，内部改为 `build_context().messages`。
 - `ContextWindowMixin._usage()` 的 `{used, limit, percent}` 形状不变（性能/契约测试依赖）。

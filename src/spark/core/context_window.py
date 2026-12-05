@@ -228,11 +228,30 @@ class ContextWindowMixin:
             "overflow": usage["used"] > budget.usable,
         }
 
+    def _request_tool_budget(self: Any) -> int:
+        """Max tokens the model-facing tool schema may consume this request."""
+        return ContextBudget.from_cfg(self.cfg).tool_budget
+
+    def _request_schemas(self: Any, max_tokens: int | None = None) -> list[dict[str, Any]]:
+        """Return the budget-filtered tool surface used for request + validation.
+
+        The registry keeps every handler; only the schemas shown to the model
+        shrink. A normal 32k+ window is unchanged because all schemas fit.
+        """
+        budget = self._request_tool_budget() if max_tokens is None else max_tokens
+        filtered = getattr(self.registry, "schemas_for_budget", None)
+        if callable(filtered):
+            return filtered(budget)
+        return self.registry.schemas()
+
     def _tool_overhead(self: Any) -> int:
-        revision = self.registry.schema_revision
-        if revision != self._tool_schema_revision:
-            self._tool_overhead_tokens = estimate_tool_overhead(self.registry.schemas())
-            self._tool_schema_revision = revision
+        budget = self._request_tool_budget()
+        key = (self.registry.schema_revision, budget)
+        if key != self._tool_schema_cache_key:
+            self._tool_overhead_tokens = estimate_tool_overhead(
+                self._request_schemas(budget)
+            )
+            self._tool_schema_cache_key = key
         return self._tool_overhead_tokens
 
     def _get_compactor(self: Any):

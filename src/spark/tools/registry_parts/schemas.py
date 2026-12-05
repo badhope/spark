@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from spark.core.tokens import estimate_tokens, estimate_tool_overhead
 from spark.edit.tool import apply_edit_diff
 from spark.lsp import tools as lsp_tools
 from spark.models import ToolCall, ToolResult
 from spark.tools import fs
 from spark.tools.registry_base import (
+    CODING_TOOL_ALLOWLIST,
+    MINIMAL_TOOL_NAMES,
     POST_WRITE_TOOLS,
 )
 from spark.tools.registry_schemas.browser_tool_schemas import browser_tool_schemas
@@ -57,6 +61,89 @@ class SchemaMixin:
         self._schema_cache_key = cache_key
         self._schema_cache = schemas
         return schemas
+
+
+    def schemas_for_budget(self, max_tokens: int) -> list[dict[str, Any]]:
+        """Return the largest useful tool surface that fits *max_tokens*.
+
+        Large windows keep the full registry unchanged. Small windows get the
+        minimal coding surface first, then coding extras, then the remaining
+        built-ins and MCP tools. Selection is deterministic and only changes
+        which schemas the model sees; handlers and validation stay on the same
+        registry. A zero/negative budget returns no tools rather than starving
+        the prompt.
+        """
+        schemas = self.schemas()
+        max_tokens = int(max_tokens)
+        if not schemas or max_tokens <= 0:
+            return []
+        cache_key = (self._schema_cache_key, max_tokens)
+        if self._budget_schema_cache_key == cache_key and self._budget_schema_cache is not None:
+            return self._budget_schema_cache
+        costs = {
+            str((schema.get("function") or {}).get("name") or ""): estimate_tokens(
+                json.dumps(schema, ensure_ascii=False)
+            )
+            for schema in schemas
+        }
+        if estimate_tool_overhead(schemas) <= max_tokens:
+            self._budget_schema_cache_key = cache_key
+            self._budget_schema_cache = schemas
+            return schemas
+
+        by_name = {
+            str((schema.get("function") or {}).get("name") or ""): schema
+            for schema in schemas
+        }
+        selected: list[str] = []
+        used = 0
+
+        def add(name: str) -> None:
+            nonlocal used
+            schema = by_name.get(name)
+            cost = costs.get(name, 0)
+            if schema is None or name in selected or used + cost > max_tokens:
+                return
+            selected.append(name)
+            used += cost
+
+        for name in MINIMAL_TOOL_NAMES:
+            add(name)
+        # Keep the familiar coding surface before optional browser / MCP tools.
+        remaining = [name for name in by_name if name not in selected]
+        order = {name: index for index, name in enumerate(by_name)}
+        priority = {
+            name: (
+                0
+                if name in CODING_TOOL_ALLOWLIST
+                else 3
+                if name.startswith("mcp__")
+                else 1
+            )
+            for name in remaining
+        }
+        remaining.sort(key=lambda name: (priority[name], order[name]))
+        for name in remaining:
+            add(name)
+        result = [
+            schema
+            for schema in schemas
+            if str((schema.get("function") or {}).get("name") or "") in selected
+        ]
+        # Per-schema costs do not include JSON list overhead, so a near-exact
+        # budget can still overshoot by a few tokens. Drop the last selected
+        # schema until the serialized request actually fits.
+        while result and estimate_tool_overhead(result) > max_tokens:
+            dropped = str((result[-1].get("function") or {}).get("name") or "")
+            selected = [name for name in selected if name != dropped]
+            result = [
+                schema
+                for schema in schemas
+                if str((schema.get("function") or {}).get("name") or "") in selected
+            ]
+        self._budget_schema_cache_key = cache_key
+        self._budget_schema_cache = result
+        return result
 
 
     def add_mcp_schema(self, schema: dict[str, Any]) -> None:

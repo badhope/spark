@@ -36,7 +36,7 @@
 | 长期记忆 | `memory/` | 自动抽取 + 关键词/可选向量检索 + 网页面板管理 |
 | 项目知识库 | `knowledge.py` | 导入文档（md/txt/rst/json/yaml/csv/toml）；BM25 始终可用，开启 `memory.embedding_enabled` 后叠加向量召回并按轮注入只读参考；向量存 `knowledge/<project>/vectors.json` sidecar，embedding 不可用时自动退回 BM25 |
 | 会话全文检索 | `store.search()` + FTS5 | 侧栏搜索命中聊天正文，结果带片段 |
-| 长上下文压缩 | `core/compact.py` + `core/context_window.py` + `store.search_session_history()` | opencode 5 段结构化摘要（Objective/Important Details/Work State/Next Move/Relevant Files）缺段自动补 `(not provided)` 并告警；摘要按 5 段独立预算，尾部 actionable 段不再被整体裁掉；压缩前 microcompact 只把旧的成功大工具输出换成占位符；`/compact [保留重点]` 在 Web/TUI/CLI 均可手动触发；压缩后回填最近 5 个读写文件（30 分钟 TTL、24k 字符上限）；超大工具输出落盘 `.spark/tool-outputs`（0600，7 天/200 份清理）并在上下文中只留预览指针；压缩后仍按当前问题在 `compact_from` 之前做会话内有界召回 |
+| 长上下文压缩 | `core/compact.py` + `core/context_window.py` + `store.search_session_history()` | opencode 5 段结构化摘要（Objective/Important Details/Work State/Next Move/Relevant Files）缺段自动补 `(not provided)` 并告警；摘要按 5 段独立预算，尾部 actionable 段不再被整体裁掉；压缩前 microcompact 只把旧的成功大工具输出换成占位符；`/compact [保留重点]` 在 Web/TUI/CLI 均可手动触发；压缩后回填最近 5 个读写文件（30 分钟 TTL、24k 字符上限）；超大工具输出落盘 `.spark/tool-outputs`（0600，7 天/200 份清理）并在上下文中只留预览指针；压缩后仍按当前问题在 `compact_from` 之前做会话内有界召回；小窗口工具 schema 按 55% 预算裁剪，40 回合压缩基准见 `tests/test_context_long_task.py` |
 | 回滚 | `core/checkpoints.py` | 每轮写操作后自动快照，可整体回滚 |
 | 崩溃恢复 | `core/turn_store.py` + `core/runtime.py` | 审批中断的 turn 落盘，重启后仍可列出并恢复 |
 | 可观测 | `otel.py` | `SPARK_OTEL_ENDPOINT=...` 后 trace=turn / span=tool + approval/workflow，metric 与显式审计 log 一并走 OTLP |
