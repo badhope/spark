@@ -19,6 +19,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from spark.capabilities import ModelCapabilities
+
 
 class OpenApiUnavailable(RuntimeError):
     """FastAPI is not installed, so the OpenAPI contract cannot be generated."""
@@ -41,6 +43,7 @@ class ModelProfile(BaseModel):
     api_keys_count: int = 0
     fallback_models: list[str] = Field(default_factory=list)
     small_model: str = ""
+    capabilities: ModelCapabilities = Field(default_factory=ModelCapabilities)
     testable: bool = False
     active: bool = False
 

@@ -14,6 +14,7 @@ from typing import Any, Literal, cast
 from pydantic import TypeAdapter, ValidationError
 
 from spark.asyncutil import run_coroutine_sync
+from spark.capabilities import infer_capabilities
 from spark.config import (
     ApprovalMode,
     HookConfig,
@@ -551,6 +552,7 @@ def _validate_candidate(cfg: SparkConfig) -> str | None:
 
 
 def _apply_provider_settings(cfg: SparkConfig, fields: dict[str, Any], same_target: bool) -> None:
+    old_name, old_model = cfg.provider.name, cfg.provider.model
     cfg.provider.name = cast(ProviderName, fields["provider_name"])
     cfg.provider.base_url = fields["base_url"]
     cfg.provider.model = fields["model"]
@@ -579,6 +581,12 @@ def _apply_provider_settings(cfg: SparkConfig, fields: dict[str, Any], same_targ
         )
     if resilience.get("small_model") is not None:
         cfg.provider.small_model = str(resilience["small_model"] or "").strip()
+    if cfg.provider.name != old_name or cfg.provider.model != old_model:
+        # Direct-provider path has no profile to carry a manual M1 table.
+        # Re-infer on target change so old model's reasoning/tool facts never leak.
+        cfg.provider.capabilities = infer_capabilities(
+            cfg.provider.name, cfg.provider.model
+        )
     # The settings form is the direct-provider path.  Leaving an old
     # active_profile_id here would let a stale profile override these fields on
     # the next load; profile activation is an explicit action instead.

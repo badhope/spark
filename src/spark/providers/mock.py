@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import AsyncIterator
 
+from spark.capabilities import ModelCapabilities
 from spark.errors import ConfigError
 from spark.models import ChatDelta, ChatMessage, ToolCall
 
@@ -13,8 +14,13 @@ class UnavailableProvider:
     展示真实错误；任何绕过预检的调用都会在 ``stream`` 处失败。
     """
 
-    def __init__(self, reason: str) -> None:
+    def __init__(
+        self, reason: str, capabilities: ModelCapabilities | None = None
+    ) -> None:
         self.reason = reason
+        self.capabilities = capabilities or ModelCapabilities(
+            reasoning_levels=[], native_tools=False, structured_output="none"
+        )
 
     async def stream(
         self, messages: list[ChatMessage], tools: list[dict], effort: str | None = None
@@ -31,9 +37,11 @@ class MockProvider:
         self,
         script: list[ChatDelta] | None = None,
         rounds: list[list[ChatDelta]] | None = None,
+        capabilities: ModelCapabilities | None = None,
     ) -> None:
         self.script = script
         self.rounds = list(rounds) if rounds is not None else None
+        self.capabilities = capabilities or ModelCapabilities()
         self.calls = 0
 
     async def stream(

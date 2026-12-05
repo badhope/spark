@@ -15,6 +15,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from spark.capabilities import effective_context_limit
 from spark.config import SparkConfig
 from spark.core.context import history_token_usage, load_agents_md, load_system_prompt
 from spark.core.tokens import estimate_message_tokens
@@ -119,9 +120,9 @@ def profile_context(
         else:
             label = f"{m.role}: {(m.content or '')[:56].replace(chr(10), ' ')}"
             segments.append(Segment(m.role, label, tok, getattr(m, "id", None)))
-        if tok > cfg.context.max_context_tokens * 0.25:
+        if tok > effective_context_limit(cfg) * 0.25:
             mid = getattr(m, "id", None) or "?"
-            waste.append(f"单条消息 #{mid} 占上限 {round(tok * 100 / max(1, cfg.context.max_context_tokens))}%（考虑拆分/精简）")
+            waste.append(f"单条消息 #{mid} 占上限 {round(tok * 100 / max(1, effective_context_limit(cfg)))}%（考虑拆分/精简）")
 
     for path, count in read_paths.items():
         if count > 2:
@@ -133,7 +134,7 @@ def profile_context(
         cfg=cfg, history=messages, workdir=workdir, tool_overhead_tokens=0
     )
     total = usage["used"]
-    limit = usage["limit"] or cfg.context.max_context_tokens
+    limit = usage["limit"] or effective_context_limit(cfg)
     for seg in segments:
         seg.percent = round(seg.tokens * 100 / max(1, total), 1)
     return ContextProfile(total=total, limit=limit, segments=segments, waste_signals=waste)

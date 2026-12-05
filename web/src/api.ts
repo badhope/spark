@@ -9,6 +9,7 @@ import type {
   FullConfig,
   SettingsPayload,
   ModelProfile,
+  ModelCapabilities,
   ChatAttachment,
   GoalState,
 } from "./types"
@@ -533,6 +534,7 @@ export interface ModelProfilePayload {
   api_keys?: string[]
   fallback_models?: string[]
   small_model?: string
+  capabilities?: ModelCapabilities
 }
 
 export async function saveModelProfile(payload: ModelProfilePayload): Promise<{ ok: boolean; id: string }> {

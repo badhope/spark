@@ -7,6 +7,7 @@ import time
 from importlib.resources import files
 from pathlib import Path
 
+from spark.capabilities import effective_context_limit
 from spark.config import SparkConfig
 from spark.core.tokens import estimate_message_tokens
 from spark.models import ChatMessage
@@ -379,8 +380,9 @@ def history_token_usage(
     total += 512  # memory block slot
     total += sum(estimate_message_tokens(m) for m in history if m.role != "system")
     total += tool_overhead_tokens
+    limit = effective_context_limit(cfg)
     return {
         "used": total,
-        "limit": cfg.context.max_context_tokens,
-        "percent": round(total * 100 / max(1, cfg.context.max_context_tokens), 1),
+        "limit": limit,
+        "percent": round(total * 100 / max(1, limit), 1),
     }

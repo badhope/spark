@@ -29,6 +29,8 @@ from typing import Any, TypeVar, cast
 import instructor
 from pydantic import BaseModel
 
+from spark.capabilities import ModelCapabilities
+
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
@@ -46,6 +48,26 @@ class StructuredOutputError(RuntimeError):
     back to whatever degradation strategy they have (e.g. the legacy
     ``parse_json_object`` path).
     """
+
+
+# ---------------------------------------------------------------------------
+# Capability routing
+# ---------------------------------------------------------------------------
+
+_MODE_BY_CAPABILITY = {
+    "json": instructor.Mode.JSON,
+    "json_schema": instructor.Mode.JSON_SCHEMA,
+    "tool": instructor.Mode.TOOLS,
+}
+
+
+def mode_for_capabilities(capabilities: ModelCapabilities | None) -> instructor.Mode:
+    """M1 contract → instructor mode. Unsupported models fail loudly here."""
+    if capabilities is None:
+        return instructor.Mode.JSON
+    if capabilities.structured_output == "none":
+        raise StructuredOutputError("model capabilities disable structured output")
+    return _MODE_BY_CAPABILITY[capabilities.structured_output]
 
 
 # ---------------------------------------------------------------------------
@@ -100,6 +122,7 @@ async def complete(
     temperature: float = 0.0,
     max_retries: int = 3,
     mode: instructor.Mode | None = None,
+    capabilities: ModelCapabilities | None = None,
     **extra_kwargs: Any,
 ) -> T:
     """Call the LLM and return a Pydantic-validated instance of *response_model*.
@@ -121,7 +144,11 @@ async def complete(
         Number of *additional* repair attempts after the first failed parse.
         ``0`` means "validate once, no repair loop".
     mode:
-        Optional override; defaults to ``instructor.Mode.JSON``.
+        Optional override; defaults to the model capability's
+        ``structured_output`` (JSON / JSON_SCHEMA / TOOLS).
+    capabilities:
+        M1 capability table. ``none`` rejects the call; otherwise selects the
+        strongest channel the endpoint advertises.
 
     Raises
     ------
@@ -129,6 +156,8 @@ async def complete(
         If the request fails after ``max_retries`` repair attempts, or if the
         underlying transport raises.  The original exception is chained.
     """
+    if mode is None:
+        mode = mode_for_capabilities(capabilities)
     client = get_async_client(mode)
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": system},
@@ -139,7 +168,7 @@ async def complete(
         messages=messages,
         temperature=temperature,
         max_retries=max_retries,
-        strict=False,  # JSON mode; strict=True is TOOLS-mode only
+        strict=mode in {instructor.Mode.JSON_SCHEMA, instructor.Mode.TOOLS_STRICT},
     )
     if base_url:
         kwargs["api_base"] = base_url
@@ -165,5 +194,6 @@ async def complete(
 __all__ = [
     "StructuredOutputError",
     "get_async_client",
+    "mode_for_capabilities",
     "complete",
 ]

@@ -12,6 +12,9 @@ import threading as _threading
 import uuid
 from typing import cast
 
+from pydantic import ValidationError
+
+from spark.capabilities import ModelCapabilities, infer_capabilities
 from spark.config import PROVIDER_NAMES, ProviderName, activate_model_profile
 from spark.errors import SparkError
 from spark.providers.probe import probe_provider
@@ -32,6 +35,23 @@ def _parse_resilience(body: dict) -> tuple[list[str], list[str], str]:
     fallback_models = [str(x).strip() for x in raw_fb if str(x).strip()] if isinstance(raw_fb, list) else []
     small_model = str(body.get("small_model") or "").strip()
     return api_keys, fallback_models, small_model
+
+
+def _parse_capabilities(
+    body: dict, provider: str, model: str, existing=None
+) -> tuple[ModelCapabilities, str | None]:
+    """Explicit capabilities win; otherwise infer, preserving a same-target profile."""
+    raw = body.get("capabilities")
+    if raw is None:
+        if existing is not None and existing.provider == provider and existing.model == model:
+            return existing.capabilities, None
+        return infer_capabilities(provider, model), None
+    if not isinstance(raw, dict):
+        return ModelCapabilities(), "capabilities must be an object"
+    try:
+        return ModelCapabilities.model_validate(raw), None
+    except ValidationError as exc:
+        return ModelCapabilities(), f"invalid capabilities: {exc.errors()[0].get('msg', '')}"
 
 
 def _handle_models_save(handler: HandlerBase, body: dict) -> None:
@@ -71,6 +91,7 @@ def _update_model_profile(
     api_keys: list[str],
     fallback_models: list[str],
     small_model: str,
+    capabilities: ModelCapabilities,
 ) -> None:
     provider_name = request["provider_name"]
     base_url = request["base_url"]
@@ -92,6 +113,7 @@ def _update_model_profile(
         existing.fallback_models = fallback_models
     if "small_model" in body:
         existing.small_model = small_model
+    existing.capabilities = capabilities.model_copy(deep=True)
 
 
 def _new_model_profile(
@@ -101,6 +123,7 @@ def _new_model_profile(
     api_keys: list[str],
     fallback_models: list[str],
     small_model: str,
+    capabilities: ModelCapabilities,
 ):
     from spark.config import ModelProfile
 
@@ -125,6 +148,7 @@ def _new_model_profile(
         api_keys=api_keys,
         fallback_models=fallback_models,
         small_model=small_model,
+        capabilities=capabilities.model_copy(deep=True),
     )
     state.cfg.model_profiles.append(profile)
     return profile
@@ -141,14 +165,20 @@ def _handle_models_save_locked(handler: HandlerBase, body: dict) -> None:
         (profile for profile in state.cfg.model_profiles if profile.id == request["id"]),
         None,
     )
+    capabilities, caps_error = _parse_capabilities(
+        body, request["provider_name"], request["model"], existing
+    )
+    if caps_error:
+        handler._json(400, {"error": caps_error})
+        return
     if existing is not None:
         _update_model_profile(
-            existing, body, request, api_keys, fallback_models, small_model
+            existing, body, request, api_keys, fallback_models, small_model, capabilities
         )
         profile = existing
     else:
         profile = _new_model_profile(
-            state, body, request, api_keys, fallback_models, small_model
+            state, body, request, api_keys, fallback_models, small_model, capabilities
         )
     _save_config(state.cfg)
     handler._json(200, {"ok": True, "id": profile.id})
@@ -344,11 +374,13 @@ def _handle_demo_toggle(handler: HandlerBase, body: dict) -> None:
                     saved.api_keys = state.cfg.provider.api_keys.copy()
                     saved.fallback_models = state.cfg.provider.fallback_models.copy()
                     saved.small_model = state.cfg.provider.small_model
+                    saved.capabilities = state.cfg.provider.capabilities.model_copy(deep=True)
                 state.cfg.provider.name = "mock"
                 state.cfg.provider.base_url = ""
                 state.cfg.provider.model = "mock"
                 state.cfg.provider.api_key = None
                 state.cfg.provider.api_key_env = ""
+                state.cfg.provider.capabilities = infer_capabilities("mock", "mock")
                 state.cfg.active_profile_id = ""
                 _bind_session_profile(state, "")
             else:

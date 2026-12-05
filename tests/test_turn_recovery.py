@@ -136,7 +136,7 @@ async def test_recovery_deny_does_not_execute(tmp_path: Path, cp: TurnCheckpoint
 
     tool_end = next(e for e in events if e.type == "tool_end")
     assert tool_end.result is not None and tool_end.result.ok is False
-    assert tool_end.result.payload.get("error") == "denied"
+    assert tool_end.result.payload.get("error") == "denied by user"
     assert not (tmp_path / "out.txt").exists()
     assert [e.type for e in events][-1] == "turn_end"
 

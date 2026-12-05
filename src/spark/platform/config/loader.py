@@ -434,6 +434,19 @@ def load_config(
         )
     if os.environ.get("SPARK_BASE_URL"):
         cfg.provider.base_url = os.environ["SPARK_BASE_URL"]
+    if (
+        model
+        or provider
+        or os.environ.get("SPARK_MODEL")
+        or os.environ.get("SPARK_PROVIDER__NAME")
+    ):
+        # CLI/env switched the target after TOML validation; re-infer so a
+        # persisted capability table from the old model cannot leak.
+        from spark.capabilities import infer_capabilities
+
+        cfg.provider.capabilities = infer_capabilities(
+            cfg.provider.name, cfg.provider.model
+        )
 
     cfg.permission_scopes = _load_scoped_permission_rules(workdir, cfg.permission_rules)
     return cfg
@@ -455,6 +468,7 @@ def activate_model_profile(cfg: SparkConfig, profile: ModelProfile) -> None:
     cfg.provider.api_keys = profile.api_keys.copy()
     cfg.provider.fallback_models = profile.fallback_models.copy()
     cfg.provider.small_model = profile.small_model
+    cfg.provider.capabilities = profile.capabilities.model_copy(deep=True)
     cfg.active_profile_id = profile.id
 
 

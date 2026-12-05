@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 
+from spark.capabilities import effective_context_limit
 from spark.config import (
     ModelProfile,
     env_api_key,
@@ -37,9 +38,10 @@ class StatusMixin:
             (p for p in eff_cfg.model_profiles if p.id == runtime_profile), None
         )
         provider_live = loop.provider if loop is not None else None
+        capabilities = eff_cfg.provider.capabilities
         usage = {
             "used": 0,
-            "limit": eff_cfg.context.max_context_tokens,
+            "limit": effective_context_limit(eff_cfg),
             "percent": 0.0,
         }
         plan: list[dict] = []
@@ -102,12 +104,14 @@ class StatusMixin:
             "model_actual": actual_model,
             "model_fallback_from": fallback_from,
             "provider": eff_cfg.provider.name,
+            "capabilities": capabilities.model_dump(),
             "model_runtime": {
                 "profile_id": runtime_profile,
                 "profile_name": profile.name if profile is not None else "",
                 "configured_model": eff_cfg.provider.model,
                 "actual_model": actual_model,
                 "fallback_from": fallback_from,
+                "capabilities": capabilities.model_dump(),
                 "key_pool_size": sum(
                     1
                     for key in (getattr(provider_live, "_key_pool", []) or [])
@@ -209,6 +213,7 @@ class StatusMixin:
                     api_keys=self.cfg.provider.api_keys.copy(),
                     fallback_models=self.cfg.provider.fallback_models.copy(),
                     small_model=self.cfg.provider.small_model,
+                    capabilities=self.cfg.provider.capabilities.model_copy(deep=True),
                 )
             ]
             self.cfg.active_profile_id = self.cfg.model_profiles[0].id
@@ -232,6 +237,7 @@ class StatusMixin:
                 "api_keys_count": len(self.cfg.provider.api_keys),
                 "fallback_models": list(self.cfg.provider.fallback_models),
                 "small_model": self.cfg.provider.small_model,
+                "capabilities": self.cfg.provider.capabilities.model_dump(),
             },
             "agent": {
                 # 基线值（设置表单编辑的就是它）；生效值见 effective_approval，

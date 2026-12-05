@@ -19,9 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from spark.capabilities import ModelCapabilities, effective_context_limit, infer_capabilities
 from spark.errors import ConfigError
 
 logger = logging.getLogger(__name__)
@@ -118,6 +119,15 @@ class ProviderConfig(BaseModel):
     #: 推理模型思考开关。``default`` 用端点默认值；``disabled`` 显式关闭，
     #: 适合批量长任务（某类端点的思考会吃光 token 预算，正文为空）。
     thinking: Literal["default", "disabled", "enabled"] = "default"
+    #: M1 能力表：推理档 / 原生工具 / 结构化通道 / 上下文窗口。
+    #: 未显式配置时按 provider+model 保守推断；显式配置永远优先。
+    capabilities: ModelCapabilities = Field(default_factory=ModelCapabilities)
+
+    @model_validator(mode="after")
+    def _infer_model_capabilities(self) -> "ProviderConfig":
+        if "capabilities" not in self.model_fields_set:
+            self.capabilities = infer_capabilities(self.name, self.model)
+        return self
 
 
 class AgentConfig(BaseModel):
@@ -320,6 +330,14 @@ class ModelProfile(BaseModel):
     api_keys: list[str] = Field(default_factory=list)
     fallback_models: list[str] = Field(default_factory=list)
     small_model: str = ""
+    #: 档案级能力声明；激活时原样同步到 ProviderConfig。
+    capabilities: ModelCapabilities = Field(default_factory=ModelCapabilities)
+
+    @model_validator(mode="after")
+    def _infer_model_capabilities(self) -> "ModelProfile":
+        if "capabilities" not in self.model_fields_set:
+            self.capabilities = infer_capabilities(self.provider, self.model)
+        return self
 
 
 class PluginsConfig(BaseModel):
@@ -464,6 +482,12 @@ class SparkConfig(BaseSettings):
     recovery_notes: list[str] = Field(default_factory=list)
     #: Last routing decision (CLI --tier / Web preview), runtime-only.
     routing_decision: dict[str, object] = Field(default_factory=dict)
+
+    @property
+    def effective_context_tokens(self) -> int:
+        """模型声明的 context_window 优先，否则回落到全局预算。"""
+        return effective_context_limit(self)
+
 
 def default_home() -> Path:
     # SPARK_HOME 在调用时动态生效（tests/conftest.py 依赖此契约隔离测试，

@@ -16,6 +16,7 @@ source_modules =
     spark.models
     spark.errors
     spark.config
+    spark.capabilities
     spark.platform_compat
     spark.proc
     spark.asyncutil

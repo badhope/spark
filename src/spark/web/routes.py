@@ -856,6 +856,7 @@ def build_handler_class(html: str):
                         "api_keys_count": len(p.api_keys),
                         "fallback_models": list(p.fallback_models),
                         "small_model": p.small_model,
+                        "capabilities": p.capabilities.model_dump(),
                         "testable": _profile_testable(p),
                         "active": p.id == state.cfg.active_profile_id,
                     }

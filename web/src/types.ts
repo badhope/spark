@@ -36,6 +36,18 @@ export interface ModelErrorInfo {
   params?: Record<string, string>
 }
 
+export type ReasoningLevel = "low" | "medium" | "high"
+export type StructuredOutputMode = "json" | "json_schema" | "tool" | "none"
+
+/** M1 model capability table shared by provider, context and UI. */
+export interface ModelCapabilities {
+  reasoning_levels: ReasoningLevel[]
+  default_reasoning: ReasoningLevel
+  native_tools: boolean
+  structured_output: StructuredOutputMode
+  context_window?: number | null
+}
+
 export interface Status {
   session_id: string
   workdir: string
@@ -50,6 +62,7 @@ export interface Status {
   model_actual?: string
   model_fallback_from?: string | null
   provider: string
+  capabilities?: ModelCapabilities
   approval: string
   base_url: string
   api_key_masked: string
@@ -127,6 +140,7 @@ export interface FullConfig {
     api_keys_count: number
     fallback_models: string[]
     small_model: string
+    capabilities?: ModelCapabilities
   }
   agent: {
     approval: string
@@ -484,6 +498,7 @@ export interface ModelRuntime {
   configured_model: string
   actual_model: string
   fallback_from?: string | null
+  capabilities?: ModelCapabilities
   key_pool_size: number
   last_key_slot: number
   session_profile_id: string
@@ -517,6 +532,7 @@ export interface ModelProfile {
   api_keys_count?: number
   fallback_models?: string[]
   small_model?: string
+  capabilities?: ModelCapabilities
   testable?: boolean
   active: boolean
 }

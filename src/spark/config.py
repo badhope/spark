@@ -31,6 +31,7 @@ from spark.platform.config.loader import (
     require_api_key,
     write_config_template,
 )
+from spark.capabilities import ModelCapabilities
 from spark.platform.config.models import (
     APPROVAL_MODES,
     PROVIDER_NAMES,
@@ -89,6 +90,7 @@ __all__ = [
     'McpServerConfig',
     'McpTransportConfig',
     'MemoryConfig',
+    'ModelCapabilities',
     'ModelProfile',
     'PROVIDER_NAMES',
     'PermissionAction',

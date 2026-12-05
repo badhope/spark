@@ -464,6 +464,7 @@ class MemoryService:
                                 base_url=p.base_url,
                                 api_key=p.api_key or "ollama",
                                 model=p.model,
+                                capabilities=p.capabilities,
                             )
                         )
                     except Exception as exc:

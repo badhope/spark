@@ -20,9 +20,13 @@ def create_provider(cfg: SparkConfig, mock: MockProvider | None = None) -> Provi
             f"Valid options: {', '.join(valid)}"
         )
     if cfg.provider.name == "mock":
-        return mock or MockProvider()
+        return mock or MockProvider(capabilities=cfg.provider.capabilities)
     if cfg.provider.name == "llama_cpp":
-        return LlamaCppProvider(cfg.provider.model)
+        provider = LlamaCppProvider(
+            cfg.provider.model, capabilities=cfg.provider.capabilities
+        )
+        cfg.provider.capabilities = provider.capabilities
+        return provider
     try:
         key = require_api_key(cfg)
     except ConfigError as exc:
@@ -31,12 +35,14 @@ def create_provider(cfg: SparkConfig, mock: MockProvider | None = None) -> Provi
             cfg.provider.name,
             exc,
         )
-        return UnavailableProvider(str(exc))
+        return UnavailableProvider(str(exc), capabilities=cfg.provider.capabilities)
     if cfg.provider.name == "ollama":
         base = cfg.provider.base_url
         if not base or base == "https://api.deepseek.com/v1":
             base = "http://127.0.0.1:11434/v1"
-        return OllamaProvider(base, cfg.provider.model, key)
+        return OllamaProvider(
+            base, cfg.provider.model, key, capabilities=cfg.provider.capabilities
+        )
     native = str(cfg.provider.name) if cfg.provider.name != "openai_compat" else ""
     return OpenAICompatProvider(
         cfg.provider.base_url,
@@ -48,4 +54,5 @@ def create_provider(cfg: SparkConfig, mock: MockProvider | None = None) -> Provi
         native=native,
         prompt_cache=native == "anthropic",
         responses_api=native == "openai",
+        capabilities=cfg.provider.capabilities,
     )

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
 
+from spark.capabilities import ModelCapabilities
 from spark.memory.llm import chat_complete, parse_json_object
 from spark.memory.store import MemoryRow
 from spark.sanitize import redact_secrets
@@ -194,6 +195,7 @@ async def consolidate_group(
     base_url: str,
     api_key: str,
     model: str,
+    capabilities: ModelCapabilities | None = None,
 ) -> tuple[str, float] | None:
     lines = [f"{i + 1}. {c}" for i, c in enumerate(contents)]
     user = "\n".join(lines)
@@ -208,6 +210,7 @@ async def consolidate_group(
             base_url=base_url,
             api_key=api_key,
             max_retries=2,
+            capabilities=capabilities,
         )
         content = (result.content or "").strip()
         if not content:

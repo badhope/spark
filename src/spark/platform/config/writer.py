@@ -9,6 +9,7 @@ from pathlib import Path
 
 import tomlkit
 
+from spark.capabilities import ModelCapabilities
 from spark.platform_compat import CREATE_NO_WINDOW
 
 from .models import (
@@ -17,6 +18,17 @@ from .models import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _capabilities_table(caps: ModelCapabilities) -> tomlkit.items.Table:
+    table = tomlkit.table()
+    table.add("reasoning_levels", list(caps.reasoning_levels))
+    table.add("default_reasoning", caps.default_reasoning)
+    table.add("native_tools", caps.native_tools)
+    table.add("structured_output", caps.structured_output)
+    if caps.context_window:
+        table.add("context_window", caps.context_window)
+    return table
 
 def _provider_table(cfg: SparkConfig) -> tomlkit.items.Table:
     provider = tomlkit.table()
@@ -34,6 +46,7 @@ def _provider_table(cfg: SparkConfig) -> tomlkit.items.Table:
         provider.add("fallback_models", list(cfg.provider.fallback_models))
     if cfg.provider.small_model:
         provider.add("small_model", cfg.provider.small_model)
+    provider.add("capabilities", _capabilities_table(cfg.provider.capabilities))
     return provider
 
 
@@ -176,6 +189,7 @@ def _model_profiles_aot(cfg: SparkConfig) -> tomlkit.items.AoT | None:
             pt.add("fallback_models", list(prof.fallback_models))
         if prof.small_model:
             pt.add("small_model", prof.small_model)
+        pt.add("capabilities", _capabilities_table(prof.capabilities))
         prof_aot.append(pt)
     return prof_aot
 

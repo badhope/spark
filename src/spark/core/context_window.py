@@ -4,6 +4,7 @@ import logging
 from stat import S_ISREG
 from typing import Any
 
+from spark.capabilities import effective_context_limit
 from spark.core.context import (
     load_agents_md,
     system_prompt,
@@ -114,7 +115,7 @@ class ContextWindowMixin:
 
     def _usage(self: Any) -> dict:
         self._sync_history_tokens()
-        limit = self.cfg.context.max_context_tokens
+        limit = effective_context_limit(self.cfg)
         total = self._prompt_tokens() + self._history_tokens + self._tool_overhead()
         return {
             "used": total,
@@ -163,7 +164,7 @@ class ContextWindowMixin:
     async def _maybe_compact(self: Any):
         """Auto-compact: when usage crosses threshold, summarize old turns into one summary message."""
         usage = self._usage()
-        limit = self.cfg.context.max_context_tokens
+        limit = effective_context_limit(self.cfg)
         threshold = self.cfg.context.compact_threshold
         keep = max(2, self.cfg.context.keep_recent_messages)
         if usage["used"] <= limit * threshold or len(self.history) <= keep:

@@ -105,5 +105,5 @@ async def test_deny_continues_loop(tmp_path: Path) -> None:
     events = await loop.run("write x")
     assert not (tmp_path / "x.txt").exists()
     denied = [e for e in events if e.type == "tool_end"][0]
-    assert denied.result and denied.result.payload.get("error") == "denied"
+    assert denied.result and denied.result.payload.get("error") == "denied by user"
     assert events[-1].type == "turn_end"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import type { FullConfig, ModelProfile, Status } from "../types"
+import type { FullConfig, ModelCapabilities, ModelProfile, ReasoningLevel, Status } from "../types"
 import {
   activateModelProfile,
   deleteModelProfile,
@@ -18,6 +18,30 @@ type Lang = "zh" | "en"
 type Notice = { kind: "ok" | "err" | "info"; text: string }
 type ProbeState = { ok: boolean; latency_ms?: number; error?: string }
 
+const DEFAULT_CAPS: ModelCapabilities = {
+  reasoning_levels: ["low", "medium", "high"],
+  default_reasoning: "medium",
+  native_tools: true,
+  structured_output: "json",
+  context_window: null,
+}
+function defaultCapsFor(provider: string): ModelCapabilities {
+  if (provider === "llama_cpp") {
+    return { ...DEFAULT_CAPS, reasoning_levels: [], native_tools: false }
+  }
+  if (provider === "mock") {
+    return { ...DEFAULT_CAPS, reasoning_levels: [] }
+  }
+  return DEFAULT_CAPS
+}
+const REASONING_LEVELS: ReasoningLevel[] = ["low", "medium", "high"]
+const STRUCTURED_BADGE = {
+  json: "model.profileStructured_json",
+  json_schema: "model.profileStructured_json_schema",
+  tool: "model.profileStructured_tool",
+  none: "model.profileStructured_none",
+} as const
+
 interface ProfileDraft {
   id?: string
   name: string
@@ -30,6 +54,7 @@ interface ProfileDraft {
   api_keys_count: number
   fallback_models: string
   small_model: string
+  capabilities?: ModelCapabilities
   advanced: boolean
 }
 
@@ -70,6 +95,7 @@ function draftFromProfile(profile: ModelProfile): ProfileDraft {
     api_keys_count: profile.api_keys_count || 0,
     fallback_models: (profile.fallback_models || []).join(", "),
     small_model: profile.small_model || "",
+    capabilities: profile.capabilities,
     advanced: Boolean(profile.api_key_env || profile.api_keys_count || profile.fallback_models?.length || profile.small_model),
   }
 }
@@ -102,6 +128,22 @@ function ProfileEditor({
   onCancel: () => void
   onSave: () => void
 }) {
+  const caps = draft.capabilities ?? defaultCapsFor(draft.provider)
+  const updateCaps = (patch: Partial<ModelCapabilities>) =>
+    onChange({ capabilities: { ...caps, ...patch } })
+  const reasoningText = caps.reasoning_levels.join(", ")
+  const setReasoningText = (raw: string) => {
+    const levels = raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item): item is ReasoningLevel => REASONING_LEVELS.includes(item as ReasoningLevel))
+    updateCaps({
+      reasoning_levels: levels,
+      default_reasoning: levels.includes(caps.default_reasoning)
+        ? caps.default_reasoning
+        : levels[0] ?? "medium",
+    })
+  }
   return (
     <div className="rounded-xl border border-accent/30 bg-panel p-3" data-testid="model-profile-editor">
       <div className="flex items-center justify-between gap-2">
@@ -175,6 +217,43 @@ function ProfileEditor({
                   <TextInput value={draft.fallback_models} onChange={(e) => onChange({ fallback_models: e.target.value })} placeholder={t("model.fallbackPh", lang)} className="font-mono" />
                 </Field>
               </div>
+              <Field label={t("model.profileReasoningLevels", lang)} hint={t("model.profileReasoningLevelsHint", lang)}>
+                <TextInput value={reasoningText} onChange={(e) => setReasoningText(e.target.value)} placeholder="low, medium, high" className="font-mono" />
+              </Field>
+              <Field label={t("model.profileDefaultReasoning", lang)} hint={t("model.profileDefaultReasoningHint", lang)}>
+                <Select value={caps.default_reasoning} disabled={caps.reasoning_levels.length === 0} onChange={(e) => updateCaps({ default_reasoning: e.target.value as ReasoningLevel })}>
+                  {caps.reasoning_levels.length === 0 && <option value="medium">{t("model.profileReasoningOff", lang)}</option>}
+                  {caps.reasoning_levels.map((level) => (
+                    <option key={level} value={level}>{level}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t("model.profileTools", lang)} hint={t("model.profileToolsHint", lang)}>
+                <Select value={caps.native_tools ? "native" : "none"} onChange={(e) => updateCaps({ native_tools: e.target.value === "native" })}>
+                  <option value="native">{t("model.profileToolsNative", lang)}</option>
+                  <option value="none">{t("model.profileToolsNone", lang)}</option>
+                </Select>
+              </Field>
+              <Field label={t("model.profileStructured", lang)} hint={t("model.profileStructuredHint", lang)}>
+                <Select
+                  value={caps.structured_output}
+                  onChange={(e) => updateCaps({ structured_output: e.target.value as ModelCapabilities["structured_output"] })}
+                >
+                  <option value="json">{t("model.profileStructuredJson", lang)}</option>
+                  <option value="json_schema">{t("model.profileStructuredJsonSchema", lang)}</option>
+                  <option value="tool">{t("model.profileStructuredTool", lang)}</option>
+                  <option value="none">{t("model.profileStructuredNone", lang)}</option>
+                </Select>
+              </Field>
+              <Field label={t("model.profileContextWindow", lang)} hint={t("model.profileContextWindowHint", lang)}>
+                <TextInput
+                  type="number"
+                  value={caps.context_window ?? ""}
+                  onChange={(e) => updateCaps({ context_window: e.target.value ? Number(e.target.value) : null })}
+                  placeholder="32768"
+                  className="font-mono"
+                />
+              </Field>
             </div>
           )}
         </div>
@@ -248,6 +327,7 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
         api_key_env: draft.api_key_env.trim(),
         fallback_models: splitCommas(draft.fallback_models),
         small_model: draft.small_model.trim(),
+        ...(draft.capabilities ? { capabilities: draft.capabilities } : {}),
         ...(apiKeys.length > 0 ? { api_keys: apiKeys } : {}),
       })
       setDraft(null)
@@ -423,6 +503,24 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
                       {(profile.api_keys_count ?? 0) > 0 && <Badge tone="neutral">{t("model.profileKeyCount", lang, { count: profile.api_keys_count ?? 0 })}</Badge>}
                       {profile.api_key_env && <Badge tone="neutral">ENV {profile.api_key_env}</Badge>}
                       {(profile.fallback_models?.length ?? 0) > 0 && <Badge tone="neutral">{t("model.profileFallbackCount", lang, { count: profile.fallback_models?.length ?? 0 })}</Badge>}
+                      {profile.capabilities && (
+                        <>
+                          <Badge tone={profile.capabilities.native_tools ? "neutral" : "warn"}>
+                            {profile.capabilities.native_tools ? t("model.profileToolsNative", lang) : t("model.profileToolsNone", lang)}
+                          </Badge>
+                          <Badge tone={profile.capabilities.reasoning_levels.length > 0 ? "neutral" : "warn"}>
+                            {profile.capabilities.reasoning_levels.length > 0
+                              ? t("model.profileReasoningBadge", lang, { levels: profile.capabilities.reasoning_levels.join("/") })
+                              : t("model.profileReasoningOff", lang)}
+                          </Badge>
+                          <Badge tone="neutral">
+                            {t(STRUCTURED_BADGE[profile.capabilities.structured_output], lang)}
+                          </Badge>
+                          {profile.capabilities.context_window ? (
+                            <Badge tone="neutral">{t("model.profileContextBadge", lang, { value: `${Math.round(profile.capabilities.context_window / 1024)}k` })}</Badge>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                     {probe && (
                       <div className={cls(

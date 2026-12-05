@@ -28,6 +28,7 @@ import json
 import logging
 from typing import Any, AsyncIterator, NoReturn
 
+from spark.capabilities import ModelCapabilities
 from spark.models import ChatDelta, ChatMessage, ToolCall
 
 logger = logging.getLogger(__name__)
@@ -243,9 +244,11 @@ class OpenAICompatProvider:
         native: str = "",
         prompt_cache: bool = False,
         responses_api: bool = False,
+        capabilities: ModelCapabilities | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.capabilities = capabilities or ModelCapabilities()
         #: Last target that actually returned a response. Equal to ``model``
         #: until a fallback succeeds; the Web status endpoint exposes it so the
         #: user can tell which model is really answering.
@@ -300,6 +303,15 @@ class OpenAICompatProvider:
 
     # -- public interface (Provider protocol) ----------------------------------
 
+    def normalized_call(
+        self, tools: list[dict], effort: str | None
+    ) -> tuple[list[dict], str | None]:
+        """Apply the M1 contract once, before retries/fallbacks multiply work."""
+        if not self.capabilities.native_tools and tools:
+            logger.info("provider_tools_disabled model=%s; M1 says no native tools", self.model)
+            tools = []
+        return tools, self.capabilities.resolve_reasoning(effort)
+
     @staticmethod
     def _extract_status_code(exc: Exception) -> int | None:
         """Best-effort extraction of an HTTP status code from an exception."""
@@ -335,6 +347,7 @@ class OpenAICompatProvider:
         with a budget scaled to the effort tier (cache-friendly: the fixed
         system + tools stay a stable prefix, effort only varies the tail).
         """
+        tools, effort = self.normalized_call(tools, effort)
         # P0-9: OTel span 包裹整个流式调用（含重试），观测模型/effort/时长/结果
         span = None
         try:
@@ -699,9 +712,11 @@ class OllamaProvider(OpenAICompatProvider):
         base_url: str,
         model: str,
         api_key: str | None = None,
+        capabilities: ModelCapabilities | None = None,
     ) -> None:
         super().__init__(
             base_url or "http://127.0.0.1:11434/v1",
             model,
             api_key or "ollama",
+            capabilities=capabilities,
         )

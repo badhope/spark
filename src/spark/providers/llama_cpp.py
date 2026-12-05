@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 from typing import Any, AsyncIterator, cast
 
+from spark.capabilities import ModelCapabilities
 from spark.models import ChatDelta, ChatMessage, ToolCall
 
 logger = logging.getLogger(__name__)
@@ -319,11 +320,21 @@ def parse_tool_calls(text: str) -> tuple[list[ToolCall], str]:
 class LlamaCppProvider:
     """Local GGUF provider loaded in-process (no separate server/port)."""
 
-    def __init__(self, model: str, n_ctx: int | None = None, chat_format: str | None = None) -> None:
+    def __init__(
+        self,
+        model: str,
+        n_ctx: int | None = None,
+        chat_format: str | None = None,
+        capabilities: ModelCapabilities | None = None,
+    ) -> None:
         self.model = model
         self.path = _model_path(model)
         self.chat_format = chat_format
         self.n_ctx = int(n_ctx or os.environ.get("SPARK_LOCAL_CTX", "16384"))
+        caps = capabilities or ModelCapabilities(reasoning_levels=[], native_tools=False)
+        if caps.context_window is None:
+            caps = caps.model_copy(update={"context_window": self.n_ctx})
+        self.capabilities = caps
         self._llm = None
 
     def _ensure(self):

@@ -50,6 +50,8 @@ def test_model_profiles_are_collapsible_cards_on_desktop_and_mobile(tmp_path) ->
                 card.wait_for(state="visible")
                 assert "公益 V2-Pro" in card.inner_text()
                 assert "当前" in card.inner_text()
+                assert "原生工具" in card.inner_text()
+                assert "不启用推理" in card.inner_text()
                 assert page.get_by_test_id("model-profile-add").is_visible()
                 page.get_by_test_id("model-profile-add").click()
                 assert page.get_by_test_id("model-profile-editor").is_visible()

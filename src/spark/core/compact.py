@@ -32,6 +32,7 @@ from llama_index.core.llms import LLM
 from llama_index.core.memory import ChatSummaryMemoryBuffer
 
 from spark.asyncutil import run_coroutine_sync
+from spark.capabilities import effective_context_limit
 from spark.models import ChatMessage as SparkChatMessage
 from spark.models import MessageRole
 
@@ -373,7 +374,7 @@ class Compactor:
             getattr(cfg.provider, "small_model", "") or getattr(cfg.provider, "model", "mock")
         )
         model_name = getattr(cfg.provider, "model", "mock")
-        token_limit = cfg.context.max_context_tokens
+        token_limit = effective_context_limit(cfg)
         self._adapter = LlmAdapter(
             provider=provider,
             model_name=model_name,
