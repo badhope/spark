@@ -477,8 +477,6 @@ def build_context(
         dropped.append("summaries: clipped")
     if current_clipped + older_clipped:
         dropped.append(f"tool outputs: {current_clipped + older_clipped} clipped")
-    if last_user >= 0 and older and not kept_units:
-        dropped.append("older history: none fits")
 
     # Count the final messages (image collapse can change placeholders) instead
     # of summing pre-selection estimates.
