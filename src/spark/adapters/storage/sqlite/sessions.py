@@ -130,6 +130,16 @@ class SessionsMixin:
         return self.get_session(session_id)
 
 
+    def set_session_approval_mode(self, session_id: str, mode: str) -> dict | None:
+        """Persist a per-session approval override; empty means config default."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE sessions SET approval_mode = ? WHERE id = ?",
+                (str(mode or ""), session_id),
+            )
+            self._conn.commit()
+        return self.get_session(session_id)
+
     def get_session(self, session_id: str) -> dict | None:
         """Fetch a single session dict, or None if the id is unknown."""
         with self._lock:
@@ -250,6 +260,8 @@ class SessionsMixin:
             "images": [i.model_dump() for i in message.images]
             if message.images
             else None,
+            "tool_ok": message.tool_ok,
+            "tool_approval": message.tool_approval,
         }
         with self._lock:
             cur = self._conn.execute(
@@ -412,6 +424,8 @@ class SessionsMixin:
                     tool_call_id=payload.get("tool_call_id"),
                     name=payload.get("name"),
                     images=images,
+                    tool_ok=payload.get("tool_ok"),
+                    tool_approval=str(payload.get("tool_approval") or ""),
                 )
             )
         return messages

@@ -136,6 +136,7 @@ class StatusMixin:
             # UI 会显示错误的审批模式。
             "approval": self._effective_approval(loop),
             "approval_base": self.cfg.agent.approval,
+            "approval_mode": runtime.approval_mode if runtime is not None else "",
             "base_url": eff_cfg.provider.base_url,
             "api_key_masked": mask_secret(key),
             "has_api_key": bool(key),

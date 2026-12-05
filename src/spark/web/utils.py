@@ -451,6 +451,8 @@ def _event_payload(event) -> dict:
     if event.result:
         payload["ok"] = event.result.ok
         payload["result"] = event.result.payload
+        if event.result.approval:
+            payload["approval_action"] = event.result.approval
     if event.approval:
         payload["approval"] = {
             "summary": event.approval.summary,

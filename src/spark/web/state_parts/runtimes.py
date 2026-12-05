@@ -68,15 +68,19 @@ class RuntimesMixin:
         if not sid:
             return None
         runtime = self._runtimes.get(sid)
-        if runtime is not None and not runtime.model_profile_id:
+        if runtime is not None and not runtime.meta_loaded:
             row = self.store.get_session(sid)
             if row:
                 runtime.model_profile_id = str(row.get("model_profile_id") or "")
+                runtime.approval_mode = str(row.get("approval_mode") or "")
+            runtime.meta_loaded = True
         if runtime is None and create:
             runtime = SessionRuntime(session_id=sid)
             row = self.store.get_session(sid)
             if row:
                 runtime.model_profile_id = str(row.get("model_profile_id") or "")
+                runtime.approval_mode = str(row.get("approval_mode") or "")
+            runtime.meta_loaded = True
             self._runtimes[sid] = runtime
         return runtime
 
@@ -304,14 +308,19 @@ class RuntimesMixin:
         session API used by IDE clients (which must not steal the Web UI's
         current session while the user is chatting in both surfaces).
         """
+        runtime.loop = self._build_loop(runtime)
         # The approver is per-session: a background stream must keep its own
-        # approval rendezvous after the user switches away. Full-auto removes
-        # it for this runtime only.
-        if self.cfg.agent.approval == "full-auto":
+        # approval rendezvous after switching away. Resolve the *effective*
+        # mode after the loop applied its profile/session override, so a
+        # full-auto baseline cannot silently disable an approval-required
+        # session (and vice versa).
+        effective = self._effective_approval(runtime.loop)
+        if effective == "full-auto":
             runtime.approver = None
+            runtime.loop.approver = None
         elif runtime.approver is None:
             runtime.approver = WebApprover()
-        runtime.loop = self._build_loop(runtime)
+            runtime.loop.approver = runtime.approver
 
 
     def ensure_runtime(self, session_id: str) -> SessionRuntime | None:
@@ -420,6 +429,9 @@ class RuntimesMixin:
             # AgentLoop.__init__ applies the configured preset; set the empty
             # allowlist *after* construction so the chat-only surface wins.
             loop.registry.tool_allowlist = set()
+        if runtime.approval_mode:
+            # Explicit session choice wins over the active approval profile.
+            loop._approval_override = runtime.approval_mode
         return loop
 
 

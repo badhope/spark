@@ -53,6 +53,11 @@ class ChatMessage(BaseModel):
     tool_call_id: str | None = None
     name: str | None = None
     images: list[ImageRef] | None = None
+    # Tool transcript metadata. Provider adapters ignore these fields, but the
+    # web history uses them to distinguish "completed" from "denied/blocked"
+    # after a reload instead of treating every persisted tool result as success.
+    tool_ok: bool | None = None
+    tool_approval: str = ""
 
 
 class ChatDelta(BaseModel):
@@ -67,11 +72,17 @@ class ChatDelta(BaseModel):
 class ToolResult(BaseModel):
     ok: bool
     payload: dict[str, Any]
+    # Decision that produced this result (allow / deny / plan_only / ...).
+    # Filled by ToolRunner before persisting and streamed for live tool cards.
+    approval: str = ""
 
 
 class ApprovalDecision(BaseModel):
     tool_call_id: str
     action: ApprovalAction
+    # Optional user note for a denial. The model receives it as the tool error
+    # so "deny" can steer the next attempt instead of being a dead end.
+    reason: str = ""
 
 
 class ApprovalRequest(BaseModel):

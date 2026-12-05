@@ -77,6 +77,7 @@ from spark.web._handlers_sessions import (  # noqa: F401
     _handle_session_import,
     _handle_session_lease,
     _handle_sessions_archive,
+    _handle_sessions_approval,
     _handle_sessions_delete,
     _handle_sessions_fork,
     _handle_sessions_new,

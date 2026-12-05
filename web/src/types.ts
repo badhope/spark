@@ -42,6 +42,8 @@ export interface Status {
   role?: "admin" | "member" | string
   user?: { id: number; username: string; role: string; disabled?: boolean } | null
   sandbox_mode?: string
+  approval_base?: string
+  approval_mode?: string
   env?: Record<string, string>
   display?: DisplayFlags
   model: string
@@ -325,7 +327,7 @@ export type ChatEvent = ChatEnvelope &
   | { type: "subtask_trace"; data: { index: number; thinking_chars: number; answer_chars: number; tools: number } }
   | { type: "review"; data: { verdict: string; reason?: string; degraded?: boolean } }
   | { type: "question"; data: { question: string; options: string[]; tool_id: string } }
-  | { type: "tool_end"; tool: ToolCall; ok: boolean; result: unknown; data?: { subtask_index?: number } }
+  | { type: "tool_end"; tool: ToolCall; ok: boolean; result: unknown; approval_action?: string; data?: { subtask_index?: number } }
   | { type: "approval_needed"; approval: ApprovalInfo; tool: ToolCall }
   | { type: "approval_changed"; data: { approval: string; base: string; mode: "plan" | "build"; label?: string } }
   | { type: "side_answer"; data: { question: string; answer: string; model: string; ok: boolean } }

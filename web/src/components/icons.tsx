@@ -59,6 +59,13 @@ export const IconMore = (p: P) =>
       <circle cx="19" cy="12" r="1" />
     </>
   ))
+export const IconShield = (p: P) =>
+  base(p, (
+    <>
+      <path d="M12 3 5 6v5c0 5 3.5 8.5 7 10 3.5-1.5 7-5 7-10V6Z" />
+      <path d="m9.5 12 1.8 1.8 3.7-4" />
+    </>
+  ))
 export const IconArchive = (p: P) =>
   base(p, (
     <>

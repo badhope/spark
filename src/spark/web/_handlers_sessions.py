@@ -10,11 +10,13 @@ import json
 import logging
 from typing import Any, Literal, cast
 
+from spark.config import APPROVAL_MODES
 from spark.models import ApprovalAction
 from spark.web._handlers_auth import auth_principal
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 from spark.web.lease import caller_id, lease_reject
+from spark.web.state_base import WebApprover
 from spark.web.utils import remove_session_attachments, split_attachments
 
 logger = logging.getLogger(__name__)
@@ -86,7 +88,7 @@ def _handle_approval(handler: HandlerBase, body: dict) -> None:
     if action not in {"allow", "allow_always", "deny"}:
         handler._json(400, {"error": "decision must be allow, allow_always or deny"})
         return
-    approver.respond(cast(ApprovalAction, action))
+    approver.respond(cast(ApprovalAction, action), str(body.get("reason") or ""))
     handler._json(200, {"ok": True})
 
 
@@ -290,6 +292,66 @@ def _handle_sessions_rename(handler: HandlerBase, body: dict) -> None:
     handler._json(200, {"ok": True, "status": state.status(state.owner_session_id(_owner(handler)))})
 
 
+def _handle_sessions_approval(handler: HandlerBase, body: dict) -> None:
+    """Switch this session's tool-approval mode without mutating global config.
+
+    ``mode`` may be an APPROVAL_MODES value or an empty string to fall back to
+    the account baseline (and, if present, the active approval profile).
+    """
+    state = _route_state(handler)
+    owner = _owner(handler)
+    session_id = str(body.get("session_id") or "").strip()
+    mode = str(body.get("mode") or "").strip()
+    if not session_id:
+        handler._json(400, {"error": "session_id required"})
+        return
+    if mode not in APPROVAL_MODES and mode != "":
+        handler._json(400, {"error": f"invalid approval mode: {mode}"})
+        return
+    if not _owned(handler, session_id):
+        handler._json(404, {"error": "unknown session"})
+        return
+    runtime = state.runtime_for_account(owner, session_id)
+    if runtime is None:
+        handler._json(404, {"error": "unknown session"})
+        return
+    if runtime.approver is not None and runtime.approver.pending_payload() is not None:
+        handler._json(409, {"error": "approval pending; decide it first"})
+        return
+
+    updated = state.store.set_session_approval_mode(session_id, mode)
+    if updated is None:
+        handler._json(404, {"error": "unknown session"})
+        return
+    runtime.approval_mode = mode
+    loop = runtime.loop
+    if loop is not None:
+        loop._approval_override = mode or None
+        if not mode:
+            try:
+                loop._apply_approval_profile(state.cfg)
+            except Exception:  # noqa: BLE001 — a missing profile must not block the switch
+                logger.debug("reapply approval profile failed", exc_info=True)
+        effective = state._effective_approval(loop)
+        if effective == "full-auto":
+            runtime.approver = None
+            loop.approver = None
+        else:
+            if runtime.approver is None:
+                runtime.approver = WebApprover()
+            loop.approver = runtime.approver
+    handler._json(
+        200,
+        {
+            "ok": True,
+            "session_id": session_id,
+            "approval": state._effective_approval(runtime.loop),
+            "approval_base": state.cfg.agent.approval,
+            "approval_mode": mode,
+        },
+    )
+
+
 def _handle_sessions_fork(handler: HandlerBase, body: dict) -> None:
     """Fork a session: copy every message into a new session and switch to it.
 
@@ -349,6 +411,10 @@ def _tool_entry(msg, row_id: int | None) -> dict:
     }
     if msg.tool_call_id:
         entry["tool_call_id"] = msg.tool_call_id
+    if msg.tool_ok is not None:
+        entry["ok"] = bool(msg.tool_ok)
+    if msg.tool_approval:
+        entry["approval"] = msg.tool_approval
     if row_id is not None:
         entry["id"] = row_id
     return entry

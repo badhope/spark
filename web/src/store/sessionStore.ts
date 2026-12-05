@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import type { ApprovalInfo, GoalState, PlanStep, SessionRow, Status, ToolCall } from "../types"
-import { listSessions, newSession, switchSession, deleteSession, archiveSession, renameSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending } from "../api"
+import { listSessions, newSession, switchSession, deleteSession, archiveSession, renameSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending, setSessionApprovalMode } from "../api"
 import { useChatStore, historyToItems, attachReplayDurations, setDraftSession, type ChatMsg } from "./chatStore"
 import { useSessionRuntimeStore } from "./sessionRuntime"
 import { useUiStore } from "./uiStore"
@@ -41,7 +41,9 @@ interface SessionState {
   handlePin: (id: string, pinned: boolean) => Promise<void>
   handleFork: (id?: string) => Promise<void>
   handleCancel: () => Promise<void>
-  handleApproval: (decision: "allow" | "allow_always" | "deny") => Promise<void>
+  handleApproval: (decision: "allow" | "allow_always" | "deny", reason?: string) => Promise<void>
+  /** Switch this session's approval mode; null/"" falls back to the baseline. */
+  setApprovalMode: (mode: string) => Promise<void>
   /** Rebuild approval/question after a full page load, without re-opening a busy stream. */
   restorePending: () => Promise<void>
 }
@@ -57,6 +59,11 @@ export const useSessionStore = create<SessionState>((set, get) => {
       if (get().status?.session_id !== sessionId) return
       if (pending.approval) {
         const p = pending.approval
+        useChatStore.getState().markApprovalPending(sessionId, {
+          id: p.tool_call_id,
+          name: p.tool,
+          arguments: p.arguments,
+        })
         set({
           approval: {
             info: {
@@ -346,15 +353,36 @@ export const useSessionStore = create<SessionState>((set, get) => {
       }
     },
 
-    handleApproval: async (decision) => {
+    setApprovalMode: async (mode) => {
+      const sid = get().status?.session_id
+      if (!sid) return
+      try {
+        const data = await setSessionApprovalMode(sid, mode)
+        set((s) => ({
+          status: s.status
+            ? {
+                ...s.status,
+                approval: data.approval,
+                approval_base: data.approval_base,
+                approval_mode: data.approval_mode,
+              }
+            : s.status,
+        }))
+      } catch {
+        useUiStore.getState().pushToast("toast.approvalModeFailed", "error")
+      }
+    },
+    handleApproval: async (decision, reason = "") => {
       if (approvalBusyRef) return
       approvalBusyRef = true
       set({ approvalBusy: true })
       const sid = get().status?.session_id
+      const approvalToolId = get().approval?.tool?.id ?? ""
       try {
-        await respondApproval(decision, sid)
+        await respondApproval(decision, sid, reason)
         if (sid) {
           useSessionRuntimeStore.getState().setPendingApproval(sid, null)
+          useChatStore.getState().resolveApprovalTool(sid, decision, reason, approvalToolId)
           const rt = useSessionRuntimeStore.getState().runtimes[sid]
           if (!useChatStore.getState().streaming && rt) {
             void useChatStore.getState().resumeSession(sid, rt.lastSeq)

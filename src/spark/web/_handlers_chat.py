@@ -259,6 +259,11 @@ def _set_agent_mode(state, mode: str) -> str:
             loop._apply_approval_profile(state.cfg)
         except Exception:  # noqa: BLE001 — 档案缺失不应让 /build 失败
             logger.debug("/build 重套审批档案失败", exc_info=True)
+        # An explicit per-session choice is more specific than a global profile;
+        # /build must restore it instead of silently resetting to the baseline.
+        runtime = state.current_runtime
+        if runtime is not None and runtime.approval_mode:
+            loop._approval_override = runtime.approval_mode
     return state._effective_approval()
 
 
@@ -509,6 +514,21 @@ def _dispatch_turn(
         turn_loop.registry.disabled_tools = (
             set() if web_enabled else {"web_search", "web_fetch"}
         )
+        disconnected = False
+
+        def emit(event) -> None:
+            """Record every event even after the browser drops the SSE socket.
+
+            A reload during approval must leave a resumable turn: the replay
+            ring keeps the post-approval tool/result frames for the next
+            ``/sessions/{id}/stream`` connection instead of truncating the
+            turn at the first failed write.
+            """
+            nonlocal disconnected
+            collect_event(event)
+            if not stream.submit(event):
+                disconnected = True
+
         try:
             if slash_result is not None:
                 stream.submit_payload(
@@ -523,9 +543,7 @@ def _dispatch_turn(
                     for event in turn_loop.iter_turn_sync(
                         slash_result.feedback, images=None
                     ):
-                        collect_event(event)
-                        if not stream.submit(event):
-                            break
+                        emit(event)
                     stream.submit_payload(
                         {"type": "turn_end", "text": slash_result.summary}
                     )
@@ -533,9 +551,7 @@ def _dispatch_turn(
                 for event in turn_loop.iter_turn_sync(
                     turn_prompt, images=image_refs
                 ):
-                    collect_event(event)
-                    if not stream.submit(event):
-                        break
+                    emit(event)
         finally:
             runtime.busy = False
             turn_loop.registry.disabled_tools = set()
@@ -781,6 +797,13 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
         return tuple(s for s in (token, api_key) if s)
 
     def cancel_turn() -> None:
+        # A browser reload closes the SSE socket, but the approval/question
+        # rendezvous belongs to the session runtime and must survive it. Keep
+        # the turn parked so ``GET /api/sessions/{id}/pending`` can rebuild the
+        # card; the next stream attaches to the same turn instead of losing the
+        # user's decision. Ordinary turns still cancel on disconnect.
+        if (approver is not None and approver.pending) or runtime.question_bridge.pending:
+            return
         if turn_loop is not None:
             turn_loop.cancel()
         if approver is not None:

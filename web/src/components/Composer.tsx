@@ -7,6 +7,7 @@ import { useAuthStore } from "../store/authStore"
 import { useUiStore } from "../store/uiStore"
 import { fetchCommands, fetchFsTree, type SlashCommandInfo } from "../api"
 import { IconFile, IconFolder, IconGlobe, IconMic, IconPaperclip, IconSend, IconStop, IconX } from "./icons"
+import { ApprovalModePicker } from "./ApprovalModePicker"
 import { cls, Spinner } from "./ui"
 import { t } from "../i18n"
 import { useVoiceInput } from "../voice"
@@ -578,7 +579,7 @@ export const Composer = memo(function Composer() {
 
   return (
     <div
-      className={cls("border-t border-line bg-canvas/80 px-3 pt-2 pb-3 backdrop-blur-sm sm:px-4", dragging && "pt-0")}
+      className={cls("border-t border-line bg-canvas px-3 pt-2 pb-3 sm:px-4", dragging && "pt-0")}
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -783,6 +784,7 @@ export const Composer = memo(function Composer() {
                 <IconGlobe size={14} />
                 <span className="hidden sm:inline">{t("composer.webSearch", lang)}</span>
               </button>}
+              {!isMember && <ApprovalModePicker />}
               <button
                 type="button"
                 title={vimEnabled ? t("composer.vimOn", lang) : t("composer.vimOff", lang)}

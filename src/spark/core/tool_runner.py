@@ -148,8 +148,13 @@ class ToolRunnerMixin:
         decision = await self.approver(request)
         verdict = {
             "action": decision.action,
-            # 与 graph 路径 approver-deny 的 payload 文案保持一致
-            "reason": "denied" if decision.action == "deny" else "",
+            # Keep graph and direct paths identical: a user note is forwarded
+            # as the tool error so the next model step can act on it.
+            "reason": (
+                decision.reason.strip()
+                if decision.action == "deny" and decision.reason
+                else ("denied" if decision.action == "deny" else "")
+            ),
         }
         return verdict, event
 
@@ -168,10 +173,17 @@ class ToolRunnerMixin:
                     "tool": call.name,
                 },
             )
+        reason = str(verdict.get("reason") or "").strip()
         result = ToolResult(
             ok=False,
             payload={
-                "error": verdict.get("reason") or "denied by permission rule",
+                "error": (
+                    "denied by user"
+                    if reason == "denied"
+                    else f"denied by user: {reason}"
+                    if reason
+                    else "denied by permission rule"
+                ),
                 "tool": call.name,
             },
         )
@@ -528,11 +540,14 @@ class ToolRunnerMixin:
     async def _persist_tool(
         self: Any, call: ToolCall, message_id: int, result: ToolResult, approval: str
     ) -> None:
+        result.approval = str(approval or "")
         tool_msg = ChatMessage(
             role="tool",
             name=call.name,
             tool_call_id=call.id,
             content=json.dumps(result.payload, ensure_ascii=False, default=str),
+            tool_ok=bool(result.ok),
+            tool_approval=str(approval or ""),
         )
         self._append_history(tool_msg)
         self.store.append_message(self.session_id, tool_msg)

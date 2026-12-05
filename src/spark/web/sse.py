@@ -101,6 +101,20 @@ class _SSESession:
         # deltas be merged without losing or reordering seq numbers.
         return self._enqueue(dict(payload))
 
+    def _record_only(self, item: object) -> None:
+        """Keep the replay ring complete after the client socket is gone.
+
+        A reload during approval closes the SSE connection, but the turn keeps
+        running so the user can still decide. Everything after the disconnect
+        (tool result, assistant text, terminal frame) must be replayable by
+        ``GET /api/sessions/{id}/stream`` even though there is no socket to
+        write to.
+        """
+        if not self._envelope_enabled or self._on_event is None:
+            return
+        payload = dict(item) if isinstance(item, dict) else _event_payload(item)
+        self._write_payload(payload, write=False)
+
     def finish(self) -> bool:
         if self._stop.is_set() or self._disconnected.is_set():
             self._wait()
@@ -126,11 +140,13 @@ class _SSESession:
 
     def _enqueue(self, item: object) -> bool:
         if self._stop.is_set() or self._disconnected.is_set():
+            self._record_only(item)
             return False
         try:
             self._queue.put_nowait(item)
         except queue.Full:
             self._disconnect()
+            self._record_only(item)
             return False
         return True
 
@@ -245,7 +261,7 @@ class _SSESession:
         except (TypeError, ValueError, UnicodeError):
             self._disconnect()
 
-    def _write_payload(self, payload: dict) -> None:
+    def _write_payload(self, payload: dict, *, write: bool = True) -> None:
         """Write one JSON event, optionally wrapped in the v1 envelope.
 
         Envelope mode is opt-in: production chat streams pass session_id and
@@ -271,11 +287,13 @@ class _SSESession:
                     self._on_event(dict(clean))
                 except Exception:  # pragma: no cover - replay buffer must not kill stream
                     logger.debug("SSE on_event callback failed", exc_info=True)
-            self._write(frame)
+            if write:
+                self._write(frame)
             return
         clean = sanitize_sse_payload(payload, self._secrets)
         raw = json.dumps(clean, ensure_ascii=False)
-        self._write(b"data: " + raw.encode("utf-8") + b"\n\n")
+        if write:
+            self._write(b"data: " + raw.encode("utf-8") + b"\n\n")
 
     def _write(self, data: bytes) -> None:
         self._wfile.write(data)

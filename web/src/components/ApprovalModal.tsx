@@ -42,23 +42,28 @@ const TAG_LABEL = {
   system: "approval.tag.system",
 } as const
 
-/** 工具审批卡片：先看风险与命令，再看摘要与完整参数 */
-export const ApprovalModal = memo(function ApprovalModal() {
+/**
+ * Inline approval card above the composer.
+ *
+ * The chat stays visible while a tool waits, but the composer is withheld by
+ * the shell, so the next action is unambiguous. Mobile keeps the same card at
+ * the bottom with a taller scroll area; no backdrop and no viewport-wide modal.
+ */
+export const ApprovalCard = memo(function ApprovalCard() {
   const approval = useSessionStore((s) => s.approval)
   const busy = useSessionStore((s) => s.approvalBusy)
   const handleApproval = useSessionStore((s) => s.handleApproval)
+  const plan = useSessionStore((s) => s.plan)
   const lang = useUiStore((s) => s.lang)
   const [showArgs, setShowArgs] = useState(false)
   const [copiedCmd, setCopiedCmd] = useState(false)
+  const [denyMode, setDenyMode] = useState(false)
+  const [denyNote, setDenyNote] = useState("")
   const denyRef = useRef<HTMLButtonElement>(null)
   const wasOpen = useRef(false)
 
-  // Move focus into the sheet when it appears so a keyboard/screen-reader user
-  // lands on the decision instead of continuing to tab through the chat behind.
-  // Focus is restored on close. The sheet is intentionally *not* fully modal
-  // (the stream keeps rendering behind it), so it is an alertdialog, not a
-  // dialog with aria-modal — claiming modality without inert-ing the rest was
-  // a false affordance.
+  // Landing focus on the safe action makes keyboard/screen-reader use
+  // deterministic without hiding the conversation behind a fake modal.
   useEffect(() => {
     if (approval && !wasOpen.current) {
       wasOpen.current = true
@@ -73,24 +78,29 @@ export const ApprovalModal = memo(function ApprovalModal() {
     return undefined
   }, [approval])
 
-  // A new approval must not inherit the previous one's expanded state.
+  // A new approval must not inherit the previous one's expanded/deny state.
   useEffect(() => {
     setShowArgs(false)
     setCopiedCmd(false)
+    setDenyMode(false)
+    setDenyNote("")
   }, [approval?.info?.id, approval?.tool?.id])
 
   if (!approval) return null
   const { info, tool } = approval
+  const isPlan = info.summary === "plan" && (!tool?.name || tool.name === "update_plan" || tool.name === "plan")
   const hasDiff = Boolean(info.diff && info.diff.trim())
   const diff = info.diff ? info.diff.replace(/^"|"$/g, "") : ""
   const args = info.arguments ?? (tool?.arguments as Record<string, unknown> | undefined)
   const hasArgs = Boolean(args && Object.keys(args).length > 0)
   const argText = hasArgs ? JSON.stringify(args, null, 2) : ""
-  const risk = assessApproval({
-    tool: tool?.name ?? info.tool,
-    args,
-    diff,
-  })
+  const risk = isPlan
+    ? { level: "low" as RiskLevel, command: "", paths: [], tags: [] }
+    : assessApproval({
+        tool: tool?.name ?? info.tool,
+        args,
+        diff,
+      })
   const style = RISK_STYLE[risk.level]
   const tags = risk.tags.filter((tag) => tag !== "system" || risk.level === "high")
 
@@ -101,19 +111,21 @@ export const ApprovalModal = memo(function ApprovalModal() {
     window.setTimeout(() => setCopiedCmd(false), 1400)
   }
 
+  function submitDeny() {
+    void handleApproval("deny", denyMode ? denyNote : "")
+  }
+
+  const primaryLabel = isPlan ? t("approval.approvePlan", lang) : t("approval.allowOnce", lang)
+
   return (
-    <div
-      // Centred dialog, not a bottom sheet: the composer is also pinned to the
-      // bottom of the viewport, so anchoring the card there put its action row
-      // underneath the input box (buttons half-covered, ugly and easy to miss).
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
-      role="alertdialog"
-      aria-live="assertive"
-      aria-label={t("approval.title", lang)}
-    >
-      <div className="anim-fade-up flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow)] sm:max-h-[86vh] sm:rounded-2xl sm:pb-0">
-        <div className="mx-auto mt-1.5 h-1 w-9 shrink-0 rounded-full bg-line sm:hidden" />
-        <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
+    <div className="shrink-0 border-t border-line bg-canvas/95 px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4">
+      <div
+        className="anim-fade-up mx-auto flex max-h-[62dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow)] sm:max-h-[56vh]"
+        role="alert"
+        aria-live="assertive"
+        aria-label={t(isPlan ? "approval.planTitle" : "approval.title", lang)}
+      >
+        <div className="flex items-center gap-2 border-b border-line px-3 py-2 sm:px-3.5">
           <span className={cls("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", style.icon)}>
             {risk.command ? (
               <IconTerminal size={14} />
@@ -126,20 +138,39 @@ export const ApprovalModal = memo(function ApprovalModal() {
               </svg>
             )}
           </span>
-          <span className="truncate text-sm font-semibold text-ink">{t("approval.title", lang)}</span>
-          <span className={cls("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold", style.badge)}>
-            {t(`approval.risk.${risk.level}`, lang)}
+          <span className="truncate text-sm font-semibold text-ink">
+            {t(isPlan ? "approval.planTitle" : "approval.title", lang)}
           </span>
-          <span className="ml-auto shrink-0 rounded-md bg-hover px-2 py-0.5 font-mono text-[11px] text-ink2">
+          {!isPlan && (
+            <span className={cls("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold", style.badge)}>
+              {t(`approval.risk.${risk.level}`, lang)}
+            </span>
+          )}
+          <span className="ml-auto max-w-[42%] truncate rounded-md bg-hover px-2 py-0.5 font-mono text-[11px] text-ink2">
             {tool?.name ?? info.tool ?? ""}
           </span>
         </div>
 
-        <div className="max-h-[56dvh] overflow-y-auto overscroll-contain px-4 py-3 sm:max-h-[52vh] sm:px-4">
+        <div className="max-h-[44dvh] overflow-y-auto overscroll-contain px-3 py-2.5 sm:max-h-[40vh] sm:px-3.5">
           <div className={cls("flex items-start gap-2 rounded-lg border px-3 py-2 text-[12.5px] leading-snug", style.banner)}>
             <span className={cls("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", style.dot)} />
-            <span>{t(`approval.note.${risk.level}`, lang)}</span>
+            <span>
+              {isPlan ? t("approval.planNote", lang) : t(`approval.note.${risk.level}`, lang)}
+            </span>
           </div>
+
+          {isPlan && plan.length > 0 && (
+            <ol className="mt-2 flex list-none flex-col gap-1.5">
+              {plan.map((step, index) => (
+                <li key={`${step.title}-${index}`} className="flex items-start gap-2 rounded-md bg-panel2 px-2.5 py-1.5 text-[12.5px] leading-snug text-ink2">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-hover font-mono text-[9.5px] text-ink3">
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 break-words">{step.title}</span>
+                </li>
+              ))}
+            </ol>
+          )}
 
           {risk.command && (
             <div className="mt-2 overflow-hidden rounded-lg border border-line bg-code">
@@ -157,7 +188,7 @@ export const ApprovalModal = memo(function ApprovalModal() {
                   <span>{copiedCmd ? t("common.copied", lang) : t("common.copy", lang)}</span>
                 </button>
               </div>
-              <pre className="max-h-40 overflow-auto p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-all text-ink">
+              <pre className="max-h-32 overflow-auto p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-all text-ink">
                 <span className="select-none text-ink3">$ </span>
                 {risk.command}
               </pre>
@@ -204,14 +235,16 @@ export const ApprovalModal = memo(function ApprovalModal() {
             </div>
           )}
 
-          <p className="mt-2.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink2">{info.summary}</p>
+          {!isPlan && (
+            <p className="mt-2.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink2">{info.summary}</p>
+          )}
 
           {hasDiff && (
             <div className="mt-2">
               <DiffView diff={diff} />
             </div>
           )}
-          {hasArgs && (
+          {hasArgs && !isPlan && (
             <div className="mt-2">
               <button
                 type="button"
@@ -222,51 +255,111 @@ export const ApprovalModal = memo(function ApprovalModal() {
                 {showArgs ? t("approval.hideArgs", lang) : t("approval.showArgs", lang)}
               </button>
               {showArgs && (
-                <pre className="mt-1.5 max-h-56 overflow-auto rounded-lg bg-panel2 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ink2">
+                <pre className="mt-1.5 max-h-48 overflow-auto rounded-lg bg-panel2 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ink2">
                   <code>{argText}</code>
                 </pre>
               )}
             </div>
           )}
+
+          {denyMode && (
+            <div className="mt-2.5">
+              <label className="mb-1 block text-[11px] font-medium text-ink3" htmlFor="approval-deny-note">
+                {t("approval.denyNote", lang)}
+              </label>
+              <textarea
+                id="approval-deny-note"
+                value={denyNote}
+                onChange={(event) => setDenyNote(event.target.value)}
+                placeholder={t("approval.denyNotePlaceholder", lang)}
+                maxLength={500}
+                rows={2}
+                className="w-full resize-none rounded-lg border border-line bg-panel2 px-2.5 py-2 text-[12.5px] leading-relaxed text-ink outline-none placeholder:text-ink3 focus:border-accent/50"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Buttons share the row instead of each claiming w-full: with three
-            full-width buttons in a flex row the last one was pushed outside the
-            card and its text wrapped to one character per line. */}
-        <div className="flex shrink-0 flex-col gap-2 border-t border-line bg-panel2 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-4">
-          <button
-            ref={denyRef}
-            type="button"
-            onClick={() => handleApproval("deny")}
-            disabled={busy}
-            className="inline-flex h-11 w-full shrink-0 sm:h-8.5 items-center justify-center whitespace-nowrap rounded-lg px-3.5 text-sm font-medium text-ink2 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 sm:w-auto"
-          >
-            {t("approval.deny", lang)}
-          </button>
-          <Button
-            variant={risk.level === "high" ? "primary" : "outline"}
-            className="min-h-11 w-full shrink-0 whitespace-nowrap sm:min-h-0 sm:w-auto"
-            onClick={() => handleApproval("allow")}
-            disabled={busy}
-          >
-            {t("approval.allowOnce", lang)}
-          </Button>
-          <Button
-            variant={risk.level === "high" ? "outline" : "primary"}
-            className="min-h-11 w-full shrink-0 whitespace-nowrap sm:min-h-0 sm:w-auto"
-            onClick={() => handleApproval("allow_always")}
-            disabled={busy}
-          >
-            {busy ? (
-              <span className="flex items-center gap-1.5">
-                <Spinner size={12} /> {t("approval.busy", lang)}
-              </span>
-            ) : (
-              t("approval.allowAlways", lang)
-            )}
-          </Button>
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-line bg-panel2 px-3 py-2 sm:flex-row sm:items-center sm:justify-end sm:gap-2 sm:px-3.5">
+          {!denyMode ? (
+            <button
+              ref={denyRef}
+              type="button"
+              onClick={submitDeny}
+              disabled={busy}
+              className="inline-flex h-10 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink2 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 sm:h-8 sm:w-auto"
+            >
+              {t("approval.deny", lang)}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setDenyMode(false)}
+                disabled={busy}
+                className="inline-flex h-10 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink2 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45 sm:h-8 sm:w-auto"
+              >
+                {t("approval.back", lang)}
+              </button>
+              <button
+                type="button"
+                onClick={submitDeny}
+                disabled={busy}
+                className="inline-flex h-10 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-err px-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-45 sm:h-8 sm:w-auto"
+              >
+                {busy ? <Spinner size={12} /> : t("approval.confirmDeny", lang)}
+              </button>
+            </>
+          )}
+
+          {!denyMode && (
+            <>
+              {!isPlan && (
+                <button
+                  type="button"
+                  onClick={() => setDenyMode(true)}
+                  disabled={busy}
+                  className="inline-flex h-9 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-[12px] font-medium text-ink3 underline-offset-2 transition-colors hover:bg-hover hover:text-ink hover:underline disabled:pointer-events-none disabled:opacity-45 sm:h-8 sm:w-auto"
+                >
+                  {t("approval.denyWithNote", lang)}
+                </button>
+              )}
+              <Button
+                variant={isPlan || risk.level !== "high" ? "primary" : "outline"}
+                className="min-h-10 w-full shrink-0 whitespace-nowrap sm:min-h-0 sm:w-auto"
+                onClick={() => void handleApproval("allow")}
+                disabled={busy}
+              >
+                {primaryLabel}
+              </Button>
+              {!isPlan && (
+                <Button
+                  variant={risk.level === "high" ? "outline" : "primary"}
+                  className="min-h-10 w-full shrink-0 whitespace-nowrap sm:min-h-0 sm:w-auto"
+                  onClick={() => void handleApproval("allow_always")}
+                  disabled={busy}
+                >
+                  {busy ? (
+                    <span className="flex items-center gap-1.5">
+                      <Spinner size={12} /> {t("approval.busy", lang)}
+                    </span>
+                  ) : (
+                    t("approval.allowAlways", lang)
+                  )}
+                </Button>
+              )}
+            </>
+          )}
         </div>
+        {!isPlan && !denyMode && (
+          <p className="border-t border-line bg-panel2 px-3 pb-2 text-center text-[9.5px] leading-relaxed text-ink3 sm:text-left sm:px-3.5">
+            {t("approval.alwaysHint", lang)}
+          </p>
+        )}
       </div>
     </div>
   )
 })
+
+// Backwards-compatible alias for callers/tests that still mount it as a modal.
+export const ApprovalModal = ApprovalCard

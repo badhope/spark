@@ -415,3 +415,38 @@ def test_legacy_session_stream_writes_bare_data_frames() -> None:
     assert wfile.data.startswith(b"data: ")
     payload = json.loads(wfile.data.decode("utf-8").removeprefix("data: ").strip())
     assert payload == {"type": "text_delta", "text": "hi"}
+
+
+def test_sse_keeps_replay_ring_after_disconnect() -> None:
+    """A reload must not orphan the post-approval frames.
+
+    The socket fails on the first write; later submits return False but still
+    advance the replay ring, so ``/api/sessions/{id}/stream`` can deliver the
+    rest of the turn after the user decides.
+    """
+    writer = FailingWriter()
+    recorded: list[dict] = []
+    session = _SSESession(
+        writer,
+        session_id="s-1",
+        turn_id="t-1",
+        on_event=recorded.append,
+    )
+    session.start()
+    try:
+        assert session.submit(TurnEvent(type="text_delta", text="before"))
+        for _ in range(20):
+            if session.disconnected:
+                break
+            time.sleep(0.05)
+        assert session.disconnected
+        assert not session.submit(
+            TurnEvent(
+                type="tool_start",
+                tool_call=ToolCall(id="t-2", name="write_file", arguments={}),
+            )
+        )
+    finally:
+        session.abort()
+    assert [item["seq"] for item in recorded] == [1, 2]
+    assert [item["type"] for item in recorded] == ["text_delta", "tool_start"]

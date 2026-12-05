@@ -1,7 +1,7 @@
 import { memo, useState } from "react"
 import type { SubtaskTrace, ToolCallState } from "../store/chatStore"
 import { cls, formatElapsed, Spinner } from "./ui"
-import { IconCheck, IconChevronRight, IconCommand, IconCopy, IconFile, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
+import { IconCheck, IconChevronRight, IconClock, IconCommand, IconCopy, IconFile, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
 import { DiffView } from "./DiffView"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
@@ -161,6 +161,7 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
   const lang = useUiStore((s) => s.lang)
   const { name, status, arguments: args, durationMs } = tool
   const running = status === "running"
+  const waiting = status === "waiting"
   const resultText = resultTextOf(tool)
   const kind = toolKind(name, resultText)
   const { copied, copy } = useCopy(resultText)
@@ -169,7 +170,13 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
     <div
       className={cls(
         "my-1.5 overflow-hidden rounded-lg border bg-panel transition-[border-color,box-shadow]",
-        running ? "tool-running border-line2" : status === "ok" ? "border-line" : "border-err/40",
+        waiting
+          ? "border-warn/45"
+          : running
+            ? "tool-running border-line2"
+            : status === "ok"
+              ? "border-line"
+              : "border-err/40",
       )}
     >
       <button
@@ -190,7 +197,12 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
           {name === "task" ? subtaskArgSummary(args, lang) : argSummary(args)}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          {running ? (
+          {waiting ? (
+            <>
+              <IconClock size={12} className="text-warn" />
+              <span className="text-[11px] text-warn">{t("tool.status.waiting", lang)}</span>
+            </>
+          ) : running ? (
             <>
               <Spinner size={11} className="text-accent" />
               <span className="text-[11px] text-ink2">{t("common.running", lang)}</span>
@@ -202,11 +214,26 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
             </>
           ) : (
             <>
-              <IconX size={12} className="text-err" />
-              <span className="text-[11px] text-err">{t("common.failed", lang)}</span>
+              {status === "cancelled" ? (
+                <IconX size={12} className="text-ink3" />
+              ) : (
+                <IconX size={12} className="text-err" />
+              )}
+              <span className={cls("text-[11px]", status === "cancelled" ? "text-ink3" : "text-err")}>
+                {t(
+                  status === "denied"
+                    ? "tool.status.denied"
+                    : status === "blocked"
+                      ? "tool.status.blocked"
+                      : status === "cancelled"
+                        ? "tool.status.cancelled"
+                        : "common.failed",
+                  lang,
+                )}
+              </span>
             </>
           )}
-          {!running && durationMs !== undefined && <span className="font-mono text-[10px] text-ink3">{(durationMs / 1000).toFixed(1)}s</span>}
+          {!running && !waiting && durationMs !== undefined && <span className="font-mono text-[10px] text-ink3">{(durationMs / 1000).toFixed(1)}s</span>}
         </span>
       </button>
 

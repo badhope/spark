@@ -93,6 +93,7 @@ class WebApprover:
         self._event = threading.Event()
         self._cancel_event = threading.Event()
         self._action: ApprovalAction = "deny"
+        self._reason = ""
         self._tool_call_id = ""
         self._summary = ""
         self._diff = ""
@@ -102,6 +103,7 @@ class WebApprover:
     async def __call__(self, request) -> ApprovalDecision:
         self.pending = True
         self._action = "deny"
+        self._reason = ""
         self._summary = str(getattr(request, "summary", "") or "")
         self._diff = str(getattr(request, "diff", "") or "")
         call = getattr(request, "tool_call", None)
@@ -131,10 +133,15 @@ class WebApprover:
             self._cancel_event.clear()
         if cancelled:
             self._action = "deny"
-        return ApprovalDecision(tool_call_id=self._tool_call_id, action=self._action)
+        return ApprovalDecision(
+            tool_call_id=self._tool_call_id,
+            action=self._action,
+            reason=self._reason if self._action == "deny" else "",
+        )
 
-    def respond(self, action: ApprovalAction) -> None:
+    def respond(self, action: ApprovalAction, reason: str = "") -> None:
         self._action = action
+        self._reason = str(reason or "")[:500]
         self._event.set()
 
     def cancel(self) -> None:
@@ -206,6 +213,10 @@ class SessionRuntime:
     #: snapshot when this differs from the global active profile, so switching
     #: an old chat can never silently answer with the newest global model.
     model_profile_id: str = ""
+    #: Per-session approval override; empty inherits cfg.agent.approval.
+    approval_mode: str = ""
+    #: Whether model_profile_id/approval_mode were hydrated from the session row.
+    meta_loaded: bool = False
     _lease_lock: Any = field(
         default_factory=threading.RLock, repr=False, compare=False
     )

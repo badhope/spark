@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { ChatEvent, GoalState, PlanStep, ChatAttachment, ModelErrorInfo } from "../types"
+import type { ChatEvent, GoalState, PlanStep, ChatAttachment, ModelErrorInfo, ToolCall } from "../types"
 import { streamChat, fetchHistory, fetchSessionPending, followSessionEvents, deleteMessage as deleteMessageApi, truncateFromMessage as truncateFromMessageApi, runInlineShell, fetchReplays, setMessageFeedback, fetchStatus } from "../api"
 import { useSessionStore } from "./sessionStore"
 import { useSessionRuntimeStore } from "./sessionRuntime"
@@ -25,7 +25,9 @@ export interface ToolCallState {
   id: string
   name: string
   arguments: unknown
-  status: "running" | "ok" | "error"
+  status: "waiting" | "running" | "ok" | "error" | "denied" | "blocked" | "cancelled"
+  /** Approval decision that produced the result (allow / deny / plan_only / ...). */
+  approval?: string
   startedAt: number
   durationMs?: number
   result?: unknown
@@ -104,6 +106,26 @@ export interface TurnGraph {
 
 const RESUMING = new Set<string>()
 
+function toolStatusFromMeta(
+  ok: boolean | undefined,
+  approval: string | undefined,
+): ToolCallState["status"] {
+  if (ok !== false) return "ok"
+  switch (approval) {
+    case "deny":
+      return "denied"
+    case "plan_only":
+    case "hook_block":
+    case "review_block":
+    case "invalid":
+      return "blocked"
+    case "cancelled":
+      return "cancelled"
+    default:
+      return "error"
+  }
+}
+
 function uid(): string {
   try {
     return crypto.randomUUID()
@@ -148,6 +170,15 @@ interface ChatState {
   saveVisibleItems: (sessionId: string) => void
   /** Delete a deleted session's cached bubbles so it cannot reappear later. */
   dropSessionItems: (sessionId: string) => void
+  /** Ensure the pending call is visible as "等待授权" before the approval card. */
+  markApprovalPending: (sessionId: string, tool: ToolCall) => void
+  /** Close the waiting state locally on allow/deny; tool_end/history is canonical. */
+  resolveApprovalTool: (
+    sessionId: string,
+    decision: "allow" | "allow_always" | "deny",
+    reason?: string,
+    toolId?: string,
+  ) => void
   setLoading: (v: boolean) => void
   setWebSearch: (v: boolean) => void
   addErrorItem: (text: string, error?: ModelErrorInfo) => void
@@ -253,6 +284,98 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const itemsBySession = { ...s.itemsBySession }
       delete itemsBySession[sessionId]
       return { itemsBySession }
+    })
+  },
+  markApprovalPending: (sessionId, tool) => {
+    if (!sessionId) return
+    // A plan approval is a policy gate, not a waiting tool call: update_plan
+    // has already completed. Marking it waiting would leave a permanent
+    // "运行中" card after the user approves the plan.
+    if (tool.name === "update_plan") return
+    set((s) => {
+      const visible = useSessionStore.getState().status?.session_id === sessionId
+      const source = s.itemsBySession[sessionId] ?? (visible ? s.items : [])
+      let found = false
+      const next = source.map((msg) => {
+        if (!msg.segments.some((seg) => seg.kind === "tool" && seg.tool.id === tool.id)) return msg
+        found = true
+        return {
+          ...msg,
+          segments: msg.segments.map((seg) =>
+            seg.kind === "tool" && seg.tool.id === tool.id
+              ? {
+                  ...seg,
+                  tool: {
+                    ...seg.tool,
+                    name: tool.name || seg.tool.name,
+                    arguments: tool.arguments ?? seg.tool.arguments,
+                    status: "waiting" as const,
+                  },
+                }
+              : seg,
+          ),
+        }
+      })
+      if (!found) {
+        const waiting: ToolCallState = {
+          id: tool.id,
+          name: tool.name,
+          arguments: tool.arguments,
+          status: "waiting",
+          startedAt: Date.now(),
+        }
+        const last = next[next.length - 1]
+        if (last && last.role === "assistant") {
+          next[next.length - 1] = {
+            ...last,
+            segments: [...last.segments, { kind: "tool", tool: waiting }],
+          }
+        } else {
+          next.push({
+            id: uid(),
+            role: "assistant",
+            text: "",
+            segments: [{ kind: "tool", tool: waiting }],
+          })
+        }
+      }
+      const itemsBySession = { ...s.itemsBySession, [sessionId]: next }
+      return visible ? { items: next, itemsBySession } : { itemsBySession }
+    })
+  },
+  resolveApprovalTool: (sessionId, decision, reason = "", toolId = "") => {
+    if (!sessionId) return
+    set((s) => {
+      const visible = useSessionStore.getState().status?.session_id === sessionId
+      const source = s.itemsBySession[sessionId] ?? (visible ? s.items : [])
+      let changed = false
+      const next = source.map((msg) => ({
+        ...msg,
+        segments: msg.segments.map((seg) => {
+          if (seg.kind !== "tool" || seg.tool.status !== "waiting") return seg
+          if (toolId && seg.tool.id !== toolId) return seg
+          changed = true
+          return {
+            ...seg,
+            tool: {
+              ...seg.tool,
+              status: decision === "deny" ? ("denied" as const) : ("running" as const),
+              approval: decision,
+              ...(decision === "deny"
+                ? {
+                    result: {
+                      error: reason.trim() ? `denied by user: ${reason.trim()}` : "denied by user",
+                    },
+                    durationMs: 0,
+                  }
+                : {}),
+            },
+          }
+        }),
+      }))
+      if (!changed) return s
+      const itemsBySession = { ...s.itemsBySession, [sessionId]: next }
+      return visible ? { items: next, itemsBySession } : { itemsBySession }
     })
   },
   setLoading: (v) => set({ loading: v }),
@@ -413,6 +536,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           options: ev.data?.options ?? [],
         })
       } else if (ev.type === "approval_needed" && currentVisible) {
+        get().markApprovalPending(sessionId, ev.tool)
         useSessionStore.getState().setApproval({ info: ev.approval, tool: ev.tool })
       } else if (ev.type === "turn_end") {
         sawDone = true
@@ -483,6 +607,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (abortController) abortController.abort()
     const ac = new AbortController()
     useSessionRuntimeStore.getState().begin(turnSessionId, ac)
+    // A sent prompt is no longer a draft. Clearing only the in-memory input
+    // left the old text in localStorage, so a reload showed it again.
+    writeDraft("")
     set({ input: "", streaming: true, abortController: ac })
     const assistantId = uid()
     set((s) => {
@@ -749,13 +876,35 @@ export const useChatStore = create<ChatState>((set, get) => ({
           pushGraph()
           patchLast((it) => ({
             ...it,
-            segments: [
-              ...closeThinking(it.segments),
-              {
-                kind: "tool",
-                tool: { id: ev.tool.id, name: ev.tool.name, arguments: ev.tool.arguments, status: "running", startedAt: Date.now() },
-              },
-            ],
+            segments: (() => {
+              const segs = [...closeThinking(it.segments)]
+              const idx = segs.findIndex((seg) => seg.kind === "tool" && seg.tool.id === ev.tool.id)
+              if (idx >= 0) {
+                const current = segs[idx]
+                if (current.kind === "tool") {
+                  segs[idx] = {
+                    ...current,
+                    tool: {
+                      ...current.tool,
+                      arguments: ev.tool.arguments,
+                      status: "running",
+                    },
+                  }
+                }
+              } else {
+                segs.push({
+                  kind: "tool",
+                  tool: {
+                    id: ev.tool.id,
+                    name: ev.tool.name,
+                    arguments: ev.tool.arguments,
+                    status: "running",
+                    startedAt: Date.now(),
+                  },
+                })
+              }
+              return segs
+            })(),
           }))
           break
         }
@@ -774,7 +923,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     ...seg,
                     tool: {
                       ...seg.tool,
-                      status: ev.ok ? "ok" : "error",
+                      status: toolStatusFromMeta(ev.ok, ev.approval_action),
+                      approval: ev.approval_action,
                       result: ev.result,
                       durationMs: seg.tool.startedAt ? Date.now() - seg.tool.startedAt : undefined,
                     },
@@ -786,6 +936,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
         case "approval_needed":
           if (isVisible) {
+            useChatStore.getState().markApprovalPending(turnSessionId, ev.tool)
             useSessionStore.getState().setApproval({ info: ev.approval, tool: ev.tool })
           }
           break
@@ -1278,6 +1429,10 @@ export function historyToItems(
     tool_call_id?: string
     tool_calls?: Array<{ id: string; name: string; arguments: unknown }>
     feedback?: "up" | "down"
+    /** Canonical outcome persisted with the tool message. */
+    ok?: boolean
+    /** Approval decision that produced the result. */
+    approval?: string
   }>,
 ): ChatMsg[] {
   const out: ChatMsg[] = []
@@ -1288,7 +1443,8 @@ export function historyToItems(
     if (m.role === "tool") {
       const matched = m.tool_call_id ? pending.get(m.tool_call_id) : undefined
       if (matched) {
-        matched.status = "ok"
+        matched.status = toolStatusFromMeta(m.ok, m.approval)
+        matched.approval = m.approval
         matched.result = m.content
         pending.delete(m.tool_call_id as string)
         continue
@@ -1297,7 +1453,8 @@ export function historyToItems(
         id: `h-${out.length}-${Date.now()}`,
         name: m.name || "tool",
         arguments: {},
-        status: "ok",
+        status: toolStatusFromMeta(m.ok, m.approval),
+        approval: m.approval,
         startedAt: 0,
         result: m.content,
       }

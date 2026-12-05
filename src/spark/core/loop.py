@@ -777,8 +777,11 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                     )
                     verdict = {
                         "action": decision.action,
-                        # 与旧路径 approver-deny 的 payload 文案保持一致
-                        "reason": "denied" if decision.action == "deny" else "",
+                        "reason": (
+                            decision.reason.strip()
+                            if decision.action == "deny" and decision.reason
+                            else ("denied" if decision.action == "deny" else "")
+                        ),
                     }
                 pending_input = Command(resume=verdict)
 

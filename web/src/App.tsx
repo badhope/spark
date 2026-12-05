@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
-import { ApprovalModal } from "./components/ApprovalModal"
 import { ShortcutsHelp } from "./components/ShortcutsHelp"
 import { QuestionCard } from "./components/QuestionCard"
 import { Onboarding } from "./components/Onboarding"
@@ -234,7 +233,6 @@ export default function App() {
     <>
       <Toast toasts={toasts} onDismiss={dismissToast} />
       <ConfirmDialog />
-      <ApprovalModal />
       <QuestionCard />
       <ShortcutsHelp />
       <Onboarding />

@@ -480,12 +480,30 @@ export async function answerQuestion(answer: string, sessionId?: string): Promis
 export async function respondApproval(
   decision: "allow" | "allow_always" | "deny",
   sessionId?: string,
+  reason = "",
 ): Promise<void> {
   await readJson(
     await fetchWithTimeout("/api/approval", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(sessionId ? { decision, session_id: sessionId } : { decision }),
+      body: JSON.stringify({
+        decision,
+        ...(sessionId ? { session_id: sessionId } : {}),
+        ...(decision === "deny" && reason.trim() ? { reason: reason.trim() } : {}),
+      }),
+    }),
+  )
+}
+
+export async function setSessionApprovalMode(
+  sessionId: string,
+  mode: string,
+): Promise<{ ok: boolean; approval: string; approval_base: string; approval_mode: string }> {
+  return readJson(
+    await fetchWithTimeout("/api/sessions/approval", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, mode }),
     }),
   )
 }

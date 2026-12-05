@@ -7,6 +7,7 @@ import { markSessionRead } from "../lib/sessionRead"
 import { useUiStore } from "../store/uiStore"
 import { ChatView } from "../components/ChatView"
 import { Composer } from "../components/Composer"
+import { ApprovalCard } from "../components/ApprovalModal"
 import { Header } from "../components/Header"
 import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { ModelReceiptBar } from "../components/ModelReceiptBar"
@@ -30,6 +31,7 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   const openSettings = useUiStore((s) => s.openSettings)
   const sidebarOpen = useUiStore((s) => s.sidebarOpen)
   const status = useSessionStore((s) => s.status)
+  const approval = useSessionStore((s) => s.approval)
   const sessions = useSessionStore((s) => s.sessions)
   const isMember = useAuthStore((s) => s.role) === "member"
   const handleSwitch = useSessionStore((s) => s.handleSwitch)
@@ -193,7 +195,9 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
             )}
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <ChatView />
-              <Composer />
+              <div className="relative z-20 shrink-0">
+                {approval ? <ApprovalCard /> : <Composer />}
+              </div>
             </div>
           </>
         )}
@@ -309,7 +313,9 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
               </div>
             )}
             <ChatView />
-            <Composer />
+            <div className="relative z-20 shrink-0">
+              {approval ? <ApprovalCard /> : <Composer />}
+            </div>
           </div>
           {!isMember && <RightPanel />}
         </>
