@@ -8,9 +8,7 @@ import typer
 
 from spark.errors import SparkError
 
-pr_app = typer.Typer(help="Pull Request 上下文（GitHub/GitCode/Gitee；除 publish 外只读）")
-
-
+pr_app = typer.Typer(help="Pull Request 上下文（GitHub/GitCode/Gitee；除 publish/create 外只读）")
 
 
 def _pr_repo(repo: str, workdir: Path):
@@ -30,7 +28,7 @@ def _pr_repo(repo: str, workdir: Path):
     return find_repo(workdir.resolve())
 
 
-def _pr_client(repo, number: int, *, token: str = ""):
+def _pr_client(repo, *, token: str = ""):
     from spark.pr import GitHubClient
 
     return GitHubClient(repo, token or None)
@@ -125,7 +123,7 @@ def pr_view_cmd(
 
     try:
         ref = _pr_repo(repo, workdir)
-        client = _pr_client(ref, number)
+        client = _pr_client(ref)
         try:
             context = build_context(client, number, max_diff_chars=max_diff)
         finally:
@@ -147,7 +145,7 @@ def pr_diff_cmd(
 ) -> None:
     try:
         ref = _pr_repo(repo, workdir)
-        client = _pr_client(ref, number)
+        client = _pr_client(ref)
         try:
             typer.echo(client.diff(number))
         finally:
@@ -172,7 +170,7 @@ def pr_review_cmd(
 
     try:
         ref = _pr_repo(repo, workdir)
-        client = _pr_client(ref, number)
+        client = _pr_client(ref)
         try:
             context = build_context(client, number, max_diff_chars=max_diff)
         finally:
@@ -215,7 +213,7 @@ def pr_publish_cmd(
         raise typer.Exit(2)
     try:
         ref = _pr_repo(repo, workdir)
-        client = _pr_client(ref, number)
+        client = _pr_client(ref)
         try:
             result = post_review(client, number, body, event=event)
         finally:
@@ -224,6 +222,65 @@ def pr_publish_cmd(
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
     typer.echo(f"已发布 review: {result.get('html_url') or result.get('id') or 'ok'}")
+
+
+@pr_app.command("create", help="创建 PR（必须 --confirm，写操作）")
+def pr_create_cmd(
+    head: str = typer.Option(..., "--head", help="已推送到远端的源分支"),
+    title: str = typer.Option(..., "--title", help="PR 标题"),
+    base: str = typer.Option("", "--base", help="目标分支；留空读取平台默认分支"),
+    body_file: Path | None = typer.Option(None, "--body-file", help="PR 正文 Markdown 文件"),
+    draft: bool = typer.Option(False, "--draft", help="草稿 PR（仅 GitHub）"),
+    workdir: Path = typer.Option(Path("."), "--workdir"),
+    repo: str = typer.Option("", "--repo"),
+    confirm: bool = typer.Option(False, "--confirm", help="显式确认创建到远端"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    import json
+
+    from spark.pr import create_pull_request
+
+    body = ""
+    if body_file is not None:
+        try:
+            body = body_file.read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            typer.echo(f"读取 PR 正文失败: {exc}", err=True)
+            raise typer.Exit(2) from exc
+    payload = {
+        "head": head.strip(),
+        "base": base.strip() or "<平台默认分支>",
+        "title": title.strip(),
+        "body": body,
+        "draft": draft,
+    }
+    if not confirm:
+        typer.echo("预览（未创建）：")
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        typer.echo("\n加上 --confirm 才会创建 PR。", err=True)
+        raise typer.Exit(2)
+    try:
+        ref = _pr_repo(repo, workdir)
+        client = _pr_client(ref)
+        try:
+            target = base.strip() or client.default_branch()
+            result = create_pull_request(
+                client,
+                head=head,
+                base=target,
+                title=title,
+                body=body,
+                draft=draft,
+            )
+        finally:
+            client.close()
+    except SparkError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    if json_output:
+        typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+        return
+    typer.echo(f"已创建 PR: {result.get('html_url') or result.get('number') or 'ok'}")
 
 
 @pr_app.command("checks", help="输出 PR 的 CI 检查")
@@ -237,7 +294,7 @@ def pr_checks_cmd(
 
     try:
         ref = _pr_repo(repo, workdir)
-        client = _pr_client(ref, number)
+        client = _pr_client(ref)
         try:
             checks = client.checks(number)
         finally:
@@ -252,7 +309,6 @@ def pr_checks_cmd(
         typer.echo(f"{row.get('conclusion') or row.get('status')}\t{row.get('name')}")
     for row in checks.get("statuses") or []:
         typer.echo(f"{row.get('state')}\t{row.get('context')}")
-
 
 
 __all__ = ["pr_app"]

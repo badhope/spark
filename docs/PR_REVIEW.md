@@ -48,11 +48,16 @@ spark pr publish 42 --body-file review.md --event COMMENT --confirm
 
 # GitHub only: request changes / approve are also accepted
 spark pr publish 42 --body-file review.md --event REQUEST_CHANGES --confirm
+
+# Create a PR from an already-pushed branch; preview before writing
+spark pr create --head feat/pr-create --base mvp/1.0 --title "Add PR create" --body-file pr.md
+spark pr create --head feat/pr-create --base mvp/1.0 --title "Add PR create" --body-file pr.md --confirm
 ```
 
-`publish` without `--confirm` only prints a preview and exits non-zero, so a
-script cannot accidentally write to a PR. GitCode/Gitee publish a PR comment;
-GitHub publishes a review object.
+`publish` and `create` without `--confirm` only print a preview and exit non-zero,
+so a script cannot accidentally write to a PR. `--base` may be omitted; Spark
+reads the platform's default branch. GitCode/Gitee publish a PR comment;
+GitHub publishes a review object. Draft PRs are GitHub-only.
 
 ## CI trigger
 
@@ -73,5 +78,5 @@ configuration.
   reach the model.
 - Tokens come from the environment or `$SPARK_HOME/pr-tokens.json` (0600); they are
   never written into tool payloads or command lines.
-- `pr_review` is a read-only tool; `publish` is CLI-only and requires `--confirm`.
+- `pr_review` is a read-only tool; `publish` and `create` are CLI-only and require `--confirm`.
 - Browser and PR tools both honor `agent.network_access = false`.

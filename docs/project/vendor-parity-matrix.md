@@ -86,7 +86,7 @@
 | E1 | Git status/diff/log/branch/add/commit | C/A/O | ✅ `tools/gitops.py` | push/merge 仍不提供，保持只读边界 | — |
 | E2 | PR 元数据/文件/diff/评论/CI 读取 | C/A/O | ✅ `pr.py` + 三平台 mock | 真实 PR 三平台读取证据 | W5 |
 | E3 | PR review brief 与评论发布 | C/A/O | 🟡 `post_review` + `publish --confirm` 已有，真实写操作未验 | 真实 PR 发布 + 失败回滚 + 审计 | W5 |
-| E4 | 创建分支/提交/PR | C/A/O | 🟡 分支/commit 有，PR 创建未产品化 | `spark pr create` + 平台差异 + 预览确认 | W5 |
+| E4 | 创建分支/提交/PR | C/A/O | 🟡 分支/commit 有；`spark pr create` + 15 项测试已落，本机三平台无 write token | 真实 token 下创建/权限/失败回滚证据 | W5 ⛔ token |
 | E5 | GitHub Actions / CI 自动 review | C/A/O | ✅ `/spark review` Action + CI 只读 | 真实 Action 运行与权限最小化 | W5 |
 | E6 | Slack / Teams / Jira / Linear / Notion 集成 | C/A | ❌ | 先做 webhook + 消息卡片，不复制 OAuth 全家桶 | W7 |
 | E7 | 代码托管三平台：GitHub / Gitee / GitCode | C/A/O | ✅ origin 解析 + REST | GitCode/Gitee 写操作真实证据 | W5 |

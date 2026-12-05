@@ -1,9 +1,9 @@
 """Pull Request context for GitHub / GitCode / Gitee: remote parsing, REST client, compact context.
 
-The client is deliberately read-only: it fetches PR metadata, files, diff,
-comments and checks so the agent can review without a second push path. All
-external text returned to the model is wrapped in the untrusted fence by the
-tool layer, not here.
+Reads are deliberately side-effect free; the only write helpers are
+``post_review`` and ``create_pull_request``, both invoked by CLI commands that
+require ``--confirm``. All external text returned to the model is wrapped in the
+untrusted fence by the tool layer, not here.
 """
 
 from __future__ import annotations
@@ -309,6 +309,70 @@ class GitHubClient:
         except PrError:
             check_runs = []
         return {"statuses": statuses, "check_runs": check_runs}
+
+    def default_branch(self) -> str:
+        data = self._get(f"/repos/{self.repo.slug}")
+        branch = str(data.get("default_branch") or "").strip() if isinstance(data, dict) else ""
+        if not branch:
+            raise PrError("平台没有返回默认分支；请用 --base 显式指定")
+        return branch
+
+
+def _checked_branch(value: str, field: str) -> str:
+    branch = value.strip()
+    if not branch or len(branch) > 255:
+        raise PrError(f"{field} 分支名不能为空且不能超过 255 字符")
+    if branch.startswith("-") or ".." in branch or any(ch.isspace() for ch in branch):
+        raise PrError(f"{field} 不是合法分支名: {branch}")
+    return branch
+
+
+def create_pull_request(
+    client: GitHubClient,
+    *,
+    head: str,
+    base: str,
+    title: str,
+    body: str = "",
+    draft: bool = False,
+) -> dict[str, Any]:
+    """Create a PR. This is a write; callers must confirm explicitly."""
+    head = _checked_branch(head, "head")
+    base = _checked_branch(base, "base")
+    if head == base:
+        raise PrError("head 与 base 不能是同一个分支")
+    title = title.strip()
+    if not title:
+        raise PrError("PR 标题不能为空")
+    if len(title) > 256:
+        raise PrError("PR 标题不能超过 256 字符")
+    body = body.strip()
+    if len(body) > 60000:
+        raise PrError("PR 正文不能超过 60000 字符")
+    if draft and client.repo.forge != "github":
+        raise PrError("草稿 PR 目前只支持 GitHub；GitCode/Gitee 请先建普通 PR")
+    payload: dict[str, Any] = {"title": title, "head": head, "base": base, "body": body}
+    if draft:
+        payload["draft"] = True
+    params = (
+        {"access_token": client._token}
+        if client._token and client.repo.forge != "github"
+        else None
+    )
+    try:
+        response = client._client.post(
+            f"/repos/{client.repo.slug}/pulls", json=payload, params=params
+        )
+    except httpx.HTTPError as exc:
+        raise PrError(f"创建 PR 失败: {exc}") from exc
+    if response.status_code in (401, 403):
+        raise PrError("创建 PR 被拒绝（token 需要 pull_request:write 权限）")
+    if response.status_code >= 400:
+        raise PrError(f"创建 PR 失败: {response.status_code} {response.text[:300]}")
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise PrError("创建 PR 返回非 JSON") from exc
 
 
 def _checked_body(body: str, limit: int = 60000) -> str:

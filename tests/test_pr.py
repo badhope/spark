@@ -12,6 +12,7 @@ from spark.pr import (
     PrError,
     RepoRef,
     build_context,
+    create_pull_request,
     format_context,
     format_review,
     parse_remote,
@@ -202,6 +203,67 @@ def test_post_review_sends_comment() -> None:
     assert seen[0]["body"] == "Looks good"
 
 
+def test_create_pull_request_sends_payload() -> None:
+    import json
+
+    seen: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/repos/acme/spark/pulls"
+        seen.append(json.loads(request.content))
+        return httpx.Response(201, json={"number": 9, "html_url": "https://github.com/acme/spark/pull/9"})
+
+    client = GitHubClient(RepoRef("acme", "spark"), token="t", transport=httpx.MockTransport(handler))
+    try:
+        result = create_pull_request(
+            client,
+            head="feat/pr-create",
+            base="mvp/1.0",
+            title="Add PR create",
+            body="Body",
+            draft=True,
+        )
+    finally:
+        client.close()
+    assert result["number"] == 9
+    assert seen[0] == {
+        "title": "Add PR create",
+        "head": "feat/pr-create",
+        "base": "mvp/1.0",
+        "body": "Body",
+        "draft": True,
+    }
+
+
+def test_create_pull_request_rejects_unsafe_inputs() -> None:
+    client = GitHubClient(RepoRef("acme", "spark", "gitee"), token="t")
+    try:
+        with pytest.raises(PrError, match="草稿 PR 目前只支持 GitHub"):
+            create_pull_request(
+                client, head="feat", base="main", title="T", draft=True
+            )
+        with pytest.raises(PrError, match="head 与 base"):
+            create_pull_request(client, head="main", base="main", title="T")
+        with pytest.raises(PrError, match="合法分支名"):
+            create_pull_request(client, head="feat..bad", base="main", title="T")
+    finally:
+        client.close()
+
+
+def test_default_branch_reads_repo_metadata() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.path == "/repos/acme/spark"
+        return httpx.Response(200, json={"default_branch": "mvp/1.0"})
+
+    client = GitHubClient(RepoRef("acme", "spark"), transport=httpx.MockTransport(handler))
+    try:
+        assert client.default_branch() == "mvp/1.0"
+    finally:
+        client.close()
+
+
 def test_gitcode_client_uses_patches_and_token_query() -> None:
     calls: list[httpx.URL] = []
 
@@ -292,3 +354,32 @@ def test_pr_token_cli_saves_without_echo(tmp_path: Path, monkeypatch) -> None:
     status = CliRunner().invoke(app, ["pr", "status", "--repo", "acme/spark", "--json"])
     assert status.exit_code == 0, status.output
     assert '"token_configured": true' in status.output
+
+
+def test_pr_create_cli_requires_confirm(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from spark.cli import app
+
+    body = tmp_path / "body.md"
+    body.write_text("Body\n", encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        [
+            "pr",
+            "create",
+            "--head",
+            "feat/pr-create",
+            "--base",
+            "mvp/1.0",
+            "--title",
+            "Add PR create",
+            "--body-file",
+            str(body),
+            "--workdir",
+            str(tmp_path),
+        ],
+    )
+    assert result.exit_code == 2
+    assert "预览（未创建）" in result.output
+    assert '"head": "feat/pr-create"' in result.output
