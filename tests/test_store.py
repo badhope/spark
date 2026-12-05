@@ -30,3 +30,18 @@ def test_store_is_usable_from_other_threads(tmp_path: Path) -> None:
     loaded = store.load_messages(sid)
     assert len(loaded) == 8
     store.close()
+
+
+def test_v13_database_adds_effort_reason(tmp_path: Path) -> None:
+    path = tmp_path / "v13.db"
+    store = SessionStore(path)
+    store._conn.execute("ALTER TABLE token_usage DROP COLUMN effort_reason")
+    store._conn.execute("PRAGMA user_version = 13")
+    store._conn.commit()
+    store.close()
+
+    upgraded = SessionStore(path)
+    assert upgraded.schema_version() == upgraded.SCHEMA_VERSION == 14
+    cols = [row[1] for row in upgraded._conn.execute("PRAGMA table_info(token_usage)")]
+    assert "effort_reason" in cols
+    upgraded.close()

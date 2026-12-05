@@ -189,11 +189,13 @@ async def test_loop_routes_effort_by_task(tmp_path: Path) -> None:
     loop = _loop(tmp_path, provider)
     await loop.run("你好")
     assert provider.efforts == ["low"]
+    assert loop._effort_reason == "greeting"
 
     provider = MockProvider(rounds=[[ChatDelta(type="text", text="ok"), ChatDelta(type="end")]])
     loop = _loop(tmp_path, provider)
     await loop.run("重构 src/spark/core/loop.py 的并发执行，并跑 pytest 修复失败")
     assert provider.efforts == ["high"]
+    assert loop._effort_reason == "complex"
 
 
 @pytest.mark.asyncio
@@ -224,6 +226,7 @@ async def test_loop_escalates_after_tool_failure(tmp_path: Path) -> None:
     loop = _loop(tmp_path, provider)
     await loop.run("看看这个文件")
     assert provider.efforts == ["low", "low", "medium"]
+    assert loop._effort_reason == "failure"
 
 
 @pytest.mark.asyncio
@@ -267,6 +270,7 @@ async def test_loop_fixed_effort_never_escalates(tmp_path: Path) -> None:
     loop._effort_override = "high"
     await loop.run("看看这个文件")
     assert provider.efforts == ["high", "high"]
+    assert loop._effort_reason == "fixed"
 
 
 @pytest.mark.asyncio
@@ -280,6 +284,7 @@ async def test_loop_skips_effort_when_model_declares_none(tmp_path: Path) -> Non
     loop = _loop(tmp_path, provider)
     await loop.run("重构多文件并跑 pytest")
     assert provider.efforts == [None]
+    assert loop._effort_reason == ""
 
 
 @pytest.mark.asyncio
@@ -294,6 +299,7 @@ async def test_loop_continuation_keeps_effort(tmp_path: Path) -> None:
     await loop.run("重构 src/spark/core/loop.py 的并发执行，并跑 pytest 修复失败")
     await loop.run("继续")
     assert provider.efforts == ["high", "high"]
+    assert loop._effort_reason == "continuation"
 
 
 @pytest.mark.asyncio

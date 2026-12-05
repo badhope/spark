@@ -40,6 +40,7 @@ def test_usage_records_real_call_chain_and_profile_rollup(tmp_path: Path) -> Non
         latency_ms=2100,
         cost_usd=0.002,
         effort="high",
+        effort_reason="complex",
     )
     rows = store.session_usage_by_profile(sid)
     assert len(rows) == 1
@@ -55,6 +56,7 @@ def test_usage_records_real_call_chain_and_profile_rollup(tmp_path: Path) -> Non
     assert last["model"] == "actual-fallback"
     assert last["fallback_from"] == "configured"
     assert last["effort"] == "high"
+    assert last["effort_reason"] == "complex"
     assert last["profile_id"] == "p1"
     assert last["latency_ms"] == 2100
     store.close()
@@ -96,6 +98,8 @@ def test_status_exposes_live_receipt_and_profile_cost(tmp_path: Path) -> None:
     state = SparkWebState(tmp_path, cfg, store)
     sid = state.new_session_for("admin")
     loop = state.loop
+    loop._turn_effort = "high"
+    loop._effort_reason = "complex"
     loop._last_model_call = {
         "profile_id": "p1",
         "configured_model": "primary",
@@ -118,6 +122,8 @@ def test_status_exposes_live_receipt_and_profile_cost(tmp_path: Path) -> None:
         fallback_from="primary",
         latency_ms=1200,
         cost_usd=0.0005,
+        effort="high",
+        effort_reason="complex",
     )
     status = state.status(sid)
     runtime = status["model_runtime"]
@@ -126,5 +132,7 @@ def test_status_exposes_live_receipt_and_profile_cost(tmp_path: Path) -> None:
     assert runtime["last_call"]["actual_model"] == "fallback-model"
     assert runtime["last_call"]["latency_ms"] == 1200
     assert runtime["last_call"]["key_slot"] == 3
+    assert status["last_effort"] == "high"
+    assert status["last_effort_reason"] == "complex"
     assert status["session_cost"]["by_profile"][0]["cost_usd"] == 0.0005
     store.close()

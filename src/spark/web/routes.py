@@ -518,7 +518,6 @@ def build_handler_class(html: str):
                 "/api/sessions/rename",
                 "/api/sessions/archive",
                 "/api/sessions/pin",
-                "/api/sessions/effort",
                 "/api/sessions/fork",
                 "/api/sessions/delete",
                 "/api/messages/feedback",

@@ -21,7 +21,9 @@
 5. **失败升档**（仅自动模式）：连续两轮工具结果出现 `ok=false`，下一轮升一档，
    封顶 `high`；中间任一轮成功会清零连续失败计数。单次失败不升档，避免
    “缺一个文件就切到最贵档”。下一 turn（非续跑）重新按新输入分类，自然降档。
-6. **能力归一化**：最终档位仍交给
+6. **来源记录**：首轮记录 `fixed / continuation / greeting / simple / task / complex`；
+   连续失败升档成功后记录 `failure`。它只用于状态和回执展示，不参与路由判断。
+7. **能力归一化**：最终档位仍交给
    `ModelCapabilities.resolve_reasoning()`；`reasoning_levels=[]` 时完全不发
    effort 参数。
 
@@ -35,12 +37,14 @@
 - `core/turn_control.py`：串行和只读并发批次都汇总 `tool_end.result.ok`，
   失败统一记一次，避免多个失败工具重复升档。
 - `web/_handlers_sessions.py`：`POST /api/sessions/effort`，忙时 409；这是会话聊天偏好，
-  远程设备与 member 可写，不依赖设置写权限。
-- `web/state_parts/status.py`：`effort_base` / `effort_mode` / `last_effort`；
-  逐轮 `TurnMetrics.provider_runs` 记录每轮实际 effort，`token_usage.effort`
-  持久化到每次调用，刷新后模型回执仍能显示强度。
+  远程设备可写，不依赖设置写权限；member 仍按 chat-only 面隐藏入口。
+- `web/state_parts/status.py`：`effort_base` / `effort_mode` / `last_effort` /
+  `last_effort_reason`；逐轮 `TurnMetrics.provider_runs` 记录每轮实际 effort
+  与来源，`token_usage.effort` / `effort_reason` 持久化到每次调用，刷新后模型回执
+  仍能显示强度与原因。
 - `web/src/components/EffortPicker.tsx`：Composer 内的会话级选择器；模型不声明
-  reasoning levels 时不显示。
+  reasoning levels 时不显示。面板顶部显示全局基线、上一轮实际档位和来源，移动端
+  上移 6rem，避免被 Composer 遮挡。
 
 ## 3. 边界
 
@@ -50,7 +54,8 @@
 - 只读并发批次即使多个工具失败，也只升一档。
 - 升档只影响同一 turn 的后续模型轮；不会改写历史消息或重跑已执行工具。
 - 连续失败按“轮”计数：同一轮并行只读批次里多个失败也只算一次。
-- 路由状态保存在运行中的 loop 和 `sessions.effort_override`，不写入消息正文。
+- 路由状态保存在运行中的 loop、`sessions.effort_override` 和 `token_usage.effort_reason`，
+  不写入消息正文。
 
 ## 4. 验收
 
@@ -59,7 +64,7 @@
   tests/test_reasoning.py tests/test_loop.py \
   tests/test_turn_metrics.py tests/test_model_runtime_receipts.py \
   tests/test_web_ide_sessions.py::test_session_effort_override \
-  tests/test_device_admin.py -q
+  tests/test_device_admin.py tests/test_prompt_tool_http_e2e.py -q
 ```
 
 覆盖：简单/复杂分类、续跑继承、固定档不漂移、空能力不发 effort、连续失败升档、

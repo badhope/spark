@@ -16,7 +16,11 @@ from spark.config import SparkConfig
 from spark.core.context import build_context
 from spark.core.context_budget import ContextSegment
 from spark.core.context_window import ContextWindowMixin
-from spark.core.reasoning import escalate, initial_effort, is_continuation
+from spark.core.reasoning import (
+    escalate,
+    initial_effort_with_reason,
+    is_continuation,
+)
 from spark.core.subagent_runner import SubagentRunnerMixin
 from spark.core.tokens import estimate_message_tokens
 from spark.core.tool_runner import ToolRunnerMixin
@@ -147,6 +151,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         self._effort_override: str | None = None
         self._turn_prompt: str = ""
         self._turn_effort: str | None = None
+        self._effort_reason: str = ""
         self._turn_effort_set = False
         self._reasoning_failure_streak = 0
         # Provider 协议为鸭子类型：测试与第三方 provider 可能不接收 effort 参数。
@@ -443,6 +448,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                     or 0
                 ),
                 effort=str(self._stream_extra.get("effort") or ""),
+                effort_reason=self._effort_reason,
             )
             # P2 replay：turn 级聚合（replay flush 用，失败不影响主流程）
             totals = getattr(self, "_turn_usage_totals", None)
@@ -618,6 +624,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         sid_prefix = self.session_id[:8]
         logger.info("turn_start session=%s message=%s", sid_prefix, user_text[:200])
         self._turn_prompt = user_text or ""
+        self._effort_reason = ""
         self._turn_effort_set = False
         self._reasoning_failure_streak = 0
         self._notify_safe(
@@ -835,6 +842,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             ),
             "",
         )
+        self._effort_reason = ""
         self._turn_effort_set = False
         self._reasoning_failure_streak = 0
         from spark.otel import start_turn_span
@@ -960,6 +968,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
     def _reasoning_effort(self) -> str | None:
         """First round: classify the prompt; later rounds: keep escalated value."""
         if not self._stream_supports_effort:
+            self._effort_reason = ""
             return None
         caps = (
             getattr(self.provider, "capabilities", None)
@@ -980,8 +989,11 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             if self._turn_effort and is_continuation(prompt):
                 # An unfinished task keeps its depth across “继续”.
                 self._turn_effort = caps.resolve_reasoning(self._turn_effort)
+                self._effort_reason = "continuation" if self._turn_effort else ""
             else:
-                self._turn_effort = initial_effort(prompt, base, caps, fixed=fixed)
+                self._turn_effort, self._effort_reason = initial_effort_with_reason(
+                    prompt, base, caps, fixed=fixed
+                )
             self._turn_effort_set = True
         return self._turn_effort
 
@@ -1003,13 +1015,18 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             getattr(self.provider, "capabilities", None)
             or self.cfg.provider.capabilities
         )
+        before = self._turn_effort
         self._turn_effort = escalate(self._turn_effort, caps)
+        if self._turn_effort != before:
+            self._effort_reason = "failure"
 
     async def _stream_round(
         self, messages: list[ChatMessage], buffer: _RoundBuffer
     ) -> AsyncIterator[TurnEvent]:
         if self._turn_metrics is not None:
-            self._turn_metrics.begin_provider_round(self._stream_extra.get("effort"))
+            self._turn_metrics.begin_provider_round(
+                self._stream_extra.get("effort"), self._effort_reason
+            )
         try:
             async for delta in self.provider.stream(
                 messages, self._request_schemas(), **self._stream_extra
@@ -1187,6 +1204,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             "latency_ms": int(getattr(buffer, "latency_ms", 0) or 0),
             "error": buffer.error or "",
             "effort": self._stream_extra.get("effort"),
+            "effort_reason": self._effort_reason,
             "at": int(time.time()),
         }
         if buffer.aborted:

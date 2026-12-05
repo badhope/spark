@@ -6,6 +6,7 @@ import { useChatStore } from "../store/chatStore"
 import { cls } from "./ui"
 import { IconBrain, IconCheck, IconChevronDown } from "./icons"
 import { t, type TranslationKey } from "../i18n"
+import { effortReasonKey } from "../effortReason"
 
 type Mode = {
   id: "" | "low" | "medium" | "high"
@@ -48,6 +49,7 @@ export const EffortPicker = memo(function EffortPicker() {
   const modes = MODES.filter((mode) => !mode.id || levels.includes(mode.id))
   const current = modes.find((mode) => mode.id === (status.effort_mode || "")) ?? modes[0]
   const label = t(current.label, lang)
+  const lastReason = effortReasonKey(status.last_effort_reason)
   const disabled = streaming || Boolean(approval) || Boolean(question)
 
   return (
@@ -74,7 +76,7 @@ export const EffortPicker = memo(function EffortPicker() {
 
       {open && (
         <div
-          className="anim-fade absolute bottom-full left-0 z-40 mb-1.5 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow)]"
+          className="anim-fade absolute bottom-full left-0 z-40 mb-24 w-[min(18rem,calc(100vw-1.5rem))] sm:mb-4 overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow)]"
           role="listbox"
           aria-label={t("effort.mode.title", lang)}
         >
@@ -89,6 +91,15 @@ export const EffortPicker = memo(function EffortPicker() {
               </span>
             </div>
             <p className="mt-1 text-[10.5px] leading-snug text-ink3">{t("effort.mode.desc", lang)}</p>
+            <p className="mt-1 text-[9.5px] leading-snug text-ink3">
+              {status.effort_base
+                ? t("effort.mode.base", lang, { level: status.effort_base })
+                : t("effort.mode.inherited", lang)}
+              {status.last_effort
+                ? ` · ${t("effort.mode.lastUsed", lang, { level: status.last_effort })}`
+                : ""}
+              {lastReason ? ` · ${t(lastReason, lang)}` : ""}
+            </p>
           </div>
 
           <div className="p-1">
@@ -125,15 +136,6 @@ export const EffortPicker = memo(function EffortPicker() {
               )
             })}
           </div>
-
-          <p className="border-t border-line px-3 py-1.5 text-[9.5px] text-ink3">
-            {status.effort_base
-              ? t("effort.mode.base", lang, { level: status.effort_base })
-              : t("effort.mode.inherited", lang)}
-            {status.last_effort
-              ? ` · ${t("effort.mode.lastUsed", lang, { level: status.last_effort })}`
-              : ""}
-          </p>
         </div>
       )}
     </div>

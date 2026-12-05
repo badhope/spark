@@ -1,5 +1,11 @@
 from spark.capabilities import ModelCapabilities
-from spark.core.reasoning import classify, escalate, initial_effort, is_continuation
+from spark.core.reasoning import (
+    classify,
+    escalate,
+    initial_effort,
+    initial_effort_with_reason,
+    is_continuation,
+)
 
 CAPS = ModelCapabilities()
 
@@ -15,6 +21,13 @@ def test_initial_effort_moves_around_base() -> None:
     assert initial_effort("你好", "medium", CAPS) == "low"
     assert initial_effort("重构多文件并跑 pytest", "medium", CAPS) == "high"
     assert initial_effort("重构多文件并跑 pytest", "low", CAPS) == "medium"
+
+
+def test_effort_decision_explains_itself() -> None:
+    assert initial_effort_with_reason("你好", "medium", CAPS) == ("low", "greeting")
+    assert initial_effort_with_reason("重构多文件并跑 pytest", "medium", CAPS) == ("high", "complex")
+    assert initial_effort_with_reason("重构多文件并跑 pytest", "low", CAPS, fixed=True) == ("low", "fixed")
+    assert initial_effort_with_reason("你好", "medium", ModelCapabilities(reasoning_levels=[])) == (None, "")
 
 
 def test_fixed_override_never_moves() -> None:

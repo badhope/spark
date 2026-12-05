@@ -39,16 +39,20 @@ class TurnMetrics:
     _provider_started_at: float | None = None
     _provider_first_delta_at: float | None = None
     _provider_effort: str | None = None
+    _provider_effort_reason: str = ""
 
     def mark_context_ready(self) -> None:
         if self.context_ready_at is None:
             self.context_ready_at = time.monotonic()
 
-    def begin_provider_round(self, effort: str | None = None) -> None:
+    def begin_provider_round(
+        self, effort: str | None = None, effort_reason: str = ""
+    ) -> None:
         self.rounds += 1
         self._provider_started_at = time.monotonic()
         self._provider_first_delta_at = None
         self._provider_effort = effort
+        self._provider_effort_reason = effort_reason
 
     def mark_delta(self) -> None:
         now = time.monotonic()
@@ -87,12 +91,14 @@ class TurnMetrics:
                     else None
                 ),
                 "effort": self._provider_effort,
+                "effort_reason": self._provider_effort_reason,
                 "error": error,
             }
         )
         self._provider_started_at = None
         self._provider_first_delta_at = None
         self._provider_effort = None
+        self._provider_effort_reason = ""
 
     def snapshot(self, usage: dict[str, Any] | None = None) -> dict[str, Any]:
         now = time.monotonic()

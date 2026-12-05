@@ -79,6 +79,12 @@ class StatusMixin:
             or getattr(provider_live, "fallback_from", None)
             or None
         )
+        last_effort = (
+            str(getattr(loop, "_turn_effort", "") or "") if loop is not None else ""
+        ) or str(receipt.get("effort") or "")
+        last_effort_reason = (
+            str(getattr(loop, "_effort_reason", "") or "") if loop is not None else ""
+        ) or str(receipt.get("effort_reason") or "")
         return {
             "session_id": sid,
             "session_tokens": session_tokens,
@@ -149,11 +155,8 @@ class StatusMixin:
             "approval_mode": runtime.approval_mode if runtime is not None else "",
             "effort_base": self.cfg.agent.effort,
             "effort_mode": runtime.effort_override if runtime is not None else "",
-            "last_effort": (
-                str(getattr(loop, "_turn_effort", "") or "")
-                if loop is not None
-                else ""
-            ),
+            "last_effort": last_effort,
+            "last_effort_reason": last_effort_reason,
             "base_url": eff_cfg.provider.base_url,
             "api_key_masked": mask_secret(key),
             "has_api_key": bool(key),

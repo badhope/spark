@@ -55,6 +55,7 @@ class UsageMixin:
         fallback_from: str = "",
         latency_ms: int = 0,
         effort: str = "",
+        effort_reason: str = "",
     ) -> None:
         """Record one LLM call's token spend and (when priced) its USD cost."""
         now = int(time.time())
@@ -80,9 +81,9 @@ class UsageMixin:
                 """INSERT INTO token_usage
                    (session_id, message_id, input_tokens, output_tokens, reasoning_tokens,
                     cache_read_tokens, cache_write_tokens, total_tokens, cost_usd, model,
-                    provider, profile_id, fallback_from, latency_ms, effort, source,
-                    created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    provider, profile_id, fallback_from, latency_ms, effort,
+                    effort_reason, source, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     session_id,
                     message_id,
@@ -99,6 +100,7 @@ class UsageMixin:
                     str(fallback_from or ""),
                     latency_ms,
                     str(effort or ""),
+                    str(effort_reason or ""),
                     source,
                     now,
                 ),
@@ -248,7 +250,7 @@ class UsageMixin:
                 """SELECT model, provider, profile_id, fallback_from, latency_ms,
                           input_tokens, output_tokens, reasoning_tokens,
                           cache_read_tokens, cache_write_tokens, total_tokens,
-                          cost_usd, effort, created_at
+                          cost_usd, effort, effort_reason, created_at
                    FROM token_usage WHERE session_id = ? ORDER BY id DESC LIMIT 1""",
                 (session_id,),
             ).fetchone()

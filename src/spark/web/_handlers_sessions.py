@@ -330,6 +330,7 @@ def _handle_sessions_effort(handler: HandlerBase, body: dict) -> None:
     if loop is not None:
         loop._effort_override = mode or None
         loop._turn_effort = None
+        loop._effort_reason = ""
         loop._turn_effort_set = False
         loop._reasoning_failure_streak = 0
     handler._json(

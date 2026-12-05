@@ -67,6 +67,7 @@ export interface Status {
   effort_base?: "low" | "medium" | "high"
   effort_mode?: "" | "low" | "medium" | "high"
   last_effort?: "low" | "medium" | "high" | ""
+  last_effort_reason?: string
   env?: Record<string, string>
   display?: DisplayFlags
   model: string
@@ -501,6 +502,7 @@ export interface ProfileBreakdownRow {
 export interface ModelCallReceipt {
   model?: string
   effort?: "low" | "medium" | "high"
+  effort_reason?: string
   provider?: string
   profile_id?: string
   configured_model?: string

@@ -2,6 +2,7 @@ import { memo } from "react"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
+import { effortReasonKey } from "../effortReason"
 import { IconClock } from "./icons"
 
 /**
@@ -21,6 +22,7 @@ export const ModelReceiptBar = memo(function ModelReceiptBar() {
   const latency = Number(receipt.latency_ms || 0)
   const tokens = Number(receipt.total_tokens || 0)
   const cost = typeof receipt.cost_usd === "number" ? receipt.cost_usd : null
+  const reason = effortReasonKey(receipt.effort_reason)
   return (
     <div
       data-testid="model-receipt"
@@ -35,7 +37,12 @@ export const ModelReceiptBar = memo(function ModelReceiptBar() {
           ? t("model.receiptFallback", lang, { from: fallbackFrom })
           : t("model.receiptNoFallback", lang)}
       </span>
-      {receipt.effort && <span>{t("model.receiptEffort", lang, { level: receipt.effort })}</span>}
+      {receipt.effort && (
+        <span>
+          {t("model.receiptEffort", lang, { level: receipt.effort })}
+          {reason ? ` · ${t(reason, lang)}` : ""}
+        </span>
+      )}
       {latency > 0 && <span>{latency}ms</span>}
       {tokens > 0 && <span>{t("model.receiptTokens", lang, { count: tokens })}</span>}
       {cost != null && <span>${cost.toFixed(4)}</span>}

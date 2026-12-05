@@ -43,6 +43,6 @@ llama.cpp 复用同一套 `render/parse/format`，不再维护第二份 XML 解�
 
 ```bash
 .venv/bin/python -m pytest \
-  tests/test_prompt_tools.py tests/test_local_models.py tests/test_loop.py \
-  tests/test_context_budget.py -q
+  tests/test_prompt_tools.py tests/test_prompt_tool_http_e2e.py \
+  tests/test_local_models.py tests/test_loop.py tests/test_context_budget.py -q
 ```

@@ -9,7 +9,7 @@ from pathlib import Path
 class SchemaMixin:
     """Schema and migration methods."""
 
-    SCHEMA_VERSION = 13
+    SCHEMA_VERSION = 14
 
     def _init(self) -> None:
         with self._lock:
@@ -104,6 +104,7 @@ class SchemaMixin:
                     fallback_from TEXT NOT NULL DEFAULT '',
                     latency_ms INTEGER NOT NULL DEFAULT 0,
                     effort TEXT NOT NULL DEFAULT '',
+                    effort_reason TEXT NOT NULL DEFAULT '',
                     source TEXT NOT NULL DEFAULT 'estimated',
                     created_at INTEGER NOT NULL
                 );
@@ -285,6 +286,7 @@ class SchemaMixin:
             (11, self._migrate_v11),
             (12, self._migrate_v12),
             (13, self._migrate_v13),
+            (14, self._migrate_v14),
         ):
             if current < version:
                 step()
@@ -395,6 +397,17 @@ class SchemaMixin:
         try:
             self._conn.execute(
                 "ALTER TABLE token_usage ADD COLUMN effort TEXT NOT NULL DEFAULT ''"
+            )
+        except sqlite3.OperationalError:
+            # Fresh databases already create the column in _init().
+            pass
+
+
+    def _migrate_v14(self) -> None:
+        """v14: remember why that effort was picked."""
+        try:
+            self._conn.execute(
+                "ALTER TABLE token_usage ADD COLUMN effort_reason TEXT NOT NULL DEFAULT ''"
             )
         except sqlite3.OperationalError:
             # Fresh databases already create the column in _init().
