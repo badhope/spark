@@ -45,8 +45,9 @@ input_limit   = max(0, usable - tool_schema_tokens)
 
 - `used`、`limit`、`percent`（兼容旧字段）
 - `window`、`usable`、`output_reserve`、`tool_tokens`、`compact_at`、`input_limit`
-- `segments`：system / project / memory / summary / history / current / tools
-- `dropped`：旧历史条数、裁剪的 tool 输出、被压缩的 project/memory/summary
+- `segments`：system / project / memory / summary / rehydrate / history / current / tools
+- `tool_count` / `tool_total`：本轮实际暴露的 schema 数与 registry 全量数；小窗口下前者小于后者
+- `dropped`：旧历史条数、裁剪的 tool 输出、被压缩的 project/memory/summary/rehydrate
 - `overflow`：是否超过 `usable`
 
 前端 `ContextMeter` 点击后展示同一账本，不再跳设置页；设置入口保留在面板底部。

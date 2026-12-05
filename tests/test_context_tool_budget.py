@@ -52,6 +52,8 @@ def test_schema_budget_filters_and_keeps_core_tools(tmp_path: Path) -> None:
 
     view = loop._context_view()
     assert view["input_limit"] > 0
+    assert view["tool_count"] == len(selected)
+    assert view["tool_total"] == len(full)
     tools = next(s for s in view["segments"] if s["kind"] == "tools")
     assert tools["tokens"] == loop._tool_overhead()
 

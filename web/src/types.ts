@@ -87,6 +87,8 @@ export interface Status {
     tool_tokens?: number
     compact_at?: number
     input_limit?: number
+    tool_count?: number
+    tool_total?: number
     segments?: ContextSegmentView[]
     dropped?: string[]
     overflow?: boolean

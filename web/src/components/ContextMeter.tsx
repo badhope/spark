@@ -62,11 +62,19 @@ export const ContextMeter = memo(function ContextMeter() {
   const warn = pct >= 60 && pct < 85
   const total = Math.max(1, used)
   const segments = context.segments ?? []
+  const toolCount = context.tool_count
+  const toolTotal = context.tool_total
+  const toolsBudgeted =
+    typeof toolCount === "number" && typeof toolTotal === "number" && toolCount < toolTotal
+  const toolsValue =
+    typeof toolCount === "number" && typeof toolTotal === "number"
+      ? `${toolCount}/${toolTotal} · ${fmtTokens(context.tool_tokens ?? 0)}`
+      : fmtTokens(context.tool_tokens ?? 0)
   const budgetRows = [
     [t("context.window", lang), fmtTokens(context.window ?? limit)],
     [t("context.usable", lang), fmtTokens(context.usable ?? limit)],
     [t("context.reserve", lang), fmtTokens(context.output_reserve ?? 0)],
-    [t("context.toolSchema", lang), fmtTokens(context.tool_tokens ?? 0)],
+    [t("context.toolSchema", lang), toolsValue],
     [t("context.compactAt", lang), fmtTokens(context.compact_at ?? limit)],
   ] as const
 
@@ -156,6 +164,11 @@ export const ContextMeter = memo(function ContextMeter() {
                 <Stat key={label} label={label} value={value} />
               ))}
             </div>
+            {toolsBudgeted && (
+              <p className="mt-2 text-[10.5px] leading-relaxed text-ink3">
+                {t("context.toolBudgeted", lang, { exposed: toolCount, total: toolTotal })}
+              </p>
+            )}
 
             <div className="mt-4">
               <h4 className="mb-1.5 text-[12px] font-medium text-ink2">{t("context.segments", lang)}</h4>

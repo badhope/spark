@@ -224,6 +224,8 @@ class ContextWindowMixin:
             **usage,
             **budget.as_dict(),
             "segments": segments,
+            "tool_count": len(self._request_schemas()),
+            "tool_total": len(self.registry.schemas()),
             "dropped": list(last.dropped) if last else [],
             "overflow": usage["used"] > budget.usable,
         }
