@@ -10,6 +10,7 @@ const KIND_KEYS = {
   project: "context.kind.project",
   memory: "context.kind.memory",
   summary: "context.kind.summary",
+  rehydrate: "context.kind.rehydrate",
   history: "context.kind.history",
   current: "context.kind.current",
   tools: "context.kind.tools",

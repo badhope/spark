@@ -190,6 +190,70 @@ def truncate_tool_output(text: str) -> str:
     )
 
 
+#: Keep the last N successful tool outputs verbatim before summarizing. Older
+#: large outputs become short placeholders; errors and small facts stay intact.
+MICROCOMPACT_KEEP_TOOLS = 6
+MICROCOMPACT_MIN_CHARS = 1200
+_MICROCOMPACT_ERROR_MARKERS = ("traceback", "error", "exception", "failed")
+
+
+def microcompact_messages(
+    messages: list[SparkChatMessage],
+) -> tuple[list[SparkChatMessage], int]:
+    """Cheaply shrink old successful tool outputs before an LLM summary.
+
+    This is deliberately separate from ``truncate_tool_output``: the latter
+    caps one message inside the summary transcript, while this elides *old*
+    tool results by age. It never drops messages, so assistant/tool pairs stay
+    valid. Errors, short results and the newest N tool outputs are preserved.
+    """
+    out: list[SparkChatMessage] = []
+    seen_tools = 0
+    elided = 0
+    for msg in reversed(messages):
+        if msg.role != "tool":
+            out.append(msg)
+            continue
+        seen_tools += 1
+        content = str(msg.content or "")
+        keep = (
+            seen_tools <= MICROCOMPACT_KEEP_TOOLS
+            or msg.tool_ok is False
+            or len(content) <= MICROCOMPACT_MIN_CHARS
+            or any(marker in content.lower() for marker in _MICROCOMPACT_ERROR_MARKERS)
+        )
+        if keep:
+            out.append(msg)
+            continue
+        out.append(
+            msg.model_copy(
+                update={
+                    "content": (
+                        "[tool output elided by microcompact: "
+                        f"name={msg.name or 'tool'}, chars={len(content)}]"
+                    )
+                }
+            )
+        )
+        elided += 1
+    out.reverse()
+    return out, elided
+
+
+def _focus_block(focus: str) -> str:
+    """Append a user-specified focus to a summary/merge prompt."""
+    clean = (focus or "").strip()
+    if not clean:
+        return ""
+    return (
+        "\n\n## COMPACTION FOCUS\n"
+        "The user asked this compaction to preserve the following focus. "
+        "Keep concrete facts, paths, errors and decisions related to it; "
+        "do not invent details.\n"
+        + clean
+    )
+
+
 def _summary_transcript_line(msg: SparkChatMessage) -> str:
     """压缩 transcript 的单行；工具消息先做分层裁剪，避免原始大输出灌进摘要。"""
     if msg.role == "tool":
@@ -432,7 +496,9 @@ class Compactor:
         return text or None
 
     # ------------------------------------------------------------------ summarise
-    async def summarize(self, messages: list[SparkChatMessage]) -> str | None:
+    async def summarize(
+        self, messages: list[SparkChatMessage], *, focus: str = ""
+    ) -> str | None:
         """Use ``ChatSummaryMemoryBuffer`` to summarise a list of messages.
 
         Returns a structured 5-segment summary (opencode format) or ``None``
@@ -441,7 +507,8 @@ class Compactor:
         If the input contains any ``role="summary"`` messages (prior summaries),
         they are extracted, the remaining messages are summarised into a new
         structured summary, and then ``merge_summaries`` is called to combine
-        the prior summary with the new one.
+        the prior summary with the new one. ``focus`` is an optional user hint
+        naming facts/files that must survive compaction.
         """
         if not messages:
             return None
@@ -477,7 +544,9 @@ class Compactor:
         transcript_text = "\n".join(transcript_lines)
 
         # ── Call litellm directly for the structured summary ────────────
-        structured_summary = await self._call_litellm_structured(transcript_text)
+        structured_summary = await self._call_litellm_structured(
+            transcript_text, focus=focus
+        )
         if use_structured_format:
             missing = missing_summary_sections(structured_summary)
             if missing:
@@ -489,7 +558,9 @@ class Compactor:
 
         # ── Merge if there was a prior summary ───────────────────────────
         if prior_summary:
-            merged = await self.merge_summaries(prior_summary, structured_summary)
+            merged = await self.merge_summaries(
+                prior_summary, structured_summary, focus=focus
+            )
             if use_structured_format:
                 missing_merged = missing_summary_sections(merged)
                 if missing_merged:
@@ -503,7 +574,9 @@ class Compactor:
         return structured_summary
 
     # --------------------------------------------------------- merge summaries
-    async def merge_summaries(self, prior_summary: str, new_transcript: str) -> str:
+    async def merge_summaries(
+        self, prior_summary: str, new_transcript: str, *, focus: str = ""
+    ) -> str:
         """Merge a previous (structured) summary with a new structured summary.
 
         Merge rules:
@@ -529,8 +602,9 @@ class Compactor:
             "3. Work State: move items from Active→Completed when the new summary "
             "   marks them done. Active should reflect only current in-progress work.\n"
             "4. Next Move: use the latest (new) next move.\n"
-            "5. Relevant Files: union of all files mentioned in both summaries.\n\n"
-            "Output ONLY the merged summary in this exact 5-section format — no preamble:\n\n"
+            "5. Relevant Files: union of all files mentioned in both summaries.\n"
+            + _focus_block(focus)
+            + "\n\nOutput ONLY the merged summary in this exact 5-section format — no preamble:\n\n"
             + self._summary_prompt()
             + "\n\n---\n\n## EXISTING SUMMARY\n\n"
             + prior_summary
@@ -571,7 +645,9 @@ class Compactor:
         )
 
     # ------------------------------------------------ direct structured LLM call
-    async def _call_litellm_structured(self, transcript_text: str) -> str:
+    async def _call_litellm_structured(
+        self, transcript_text: str, *, focus: str = ""
+    ) -> str:
         """Call litellm with the structured summary prompt and return the result.
 
         On failure, falls back to the original ChatSummaryMemoryBuffer approach
@@ -582,7 +658,12 @@ class Compactor:
         base_url = getattr(self._cfg.provider, "base_url", None)
         api_key = getattr(self._cfg.provider, "api_key", None)
 
-        prompt_text = self._summary_prompt() + "\n\n---\n\n## CONVERSATION TRANSCRIPT\n\n" + transcript_text
+        prompt_text = (
+            self._summary_prompt()
+            + "\n\n---\n\n## CONVERSATION TRANSCRIPT\n\n"
+            + transcript_text
+            + _focus_block(focus)
+        )
 
         # P1 修复：优先走 Provider 抽象（鉴权/重试/映射单一真相源，mock 不再误触 litellm）；
         # litellm 直连降为兜底（provider 无 stream 能力或调用失败时）。

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from spark.config import SparkConfig
-from spark.core.context import build_context
+from spark.core.context import build_context, shrink_structured_summary
 from spark.core.context_budget import ContextBudget, shrink_text
 from spark.core.loop import AgentLoop
 from spark.core.tokens import estimate_tokens
@@ -69,6 +69,7 @@ def test_build_context_keeps_current_turn_and_tool_pairs(tmp_path: Path) -> None
         "project",
         "memory",
         "summary",
+        "rehydrate",
         "history",
         "current",
         "tools",
@@ -102,6 +103,69 @@ def test_build_context_reports_tool_clipping(tmp_path: Path) -> None:
     tool = next(m for m in build.messages if m.role == "tool")
     assert len(tool.content or "") < 20000
     assert any("tool outputs" in item for item in build.dropped)
+
+
+def _long_structured_summary() -> str:
+    return (
+        "## Objective\n"
+        + "Ship the context compaction upgrade. " * 40
+        + "\n\n## Important Details\n"
+        + "Keep auth stack traces and file paths. " * 120
+        + "\n\n## Work State\n"
+        + "- Completed: budget ledger\n- Active: compaction strategy\n" * 40
+        + "\n\n## Next Move\n"
+        + "NEXT_MOVE: run the focused compaction test, then deploy.\n\n"
+        + "## Relevant Files\n"
+        + "- src/spark/core/context.py\n- src/spark/core/compact.py\n"
+        + "- web/src/components/ContextMeter.tsx\n"
+    )
+
+
+def test_structured_summary_budget_preserves_all_five_sections() -> None:
+    text = _long_structured_summary()
+    clipped = shrink_structured_summary(text, 240)
+    assert estimate_tokens(clipped) <= 240
+    for section in (
+        "Objective",
+        "Important Details",
+        "Work State",
+        "Next Move",
+        "Relevant Files",
+    ):
+        assert f"## {section}" in clipped
+    assert "NEXT_MOVE" in clipped
+    assert "src/spark/core/context.py" in clipped
+
+
+def test_structured_summary_extreme_budget_never_raises_or_empties() -> None:
+    text = _long_structured_summary()
+    for budget in (8, 16, 32, 64):
+        clipped = shrink_structured_summary(text, budget)
+        assert clipped.strip()
+        # Headings are the hard floor; body text may legitimately disappear
+        # before the summary becomes opaque, but a crash/empty string must not.
+        assert "## Objective" in clipped
+
+
+def test_build_context_does_not_cut_summary_tail(tmp_path: Path) -> None:
+    cfg = SparkConfig()
+    cfg.agent.chat_only = True
+    cfg.context.max_context_tokens = 1600
+    history = [
+        ChatMessage(role="summary", content=_long_structured_summary()),
+        ChatMessage(role="user", content="continue"),
+    ]
+    build = build_context(workdir=tmp_path, cfg=cfg, history=history, tool_tokens=100)
+    summary = next(m for m in build.messages if m.role == "summary")
+    for section in (
+        "Objective",
+        "Important Details",
+        "Work State",
+        "Next Move",
+        "Relevant Files",
+    ):
+        assert f"## {section}" in (summary.content or "")
+    assert "src/spark/core/context.py" in (summary.content or "")
 
 
 def test_overflow_recovery_compacts_retries_and_succeeds(

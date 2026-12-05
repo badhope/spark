@@ -899,6 +899,7 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             cfg=self.cfg,
             history=self.history,
             memory_block=memory_block,
+            rehydrate_block=self._rehydrate_block(),
             tool_tokens=self._tool_overhead(),
             _compactor=self._compactor,
         )

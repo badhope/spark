@@ -7,11 +7,12 @@ from spark.config import SparkConfig
 from spark.core.compact import (
     STRUCTURED_SUMMARY_PROMPT,
     Compactor,
+    microcompact_messages,
     missing_summary_sections,
     normalize_structured_summary,
     truncate_tool_output,
 )
-from spark.models import ChatDelta, ChatMessage
+from spark.models import ChatDelta, ChatMessage, ToolCall
 from spark.providers.mock import MockProvider
 
 # ---------------------------------------------------------------------------
@@ -107,6 +108,55 @@ def test_truncate_tool_output_tiers():
     assert clipped_large.endswith("L" * 800)
 
 
+def test_microcompact_elides_old_large_tools_but_keeps_errors_and_tail():
+    messages = [
+        ChatMessage(role="tool", name="read_file", content="OLD" + "X" * 5000, tool_ok=True),
+        ChatMessage(role="tool", name="run_shell", content="ERROR " + "Y" * 5000, tool_ok=False),
+        ChatMessage(role="tool", name="grep", content="small hit", tool_ok=True),
+    ]
+    messages += [
+        ChatMessage(role="tool", name=f"t{i}", content="Z" * 3000, tool_ok=True)
+        for i in range(6)
+    ]
+    compacted, elided = microcompact_messages(messages)
+    assert len(compacted) == len(messages)
+    assert elided == 1
+    assert compacted[0].content.startswith("[tool output elided by microcompact")
+    assert "ERROR" in (compacted[1].content or "")
+    assert compacted[2].content == "small hit"
+    # The newest six successful outputs stay verbatim.
+    for message in compacted[3:]:
+        assert len(message.content or "") == 3000
+
+
+def test_microcompact_does_not_drop_tool_pair_messages():
+    messages = [
+        ChatMessage(
+            role="assistant",
+            content="",
+            tool_calls=[ToolCall(id="t1", name="read_file", arguments={"path": "a.py"})],
+        ),
+        ChatMessage(
+            role="tool",
+            name="read_file",
+            content="Q" * 3000,
+            tool_ok=True,
+            tool_call_id="t1",
+        ),
+        *[
+            ChatMessage(role="tool", name=f"new{i}", content="R" * 3000, tool_ok=True)
+            for i in range(6)
+        ],
+        ChatMessage(role="user", content="continue"),
+    ]
+    compacted, elided = microcompact_messages(messages)
+    assert elided == 1
+    assert compacted[0].role == "assistant"
+    assert compacted[1].role == "tool"
+    assert compacted[1].tool_call_id == "t1"
+    assert compacted[-1].role == "user"
+
+
 # ---------------------------------------------------------------------------
 # summarize — edge cases (no litellm needed)
 # ---------------------------------------------------------------------------
@@ -116,6 +166,62 @@ async def test_summarize_returns_none_for_empty_messages(tmp_path):
     c = _compactor(tmp_path, [])
     result = await c.summarize([])
     assert result is None
+
+
+@pytest.mark.asyncio
+async def test_summarize_focus_is_in_prompt(tmp_path):
+    captured: dict[str, str] = {}
+
+    async def _fake_acompletion(*args, **kwargs):
+        captured["prompt"] = kwargs["messages"][0]["content"]
+        msg = AsyncMock()
+        msg.content = (
+            "## Objective\nFix auth\n## Important Details\nstack\n"
+            "## Work State\n- Active: auth\n## Next Move\nPatch\n## Relevant Files\n- auth.py"
+        )
+        choice = AsyncMock()
+        choice.message = msg
+        resp = AsyncMock()
+        resp.choices = [choice]
+        return resp
+
+    with patch("spark.core.compact.litellm.acompletion", new=AsyncMock(side_effect=_fake_acompletion)):
+        c = _compactor(tmp_path, [])
+        await c.summarize(
+            [ChatMessage(role="user", content="fix auth bug")],
+            focus="keep the auth stack trace and auth.py",
+        )
+    assert "COMPACTION FOCUS" in captured["prompt"]
+    assert "auth stack trace" in captured["prompt"]
+
+
+@pytest.mark.asyncio
+async def test_summarize_focus_survives_prior_summary_merge(tmp_path):
+    captured: dict[str, str] = {}
+
+    async def _fake_acompletion(*args, **kwargs):
+        captured["prompt"] = kwargs["messages"][0]["content"]
+        msg = AsyncMock()
+        msg.content = (
+            "## Objective\nMerged\n## Important Details\nfocus kept\n"
+            "## Work State\n- Active: merge\n## Next Move\nContinue\n## Relevant Files\n(none)"
+        )
+        choice = AsyncMock()
+        choice.message = msg
+        resp = AsyncMock()
+        resp.choices = [choice]
+        return resp
+
+    with patch("spark.core.compact.litellm.acompletion", new=AsyncMock(side_effect=_fake_acompletion)):
+        c = _compactor(tmp_path, [])
+        await c.summarize(
+            [
+                ChatMessage(role="summary", content="## Objective\nOld\n"),
+                ChatMessage(role="user", content="next"),
+            ],
+            focus="keep merged focus",
+        )
+    assert "keep merged focus" in captured["prompt"]
 
 
 @pytest.mark.asyncio

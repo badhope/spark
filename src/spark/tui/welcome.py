@@ -12,6 +12,7 @@ EXAMPLES = [
 ]
 
 SHORTCUTS = [
+    ("/compact [重点]", "手动压缩上下文；可指定必须保留的事实或文件"),
     ("/editor", "挂起 TUI，用 $EDITOR 打开文件/目录；退出后回到 Spark"),
     ("/vim", "用 Vim 打开当前文件/目录"),
     ("Enter", "发送任务"),

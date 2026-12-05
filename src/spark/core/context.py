@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import logging
+import re
 import sys
 import time
 from importlib.resources import files
@@ -15,7 +16,7 @@ from spark.core.context_budget import (
     ContextSegment,
     shrink_text,
 )
-from spark.core.tokens import estimate_message_tokens
+from spark.core.tokens import estimate_message_tokens, estimate_tokens
 from spark.models import ChatMessage
 from spark.sandbox import safe_bare_filename
 from spark.skills import discover_skills, inject_skills
@@ -346,12 +347,139 @@ def _shrink_tool_messages(
     return out, clipped
 
 
+_SUMMARY_SECTIONS = (
+    "Objective",
+    "Important Details",
+    "Work State",
+    "Next Move",
+    "Relevant Files",
+)
+_SUMMARY_HEADING_RE = re.compile(
+    r"(?m)^##[ \t]*("
+    + "|".join(re.escape(section) for section in _SUMMARY_SECTIONS)
+    + r")[ \t]*\r?$"
+)
+
+
+def _split_summary_for_budget(text: str) -> tuple[str, list[tuple[str, str]]]:
+    """Split a structured summary into preamble and ordered sections."""
+    raw = (text or "").strip()
+    matches = list(_SUMMARY_HEADING_RE.finditer(raw))
+    if not matches:
+        return raw, []
+    preamble = raw[: matches[0].start()].strip()
+    sections: list[tuple[str, str]] = []
+    for i, match in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(raw)
+        sections.append((match.group(1), raw[match.end() : end].strip()))
+    return preamble, sections
+
+
+def _shrink_section_text(body: str, max_tokens: int) -> str:
+    """Clip a summary section without cutting a bullet/path in half.
+
+    ``shrink_text`` is character based (80% head / 20% tail), which turns
+    ``- src/spark/core/context.py`` into ``- src/spark/core/`` + ``r.tsx``.
+    Sections are line-oriented (bullets, file lists, steps), so keep whole
+    lines first and only fall back to character clipping for a single long
+    paragraph.
+    """
+    value = str(body or "")
+    if not value or max_tokens <= 0:
+        return ""
+    if estimate_tokens(value) <= max_tokens:
+        return value
+    lines = [line for line in value.splitlines() if line.strip()]
+    if len(lines) <= 1:
+        return shrink_text(value, max_tokens, marker="\n…[section clipped]…")
+    marker = "\n…[section clipped]…"
+    marker_tokens = estimate_tokens(marker)
+    budget = max(0, max_tokens - marker_tokens)
+    if budget <= 0:
+        return marker.strip()
+    kept: list[str] = []
+    used = 0
+    for line in lines:
+        line_tokens = estimate_tokens(line + "\n")
+        if used + line_tokens > budget:
+            break
+        kept.append(line)
+        used += line_tokens
+    tail = lines[-1]
+    if tail not in kept:
+        tail_tokens = estimate_tokens(tail + "\n")
+        if used + tail_tokens <= budget:
+            kept.append(tail)
+            used += tail_tokens
+    if not kept:
+        # A single line is longer than the whole allocation: preserve its
+        # beginning rather than returning only the marker.
+        return shrink_text(lines[0], max_tokens, marker="…")
+    clipped = "\n".join(kept)
+    if len(kept) < len(lines):
+        clipped += marker
+    return clipped
+
+
+def shrink_structured_summary(text: str, max_tokens: int) -> str:
+    """Budget a 5-section summary per section instead of head/tail clipping.
+
+    The old ``shrink_text`` kept 80% head and 20% tail, which cut
+    ``Next Move`` / ``Relevant Files`` first because they sit at the end of
+    every compact summary. Here every section gets a floor, then the remaining
+    budget is shared by section size, so the actionable tail survives.
+    """
+    value = str(text or "")
+    if not value or max_tokens <= 0:
+        return "" if value else value
+    if estimate_tokens(value) <= max_tokens:
+        return value
+
+    preamble, sections = _split_summary_for_budget(value)
+    if not sections:
+        return shrink_text(value, max_tokens)
+
+    heading_text = "\n\n".join(f"## {name}" for name, _ in sections)
+    heading_tokens = estimate_tokens(heading_text)
+    preamble_text = (
+        shrink_text(preamble, max(0, min(64, max_tokens // 10))) if preamble else ""
+    )
+    preamble_tokens = estimate_tokens(preamble_text)
+    body_budget = max(0, max_tokens - heading_tokens - preamble_tokens - 4)
+    if body_budget <= 0:
+        return heading_text
+
+    needs = [max(1, estimate_tokens(body)) for _, body in sections]
+    floor = max(3, min(32, body_budget // max(1, len(sections) * 3)))
+    base = min(floor, body_budget // len(sections))
+    allocations = [base] * len(sections)
+    remaining = body_budget - sum(allocations)
+    if remaining > 0:
+        extra_need = [max(0, need - base) for need in needs]
+        total_extra = sum(extra_need)
+        if total_extra:
+            for i, need in enumerate(extra_need):
+                allocations[i] += int(remaining * need / total_extra)
+        leftover = body_budget - sum(allocations)
+        if leftover > 0:
+            allocations[max(range(len(needs)), key=needs.__getitem__)] += leftover
+
+    parts: list[str] = []
+    if preamble_text:
+        parts.append(preamble_text)
+    for (name, body), budget in zip(sections, allocations):
+        clipped = _shrink_section_text(body, budget)
+        parts.append(f"## {name}\n{clipped}".rstrip())
+    return "\n\n".join(parts)
+
+
 def build_context(
     *,
     workdir: Path,
     cfg: SparkConfig,
     history: list[ChatMessage],
     memory_block: str | None = None,
+    rehydrate_block: str | None = None,
     tool_tokens: int = 0,
     _compactor=None,
 ) -> ContextBuild:
@@ -407,6 +535,21 @@ def build_context(
             else 0
         )
 
+    rehydrate_text = ""
+    rehydrate_tokens = 0
+    rehydrate_limit = int(available * 0.15) if rehydrate_block else 0
+    if rehydrate_block and rehydrate_limit >= 256:
+        rehydrate_text = shrink_text(
+            rehydrate_block,
+            min(15000, rehydrate_limit),
+            marker="\n…[post-compact files clipped]…\n",
+        )
+        rehydrate_tokens = (
+            estimate_message_tokens(ChatMessage(role="user", content=rehydrate_text))
+            if rehydrate_text
+            else 0
+        )
+
     summary_texts: list[ChatMessage] = []
     summary_tokens = 0
     if summaries:
@@ -415,14 +558,20 @@ def build_context(
         summary_limit = max(64, int(available * 0.20))
         per_message = max(1, summary_limit // len(summaries))
         for msg in summaries:
-            text = shrink_text(msg.content or "", per_message) if per_message else ""
+            text = (
+                shrink_structured_summary(msg.content or "", per_message)
+                if per_message
+                else ""
+            )
             if text:
                 summary_texts.append(msg.model_copy(update={"content": text}))
                 summary_tokens += estimate_message_tokens(
                     ChatMessage(role="summary", content=text)
                 )
 
-    history_limit = max(0, available - project_tokens - memory_tokens - summary_tokens)
+    history_limit = max(
+        0, available - project_tokens - memory_tokens - summary_tokens - rehydrate_tokens
+    )
     units, orphans = _units(older)
     kept_units: list[list[ChatMessage]] = []
     used_history = 0
@@ -441,6 +590,8 @@ def build_context(
     if memory_text:
         out.append(ChatMessage(role="user", content=memory_text))
     out.extend(summary_texts)
+    if rehydrate_text:
+        out.append(ChatMessage(role="user", content=rehydrate_text))
     out.extend(kept)
 
     history_dropped = len(older) - sum(len(u) for u in kept_units)
@@ -452,6 +603,11 @@ def build_context(
         ContextSegment("project", project_tokens, int(available * 0.25)),
         ContextSegment("memory", memory_tokens, int(available * 0.12)),
         ContextSegment("summary", summary_tokens, int(available * 0.20)),
+        ContextSegment(
+            "rehydrate",
+            rehydrate_tokens,
+            min(15000, rehydrate_limit) if rehydrate_limit else 0,
+        ),
         history_segment,
         ContextSegment("current", current_tokens, budget.input_limit),
         ContextSegment("tools", budget.tool_tokens, budget.tool_tokens),
@@ -475,6 +631,10 @@ def build_context(
         len((text.content or "")) for text in summary_texts
     ) < sum(len((msg.content or "")) for msg in summaries):
         dropped.append("summaries: clipped")
+    if rehydrate_block and not rehydrate_text:
+        dropped.append("post-compact files: over budget")
+    elif rehydrate_block and rehydrate_text != rehydrate_block:
+        dropped.append("post-compact files: clipped")
     if current_clipped + older_clipped:
         dropped.append(f"tool outputs: {current_clipped + older_clipped} clipped")
 
@@ -497,6 +657,7 @@ def build_messages(
     cfg: SparkConfig,
     history: list[ChatMessage],
     memory_block: str | None = None,
+    rehydrate_block: str | None = None,
     _compactor=None,
 ) -> list[ChatMessage]:
     """Compatibility wrapper: callers that only need the request use this."""
@@ -505,6 +666,7 @@ def build_messages(
         cfg=cfg,
         history=history,
         memory_block=memory_block,
+        rehydrate_block=rehydrate_block,
         _compactor=_compactor,
     ).messages
 

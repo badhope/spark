@@ -138,6 +138,15 @@ def _secrets_compare(left: str, right: str) -> bool:
 _SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", ".next", ".spark"}
 
 
+_BUILTIN_SLASH_COMMANDS = (
+    {
+        "name": "compact",
+        "description": "压缩当前上下文；可跟保留重点，如 /compact auth bug",
+        "plugin": "",
+    },
+)
+
+
 def _resolve_in_workdir(workdir: str, rel: str) -> Path | None:
     """Resolve *rel* (relative or absolute) inside *workdir*; None when escaping."""
     try:
@@ -1089,8 +1098,11 @@ def build_handler_class(html: str):
                 from spark.slash import discover_commands
 
                 items = [
-                    {"name": c.name, "description": c.description, "plugin": c.plugin}
-                    for c in discover_commands(state.workdir)
+                    *_BUILTIN_SLASH_COMMANDS,
+                    *(
+                        {"name": c.name, "description": c.description, "plugin": c.plugin}
+                        for c in discover_commands(state.workdir)
+                    ),
                 ]
                 self._json(200, {"commands": items})
                 return

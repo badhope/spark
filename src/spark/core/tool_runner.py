@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import importlib
 import json
 import logging
 import time
+from pathlib import Path
 from typing import Any
 
 from spark.core.context import invalidate_system_prompt_cache
@@ -537,15 +540,109 @@ class ToolRunnerMixin:
         await self._persist_tool(call, message_id, result, approval_label)
         yield TurnEvent(type="tool_end", tool_call=call, result=result)
 
+    def _tool_spill_threshold(self: Any) -> int:
+        """Chars above which a tool payload is more useful on disk than in-context.
+
+        Tied to the active window (8% of tokens ≈ the per-tool cap), with hard
+        floors/ceilings so tiny test configs and 1M-token windows both behave.
+        """
+        try:
+            from spark.capabilities import effective_context_limit
+
+            window = int(effective_context_limit(self.cfg))
+        except Exception:  # config/provider quirk: keep a conservative default
+            return 16_000
+        return max(8_192, min(48_000, int(window * 0.08) * 4))
+
+    @staticmethod
+    def _unique_spill_path(folder: Path, tool_name: str) -> Path:
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in tool_name)[:40]
+        safe = safe or "tool"
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        return folder / f"{stamp}-{time.time_ns() % 1_000_000:06d}-{safe}.json"
+
+    def _write_spill_file(
+        self: Any, call: ToolCall, result: ToolResult, content: str
+    ) -> dict[str, Any]:
+        root = Path(self.workdir) / ".spark" / "tool-outputs"
+        folder = root / hashlib.sha1(str(self.session_id).encode()).hexdigest()[:12]
+        folder.mkdir(parents=True, exist_ok=True)
+        path = self._unique_spill_path(folder, str(call.name))
+        record = {
+            "tool": call.name,
+            "tool_call_id": call.id,
+            "ok": bool(result.ok),
+            "arguments_summary": json.dumps(
+                call.arguments or {}, ensure_ascii=False, default=str
+            )[:2000],
+            "payload": result.payload,
+        }
+        text = json.dumps(record, ensure_ascii=False, indent=2, default=str)
+        path.write_text(text, encoding="utf-8")
+        # Best-effort retention: seven days and at most 200 files per session.
+        try:
+            files = sorted(
+                (p for p in folder.glob("*.json") if p.is_file()),
+                key=lambda p: p.stat().st_mtime,
+            )
+            cutoff = time.time() - 7 * 24 * 3600
+            for old in files:
+                if old.stat().st_mtime < cutoff:
+                    old.unlink(missing_ok=True)
+            files = [p for p in files if p.exists()]
+            for old in files[:-200]:
+                old.unlink(missing_ok=True)
+        except OSError:
+            logger.debug("tool-output cleanup failed", exc_info=True)
+        try:
+            rel = path.relative_to(Path(self.workdir).resolve()).as_posix()
+        except (OSError, ValueError):
+            rel = str(path)
+        return {
+            "spilled": True,
+            "path": rel,
+            "bytes": len(text.encode("utf-8")),
+            "preview": content[:2000] + ("…" if len(content) > 2000 else ""),
+            "preview_chars": min(2000, len(content)),
+            "hint": (
+                "完整工具输出已落盘，未进入上下文。需要细节时优先用 run_shell "
+                "（如 jq / head / sed）按需查看该 path，不要把整份大文件读回上下文。"
+            ),
+        }
+
+    async def _maybe_spill_tool_output(
+        self: Any, call: ToolCall, result: ToolResult, content: str
+    ) -> str:
+        """Replace an oversized tool payload with a small on-disk pointer.
+
+        ``read_file`` is deliberately excluded: a model can always re-read a
+        slice with offset/limit, and spilling a read result would create a
+        pointer-to-a-pointer loop when it reads the spill file itself.
+        """
+        if call.name == "read_file" or len(content) < self._tool_spill_threshold():
+            return content
+        try:
+            pointer = await asyncio.to_thread(self._write_spill_file, call, result, content)
+        except Exception:  # disk full/read-only: keep the payload, never fail a turn
+            logger.warning("tool output spill failed", exc_info=True)
+            return content
+        return json.dumps(pointer, ensure_ascii=False)
+
     async def _persist_tool(
         self: Any, call: ToolCall, message_id: int, result: ToolResult, approval: str
     ) -> None:
         result.approval = str(approval or "")
+        self._record_touched_file(call, bool(result.ok))
+        content = await self._maybe_spill_tool_output(
+            call,
+            result,
+            json.dumps(result.payload, ensure_ascii=False, default=str),
+        )
         tool_msg = ChatMessage(
             role="tool",
             name=call.name,
             tool_call_id=call.id,
-            content=json.dumps(result.payload, ensure_ascii=False, default=str),
+            content=content,
             tool_ok=bool(result.ok),
             tool_approval=str(approval or ""),
         )

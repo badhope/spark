@@ -371,6 +371,9 @@ class SparkApp(App):
         if slash is not None and slash.name == "test":
             self.run_worker(self._run_test_slash(slash.args), exclusive=True)
             return
+        if slash is not None and slash.name == "compact":
+            self.run_worker(self._run_compact_slash(slash.args), exclusive=True)
+            return
         if slash is not None and slash.name in {"editor", "vim"}:
             self.run_worker(self._run_editor_slash(slash.args, vim=slash.name == "vim"), exclusive=True)
             return
@@ -526,6 +529,33 @@ class SparkApp(App):
                 self._flush_text(chat)
         self._turn_running = False
         self._update_status()
+
+    async def _run_compact_slash(self, raw_args: str) -> None:
+        """/compact [focus]：手动压缩旧历史，不启动新回合。"""
+        self._turn_running = True
+        self._current_text = ""
+        self._update_status()
+        chat = self.query_one("#chat", RichLog)
+        shown = (f"/compact {raw_args}").strip()
+        chat.write(f"[bold cyan]你[/bold cyan] {rich_escape(shown)}")
+        chat.write("[dim]⏳ 正在压缩上下文…[/dim]")
+        try:
+            compacted = await self.loop_engine._maybe_compact(
+                force=True, focus=raw_args, trigger="manual"
+            )
+            if compacted:
+                chat.write(
+                    "[green]✓ 已压缩上下文："
+                    f"{compacted['before_tokens']} → {compacted['after_tokens']} tokens，"
+                    f"摘要 {compacted['summarized_messages']} 条消息[/green]"
+                )
+            else:
+                chat.write("[yellow]当前没有可压缩的历史，或压缩未产生摘要。[/yellow]")
+        except Exception as exc:  # noqa: BLE001 — TUI 不应因 slash 崩溃
+            chat.write(f"[red]✗ /compact 执行异常：{rich_escape(str(exc))}[/red]")
+        finally:
+            self._turn_running = False
+            self._update_status()
 
     def _flush_text(self, chat: RichLog) -> None:
         if self._current_text:

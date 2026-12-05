@@ -92,6 +92,13 @@ def test_parse_slash_captures_args_and_lowercases() -> None:
     assert cmd.args == "tests/test_math.py"
 
 
+def test_parse_slash_recognizes_compact_focus() -> None:
+    cmd = parse_slash("/compact keep the auth stack trace")
+    assert cmd is not None
+    assert cmd.name == "compact"
+    assert cmd.args == "keep the auth stack trace"
+
+
 # ---------------------------------------------------------------------------
 # 2. /test 处理器：先失败后成功，回灌消息含 traceback
 # ---------------------------------------------------------------------------
@@ -257,3 +264,34 @@ def test_cli_exec_wires_test_slash() -> None:
     assert "parse_slash" in src
     assert "handle_test" in src
     assert "_run_test_mode" in src
+
+
+@pytest.mark.asyncio
+async def test_cli_exec_compact_mode(capsys) -> None:
+    import typer
+
+    from spark.slash import SlashCommand
+    from spark.transport.cli.commands.exec_commands import _run_compact_mode
+
+    class _Loop:
+        def __init__(self) -> None:
+            self.called: tuple[bool, str, str] | None = None
+
+        async def _maybe_compact(self, *, force=False, focus="", trigger=None):
+            self.called = (force, focus, trigger)
+            return {
+                "before_tokens": 1200,
+                "after_tokens": 300,
+                "summarized_messages": 8,
+            }
+
+    loop = _Loop()
+    with pytest.raises(typer.Exit) as exc:
+        await _run_compact_mode(
+            loop, SlashCommand(name="compact", args="keep auth bug"), as_json=False
+        )
+    assert exc.value.exit_code == 0
+    assert loop.called == (True, "keep auth bug", "manual")
+    out = capsys.readouterr().out
+    assert "已压缩上下文" in out
+    assert "keep auth bug" in out

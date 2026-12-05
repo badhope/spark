@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from spark.config import SparkConfig
+from spark.models import ChatMessage
 from spark.store import SessionStore
 from spark.web.server import build_web_server
 
@@ -250,6 +251,45 @@ def test_unknown_slash_still_passes_through(server) -> None:
     assert any(
         e.get("type") in ("text_delta", "turn_end", "tool_start") for e in events
     )
+
+
+def test_compact_slash_manual_with_focus(server, monkeypatch) -> None:
+    """POST /api/chat /compact [focus] 走手动压缩，不启动模型回合。"""
+    _, state, port = server
+
+    async def fake_summarize(self, messages, *, focus=""):
+        return (
+            "## Objective\nManual compact\n## Important Details\nfocus kept\n"
+            "## Work State\n- Active: compact\n## Next Move\nContinue\n"
+            "## Relevant Files\n- auth.py"
+        )
+
+    monkeypatch.setattr("spark.core.compact.Compactor.summarize", fake_summarize)
+    loop = state.loop
+    for i in range(6):
+        state.store.append_message(
+            state.session_id, ChatMessage(role="user", content=f"old user {i}")
+        )
+        state.store.append_message(
+            state.session_id, ChatMessage(role="assistant", content=f"old answer {i}")
+        )
+    loop.history = state.store.load_messages(state.session_id)
+    events = _events_of(port, "/compact keep the auth bug")
+    types = _types(events)
+    assert "compaction" in types
+    compaction = next(e for e in events if e["type"] == "compaction")
+    assert compaction["data"]["trigger"] == "manual"
+    assert compaction["data"]["focus"] == "keep the auth bug"
+    assert any("已压缩上下文" in e.get("text", "") for e in events)
+    assert any(m.role == "summary" for m in state.store.load_messages(state.session_id))
+
+
+def test_commands_api_lists_compact(server) -> None:
+    _, _, port = server
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/commands", timeout=10) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    names = {item["name"] for item in payload["commands"]}
+    assert "compact" in names
 
 
 def test_history_exposes_active_goal_for_resume_banner(server) -> None:

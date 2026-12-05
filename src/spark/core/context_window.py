@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
+from pathlib import Path
 from stat import S_ISREG
 from typing import Any
 
@@ -15,6 +18,27 @@ from spark.models import ChatMessage
 from spark.sandbox import safe_bare_filename
 
 logger = logging.getLogger(__name__)
+
+# Rehydrate the working set after a compaction: the summary keeps the
+# narrative, these filenames keep the coordinates. Bounded so a 32k window
+# never loses all old history to a handful of large files.
+_REHYDRATE_TOOLS = {
+    "read_file": "read",
+    "write_file": "modified",
+    "apply_patch": "modified",
+    "apply_edit": "modified",
+    "notebook_edit": "modified",
+}
+_REHYDRATE_TTL_SECONDS = 1800
+_REHYDRATE_MAX_FILES = 5
+_REHYDRATE_MAX_CHARS = 24_000
+_REHYDRATE_FILE_CHARS = 6_000
+_REHYDRATE_MAX_BYTES = 8 * 1024 * 1024
+_REHYDRATE_SKIP_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz",
+    ".tgz", ".rar", ".7z", ".mp3", ".mp4", ".wav", ".woff", ".woff2", ".ttf",
+    ".pyc", ".so", ".dylib", ".dll", ".exe", ".bin", ".sqlite", ".db",
+}
 
 
 class ContextWindowMixin:
@@ -147,6 +171,21 @@ class ContextWindowMixin:
                 current_tokens += tokens
             elif message.role != "system":
                 older_tokens += tokens
+        rehydrate = self._rehydrate_block()
+        rehydrate_tokens = 0
+        if rehydrate:
+            rehydrate_tokens = int(getattr(self, "_post_compact_tokens", 0))
+            if not rehydrate_tokens:
+                rehydrate_tokens = estimate_message_tokens(
+                    ChatMessage(role="user", content=rehydrate)
+                )
+        # The meter must show the block that will actually be sent next round.
+        used_with_rehydrate = usage["used"] + rehydrate_tokens
+        usage = {
+            **usage,
+            "used": used_with_rehydrate,
+            "percent": round(used_with_rehydrate * 100 / max(1, usage["limit"]), 1),
+        }
         segments = [
             {
                 "kind": "system",
@@ -163,6 +202,11 @@ class ContextWindowMixin:
                 "kind": "summary",
                 "tokens": summary_tokens,
                 "limit": limits.get("summary", 0),
+            },
+            {
+                "kind": "rehydrate",
+                "tokens": rehydrate_tokens,
+                "limit": limits.get("rehydrate", 0),
             },
             {
                 "kind": "history",
@@ -199,6 +243,122 @@ class ContextWindowMixin:
             self._compactor = Compactor(provider=self.provider, cfg=self.cfg, workdir=self.workdir)
         return self._compactor
 
+    def _record_touched_file(self: Any, call: Any, ok: bool) -> None:
+        """Remember the last files a successful read/write touched.
+
+        Called from ``_persist_tool`` (one line, no extra I/O). The actual
+        excerpt is read once, after a compaction, not on every tool call.
+        """
+        action = _REHYDRATE_TOOLS.get(str(getattr(call, "name", "")))
+        if action is None or not ok:
+            return
+        args = getattr(call, "arguments", None)
+        if not isinstance(args, dict):
+            return
+        raw = args.get("path") or args.get("file_path") or args.get("notebook_path")
+        if not isinstance(raw, str) or not raw.strip():
+            return
+        try:
+            resolved = self.registry.ctx.sandbox.resolve(raw)
+        except Exception:  # path escaped / protected / malformed: never fail a turn
+            return
+        if not resolved.is_file():
+            return
+        recent = getattr(self, "_recent_files", None)
+        if recent is None:
+            recent = {}
+            self._recent_files = recent
+        key = str(resolved)
+        recent.pop(key, None)
+        recent[key] = {"path": key, "action": action, "ts": time.monotonic()}
+        while len(recent) > 12:
+            recent.pop(next(iter(recent)))
+
+    def _snapshot_recent_files(self: Any) -> list[dict[str, Any]]:
+        recent = getattr(self, "_recent_files", {}) or {}
+        now = time.monotonic()
+        live = [
+            item
+            for item in recent.values()
+            if now - float(item.get("ts", 0)) <= _REHYDRATE_TTL_SECONDS
+        ]
+        return live[-_REHYDRATE_MAX_FILES:]
+
+    @staticmethod
+    def _read_rehydrate_excerpt(path: Path) -> str:
+        try:
+            if path.suffix.lower() in _REHYDRATE_SKIP_SUFFIXES:
+                return ""
+            if path.stat().st_size > _REHYDRATE_MAX_BYTES:
+                return ""
+            with path.open("r", encoding="utf-8", errors="replace") as handle:
+                text = handle.read(_REHYDRATE_FILE_CHARS + 1)
+        except OSError:
+            return ""
+        if "\x00" in text:
+            return ""
+        if len(text) > _REHYDRATE_FILE_CHARS:
+            text = text[:_REHYDRATE_FILE_CHARS] + "\n…[truncated]"
+        return text
+
+    def _build_post_compact_block(self: Any, snapshot: list[dict[str, Any]]) -> str:
+        if not snapshot:
+            return ""
+        try:
+            workdir = Path(self.workdir).resolve()
+        except OSError:
+            workdir = Path(self.workdir)
+        per_file = min(
+            _REHYDRATE_FILE_CHARS,
+            max(1200, _REHYDRATE_MAX_CHARS // len(snapshot)),
+        )
+        parts = [
+            "<post_compact_files>",
+            "以下文件在本会话压缩前被最近读取或修改。为保证连续性，回填了路径和开头片段；"
+            "内容可能已过期，需要最新内容或完整上下文时请重新读取文件。",
+        ]
+        for item in snapshot:
+            path = Path(str(item.get("path", "")))
+            try:
+                label = str(path.relative_to(workdir))
+            except ValueError:
+                label = str(path)
+            action = "修改" if item.get("action") == "modified" else "读取"
+            excerpt = self._read_rehydrate_excerpt(path)
+            if not excerpt:
+                continue
+            if len(excerpt) > per_file:
+                excerpt = excerpt[:per_file] + "\n…[truncated]"
+            fence = "```"
+            while fence in excerpt:
+                fence += "`"
+            parts.extend(
+                [
+                    "",
+                    f"## {label}（{action}）",
+                    fence,
+                    excerpt.rstrip(),
+                    fence,
+                ]
+            )
+        if len(parts) <= 2:
+            return ""
+        parts.append("</post_compact_files>")
+        block = "\n".join(parts)
+        return block[:_REHYDRATE_MAX_CHARS + 512]
+
+    def _rehydrate_block(self: Any) -> str | None:
+        block = getattr(self, "_post_compact_files_block", None)
+        if not block:
+            return None
+        if time.monotonic() - float(getattr(self, "_post_compact_files_at", 0)) > (
+            _REHYDRATE_TTL_SECONDS
+        ):
+            self._post_compact_files_block = None
+            self._post_compact_tokens = 0
+            return None
+        return block
+
     def _compact_boundary(self: Any) -> int:
         """Index of the first message to keep, or -1 when no safe cut exists.
 
@@ -222,12 +382,21 @@ class ContextWindowMixin:
             boundary -= 1
         return boundary if 0 < boundary < len(self.history) else -1
 
-    async def _maybe_compact(self: Any, *, force: bool = False):
+    async def _maybe_compact(
+        self: Any,
+        *,
+        force: bool = False,
+        focus: str = "",
+        trigger: str | None = None,
+    ):
         """Auto-compact when usage crosses the usable-window water mark.
 
         ``force=True`` is the recovery path for a provider that already returned
         a context-length error: retry the same deterministic boundary/summary
-        once instead of failing the turn.
+        once instead of failing the turn. ``focus`` is an optional manual hint
+        naming facts/files that must survive compaction. ``trigger`` lets the
+        manual and overflow paths share one implementation without mislabeling
+        the event.
         """
         usage = self._usage()
         budget = ContextBudget.from_cfg(self.cfg, self._tool_overhead())
@@ -244,7 +413,14 @@ class ContextWindowMixin:
         if all(m.role == "summary" for m in old_part):
             return None
         compactor = self._get_compactor()
-        summary_text = await compactor.summarize(old_part)
+        # Cheap, deterministic pass before spending a summary call: old large
+        # successful tool outputs become placeholders. This does not drop
+        # messages, so no assistant/tool pair can become orphaned.
+        from spark.core.compact import microcompact_messages
+
+        old_part, elided = microcompact_messages(old_part)
+        clean_focus = (focus or "").strip()[:500]
+        summary_text = await compactor.summarize(old_part, focus=clean_focus)
         if not summary_text:
             return None
         summary_msg = ChatMessage(
@@ -272,16 +448,37 @@ class ContextWindowMixin:
             self._replace_history(self.store.load_messages(self.session_id))
         else:
             self._replace_history([summary_msg, *self.history[boundary:]])
+        # Rehydrate the working set once, from the pre-compaction snapshot.
+        # The block is bounded again by build_context(); this cache only avoids
+        # re-reading files on every subsequent provider round.
+        snapshot = self._snapshot_recent_files()
+        block = (
+            await asyncio.to_thread(self._build_post_compact_block, snapshot)
+            if snapshot
+            else ""
+        )
+        self._post_compact_files_block = block or None
+        self._post_compact_files_at = time.monotonic()
+        rehydrate_tokens = (
+            estimate_message_tokens(ChatMessage(role="user", content=block))
+            if block
+            else 0
+        )
+        self._post_compact_tokens = rehydrate_tokens
         after_usage = self._usage()
         compacted = {
             "before_tokens": before_tokens,
-            "after_tokens": after_usage["used"],
+            "after_tokens": after_usage["used"] + rehydrate_tokens,
             "limit": limit,
             "window": budget.window,
             "usable": budget.usable,
             "compact_at": budget.compact_at,
             "summarized_messages": len(old_part),
-            "trigger": "context_overflow" if force else "threshold",
+            "microcompacted_messages": elided,
+            "rehydrate_files": len(snapshot),
+            "rehydrate_tokens": rehydrate_tokens,
+            "focus": clean_focus,
+            "trigger": trigger or ("context_overflow" if force else "threshold"),
             "usage": after_usage,
         }
         self._notify_safe("compaction", {k: v for k, v in compacted.items() if k != "usage"})

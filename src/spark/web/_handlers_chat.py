@@ -11,6 +11,7 @@ import json as _json
 import logging
 import socket
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -452,6 +453,77 @@ def _run_goal_slash(state, stream: _SSESession, slash) -> bool:
     return True
 
 
+def _run_compact_slash(state, stream: _SSESession, slash) -> bool:
+    """/compact [focus]：手动压缩旧历史，不启动模型回合。"""
+    runtime = state.current_runtime
+    if runtime is None or runtime.loop is None:
+        stream.submit_payload({"type": "turn_error", "text": "agent 尚未就绪，无法压缩上下文"})
+        stream.finish()
+        return True
+    loop = runtime.loop
+    if getattr(stream, "disconnected", False):
+        return True
+    keep = max(2, int(state.cfg.context.keep_recent_messages))
+    if len(loop.history) <= keep:
+        message = "当前对话太短，还没有可压缩的旧历史。"
+        stream.submit_payload({"type": "text_delta", "text": message + "\n"})
+        stream.submit_payload({"type": "turn_end", "text": message})
+        stream.finish()
+        return True
+    if runtime.busy or not runtime.turn_lock.acquire(blocking=False):
+        stream.submit_payload(
+            {"type": "turn_error", "text": "当前有回合正在运行，请等它结束后再 /compact。"}
+        )
+        stream.finish()
+        return True
+
+    runtime.busy = True
+    started = time.monotonic()
+    try:
+        from spark.asyncutil import run_coroutine_sync
+
+        stream.submit_payload({"type": "text_delta", "text": "⏳ 正在压缩上下文…\n"})
+        compacted = run_coroutine_sync(
+            loop._maybe_compact(
+                force=True,
+                focus=slash.args,
+                trigger="manual",
+            ),
+            timeout=180,
+        )
+        if not compacted:
+            message = "当前没有可压缩的历史，或压缩未产生摘要；上下文保持不变。"
+            stream.submit_payload({"type": "text_delta", "text": message + "\n"})
+            stream.submit_payload({"type": "turn_end", "text": message})
+            stream.finish()
+            return True
+
+        duration_ms = max(0, int((time.monotonic() - started) * 1000))
+        data = {**compacted, "duration_ms": duration_ms}
+        stream.submit_payload({"type": "compaction", "data": data})
+        focus = (slash.args or "").strip()
+        message = (
+            f"已压缩上下文：{compacted['before_tokens']} → "
+            f"{compacted['after_tokens']} tokens，摘要 "
+            f"{compacted['summarized_messages']} 条消息"
+            + (f"；保留重点：{focus}" if focus else "")
+            + "。"
+        )
+        stream.submit_payload({"type": "text_delta", "text": message + "\n"})
+        stream.submit_payload({"type": "turn_end", "text": message})
+        stream.finish()
+        return True
+    except Exception as exc:  # noqa: BLE001 — slash 失败不拖垮 SSE
+        logger.warning("/compact 执行失败: %s", exc, exc_info=True)
+        message = f"/compact 执行失败：{exc}"
+        stream.submit_payload({"type": "turn_error", "text": message})
+        stream.finish()
+        return True
+    finally:
+        runtime.busy = False
+        runtime.turn_lock.release()
+
+
 def _dispatch_slash(state, stream: _SSESession, slash) -> bool:
     """/test 之外的内置 slash 分发；返回 True 表示已收尾（调用方直接 return）。"""
     if slash.name in ("plan", "build"):
@@ -460,6 +532,8 @@ def _dispatch_slash(state, stream: _SSESession, slash) -> bool:
         return _run_side_slash(state, stream, slash)
     if slash.name == "goal":
         return _run_goal_slash(state, stream, slash)
+    if slash.name == "compact":
+        return _run_compact_slash(state, stream, slash)
     return False
 
 

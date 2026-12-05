@@ -211,6 +211,26 @@ async def _run_test_mode(loop, sandbox, slash, as_json: bool) -> None:
     raise typer.Exit(1)
 
 
+async def _run_compact_mode(loop, slash, as_json: bool) -> None:
+    """``spark exec /compact [focus]``：手动压缩旧历史。"""
+    compacted = await loop._maybe_compact(
+        force=True, focus=slash.args, trigger="manual"
+    )
+    if as_json:
+        _echo_json({"type": "compaction", "data": compacted})
+    elif compacted:
+        focus = (slash.args or "").strip()
+        typer.echo(
+            f"已压缩上下文：{compacted['before_tokens']} → "
+            f"{compacted['after_tokens']} tokens，摘要 "
+            f"{compacted['summarized_messages']} 条消息"
+            + (f"；保留重点：{focus}" if focus else "")
+        )
+    else:
+        typer.echo("当前没有可压缩的历史，或压缩未产生摘要。")
+    raise typer.Exit(0)
+
+
 async def _run_json_turn(loop, prompt: str) -> None:
     final = ""
     async for event in loop.iter_turn(prompt):
@@ -284,6 +304,9 @@ async def _exec_async(
         slash = parse_slash(prompt)
         if slash is not None and slash.name == "test":
             await _run_test_mode(loop, sandbox, slash, as_json)
+            return
+        if slash is not None and slash.name == "compact":
+            await _run_compact_mode(loop, slash, as_json)
             return
         # H5：自定义命令展开（.spark/commands/*.md）
         try:
