@@ -44,7 +44,9 @@ export const EffortPicker = memo(function EffortPicker() {
   if (isMember || !status?.session_id) return null
   if (!status.capabilities?.reasoning_levels?.length) return null
 
-  const current = MODES.find((mode) => mode.id === (status.effort_mode || "")) ?? MODES[0]
+  const levels = status.capabilities.reasoning_levels
+  const modes = MODES.filter((mode) => !mode.id || levels.includes(mode.id))
+  const current = modes.find((mode) => mode.id === (status.effort_mode || "")) ?? modes[0]
   const label = t(current.label, lang)
   const disabled = streaming || Boolean(approval) || Boolean(question)
 
@@ -90,7 +92,7 @@ export const EffortPicker = memo(function EffortPicker() {
           </div>
 
           <div className="p-1">
-            {MODES.map((mode) => {
+            {modes.map((mode) => {
               const selected = mode.id === current.id
               return (
                 <button
@@ -128,6 +130,9 @@ export const EffortPicker = memo(function EffortPicker() {
             {status.effort_base
               ? t("effort.mode.base", lang, { level: status.effort_base })
               : t("effort.mode.inherited", lang)}
+            {status.last_effort
+              ? ` · ${t("effort.mode.lastUsed", lang, { level: status.last_effort })}`
+              : ""}
           </p>
         </div>
       )}

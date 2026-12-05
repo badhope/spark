@@ -512,7 +512,7 @@ export async function setSessionApprovalMode(
 export async function setSessionEffort(
   sessionId: string,
   mode: string,
-): Promise<{ ok: boolean; effort_base: string; effort_mode: string; turn_effort: string }> {
+): Promise<{ ok: boolean; effort_base: string; effort_mode: string }> {
   return readJson(
     await fetchWithTimeout("/api/sessions/effort", {
       method: "POST",

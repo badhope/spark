@@ -149,7 +149,7 @@ class StatusMixin:
             "approval_mode": runtime.approval_mode if runtime is not None else "",
             "effort_base": self.cfg.agent.effort,
             "effort_mode": runtime.effort_override if runtime is not None else "",
-            "turn_effort": (
+            "last_effort": (
                 str(getattr(loop, "_turn_effort", "") or "")
                 if loop is not None
                 else ""

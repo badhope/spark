@@ -35,6 +35,7 @@ export const ModelReceiptBar = memo(function ModelReceiptBar() {
           ? t("model.receiptFallback", lang, { from: fallbackFrom })
           : t("model.receiptNoFallback", lang)}
       </span>
+      {receipt.effort && <span>{t("model.receiptEffort", lang, { level: receipt.effort })}</span>}
       {latency > 0 && <span>{latency}ms</span>}
       {tokens > 0 && <span>{t("model.receiptTokens", lang, { count: tokens })}</span>}
       {cost != null && <span>${cost.toFixed(4)}</span>}

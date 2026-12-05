@@ -209,12 +209,42 @@ async def test_loop_escalates_after_tool_failure(tmp_path: Path) -> None:
                 ),
                 ChatDelta(type="end"),
             ],
+            [
+                ChatDelta(
+                    type="tool_call",
+                    tool_call=ToolCall(
+                        id="c2", name="read_file", arguments={"path": "still-missing.txt"}
+                    ),
+                ),
+                ChatDelta(type="end"),
+            ],
             [ChatDelta(type="text", text="done"), ChatDelta(type="end")],
         ]
     )
     loop = _loop(tmp_path, provider)
     await loop.run("看看这个文件")
-    assert provider.efforts == ["low", "medium"]
+    assert provider.efforts == ["low", "low", "medium"]
+
+
+@pytest.mark.asyncio
+async def test_loop_single_failure_does_not_escalate(tmp_path: Path) -> None:
+    provider = MockProvider(
+        rounds=[
+            [
+                ChatDelta(
+                    type="tool_call",
+                    tool_call=ToolCall(
+                        id="c1", name="read_file", arguments={"path": "missing.txt"}
+                    ),
+                ),
+                ChatDelta(type="end"),
+            ],
+            [ChatDelta(type="text", text="done"), ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    await loop.run("看看这个文件")
+    assert provider.efforts == ["low", "low"]
 
 
 @pytest.mark.asyncio
@@ -250,3 +280,31 @@ async def test_loop_skips_effort_when_model_declares_none(tmp_path: Path) -> Non
     loop = _loop(tmp_path, provider)
     await loop.run("重构多文件并跑 pytest")
     assert provider.efforts == [None]
+
+
+@pytest.mark.asyncio
+async def test_loop_continuation_keeps_effort(tmp_path: Path) -> None:
+    provider = MockProvider(
+        rounds=[
+            [ChatDelta(type="text", text="working"), ChatDelta(type="end")],
+            [ChatDelta(type="text", text="done"), ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    await loop.run("重构 src/spark/core/loop.py 的并发执行，并跑 pytest 修复失败")
+    await loop.run("继续")
+    assert provider.efforts == ["high", "high"]
+
+
+@pytest.mark.asyncio
+async def test_loop_new_simple_task_downgrades(tmp_path: Path) -> None:
+    provider = MockProvider(
+        rounds=[
+            [ChatDelta(type="text", text="working"), ChatDelta(type="end")],
+            [ChatDelta(type="text", text="hi"), ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    await loop.run("重构 src/spark/core/loop.py 的并发执行，并跑 pytest 修复失败")
+    await loop.run("你好")
+    assert provider.efforts == ["high", "low"]

@@ -135,6 +135,16 @@ def test_device_admin_http_boundary_and_reaudit(tmp_path: Path, monkeypatch) -> 
             base, "/api/plugins", {"action": "disable", "name": "missing"}, token=token, host=host
         )
         assert status == 403, body
+        # Session effort is a chat preference, not a settings mutation: the
+        # device reaches the handler and gets 404 for an unknown session.
+        status, body = _request(
+            base,
+            "/api/sessions/effort",
+            {"session_id": "missing", "mode": "high"},
+            token=token,
+            host=host,
+        )
+        assert status == 404, body
 
         status, granted = _request(
             base,

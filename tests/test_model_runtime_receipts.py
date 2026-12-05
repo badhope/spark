@@ -39,6 +39,7 @@ def test_usage_records_real_call_chain_and_profile_rollup(tmp_path: Path) -> Non
         fallback_from="configured",
         latency_ms=2100,
         cost_usd=0.002,
+        effort="high",
     )
     rows = store.session_usage_by_profile(sid)
     assert len(rows) == 1
@@ -53,6 +54,7 @@ def test_usage_records_real_call_chain_and_profile_rollup(tmp_path: Path) -> Non
     assert last is not None
     assert last["model"] == "actual-fallback"
     assert last["fallback_from"] == "configured"
+    assert last["effort"] == "high"
     assert last["profile_id"] == "p1"
     assert last["latency_ms"] == 2100
     store.close()

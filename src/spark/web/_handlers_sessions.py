@@ -302,10 +302,12 @@ def _handle_sessions_effort(handler: HandlerBase, body: dict) -> None:
     owner = _owner(handler)
     session_id = str(body.get("session_id") or "").strip()
     mode = str(body.get("mode") or "").strip().lower()
+    if mode == "auto":
+        mode = ""
     if not session_id:
         handler._json(400, {"error": "session_id required"})
         return
-    if mode not in {"", "auto", "low", "medium", "high"}:
+    if mode not in {"", "low", "medium", "high"}:
         handler._json(400, {"error": f"invalid effort mode: {mode}"})
         return
     if not _owned(handler, session_id):
@@ -329,6 +331,7 @@ def _handle_sessions_effort(handler: HandlerBase, body: dict) -> None:
         loop._effort_override = mode or None
         loop._turn_effort = None
         loop._turn_effort_set = False
+        loop._reasoning_failure_streak = 0
     handler._json(
         200,
         {
@@ -336,7 +339,6 @@ def _handle_sessions_effort(handler: HandlerBase, body: dict) -> None:
             "session_id": session_id,
             "effort_base": state.cfg.agent.effort,
             "effort_mode": mode,
-            "turn_effort": str(getattr(loop, "_turn_effort", "") or "") if loop else "",
         },
     )
 

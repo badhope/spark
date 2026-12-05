@@ -142,8 +142,8 @@ def test_session_effort_override(web) -> None:
 
     status, body = _request(base, "/api/sessions/effort", {"session_id": sid, "mode": "auto"})
     assert status == 200
-    assert body["effort_mode"] == "auto"
-    assert state.store.get_session(sid)["effort_override"] == "auto"
+    assert body["effort_mode"] == ""
+    assert state.store.get_session(sid)["effort_override"] == ""
 
     status, _ = _request(base, "/api/sessions/effort", {"session_id": sid, "mode": "turbo"})
     assert status == 400

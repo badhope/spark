@@ -8,11 +8,12 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Literal
+from typing import Any
 
-ReasoningLevel = Literal["low", "medium", "high"]
-_RANK = {"low": 0, "medium": 1, "high": 2}
-_BASE = ("low", "medium", "high")
+from spark.capabilities import ReasoningLevel
+
+_ORDER: tuple[ReasoningLevel, ...] = ("low", "medium", "high")
+_RANK = {level: rank for rank, level in enumerate(_ORDER)}
 
 _SIMPLE = re.compile(
     r"^(?:hi|hello|hey|thanks|thank you|你好|您好|嗨|谢谢|多谢|在吗|ok|好的|"
@@ -29,13 +30,27 @@ _EVIDENCE = re.compile(
     r"(?:```|^\s*(?:at |File \"|Traceback|\+|-{3,})|/[\w.-]+/[\w.-]+|\b[\w.-]+\.(?:py|ts|tsx|go|rs|java|sql)\b)",
     re.I | re.M,
 )
+_CONTINUE_CN = re.compile(r"^(?:继续|接着|然后|下一步|修复它|改一下|继续做)")
+_CONTINUE_EN = re.compile(r"^(?:do it|continue|go on|next|fix it|proceed)\b", re.I)
+
+
+def is_continuation(text: str) -> bool:
+    """A short follow-up should inherit the previous turn's effort.
+
+    Without this, a long refactor followed by “继续” would be downgraded to
+    low and lose the depth that the unfinished task still needs.
+    """
+    stripped = (text or "").strip()
+    if not stripped or len(stripped) > 40:
+        return False
+    return bool(_CONTINUE_CN.match(stripped) or _CONTINUE_EN.match(stripped))
 
 
 def classify(text: str) -> ReasoningLevel:
     """Cheap heuristic: greeting/one-liner low, code-heavy or failure high.
 
     No model call and no new dependency. The result is only a starting point;
-    a failed tool round escalates it in :func:`escalate`.
+    two consecutive failed tool rounds escalate it in :func:`escalate`.
     """
     stripped = (text or "").strip()
     if not stripped:
@@ -83,7 +98,7 @@ def initial_effort(
         rank -= 1
     elif difficulty == "high" and rank < 2:
         rank += 1
-    target = _BASE[rank]
+    target = _ORDER[rank]
     if target in levels:
         return target
     # Only odd capability tables (e.g. high+low without medium) reach this.
@@ -105,4 +120,4 @@ def escalate(effort: str | None, caps: Any) -> str | None:
     return min(higher, key=_RANK.get) if higher else effort
 
 
-__all__ = ["ReasoningLevel", "classify", "escalate", "initial_effort"]
+__all__ = ["classify", "escalate", "initial_effort", "is_continuation"]

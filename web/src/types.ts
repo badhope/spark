@@ -65,8 +65,8 @@ export interface Status {
   approval_base?: string
   approval_mode?: string
   effort_base?: "low" | "medium" | "high"
-  effort_mode?: string
-  turn_effort?: "low" | "medium" | "high" | ""
+  effort_mode?: "" | "low" | "medium" | "high"
+  last_effort?: "low" | "medium" | "high" | ""
   env?: Record<string, string>
   display?: DisplayFlags
   model: string
@@ -500,6 +500,7 @@ export interface ProfileBreakdownRow {
 
 export interface ModelCallReceipt {
   model?: string
+  effort?: "low" | "medium" | "high"
   provider?: string
   profile_id?: string
   configured_model?: string

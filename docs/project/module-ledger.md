@@ -19,7 +19,7 @@
 | M12 | MCP 双向桥 | `tools/mcp_bridge.py`、`mcp_registry.py`、`mcp_expose.py` | MCP client/server | `test_mcp*` | badhope | 稳定 |
 | M13 | 编辑与语法门 | `edit/` | apply_patch / AST check | `test_edit*`、`test_apply_patch*` | badhope | 稳定 |
 | M14 | 沙箱与审批策略 | `sandbox.py`、`policy.py` | 四档权限 / allow-prompt-deny | `test_sandbox*`、`test_policy*` | badhope | 稳定 |
-| M15 | 持久化 | `store.py`、`migrations/` | sessions/messages/checkpoints/bg_jobs/effort_override | `test_store*`、迁移测试 | badhope | 稳定 |
+| M15 | 持久化 | `store.py`、`migrations/` | sessions/messages/checkpoints/bg_jobs/effort_override/token_usage.effort | `test_store*`、迁移测试 | badhope | 稳定 |
 | M16 | 记忆系统 | `memory/`、`git_memory.py` | memory_search / auto-extract | `test_memory*` | badhope | 稳定 |
 | M17 | 知识与 Wiki | `knowledge.py`、`wiki.py` | knowledge / wiki API | `test_knowledge*`、`test_web_wiki_api.py` | badhope | 稳定 |
 | M18 | Skills / Hooks / 插件 | `skills.py`、`hooks.py` | skill 扫描 / hook 生命周期 | `test_skills*`、`test_hooks*` | badhope | 演进中（插件执行面需隔离） |

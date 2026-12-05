@@ -302,6 +302,7 @@ const dict = {
     "model.receiptFallback": "回退自 {from}",
     "model.receiptNoFallback": "主模型直连",
     "model.receiptTokens": "{count} tokens",
+    "model.receiptEffort": "强度 {level}",
     "model.receiptCost": "${cost}",
 
     "agent.approval": "执行权限",
@@ -705,6 +706,7 @@ const dict = {
     "effort.mode.highHint": "锁定高档：深度推理，最慢也最贵。",
     "effort.mode.base": "全局基线：{level}；固定档会覆盖本会话的自动路由。",
     "effort.mode.inherited": "当前跟随全局基线自动路由。",
+    "effort.mode.lastUsed": "上一轮实际 {level}",
     "settings.effort": "推理强度基线（effort）",
     "settings.effortDesc": "映射为 reasoning_effort / DeepSeek thinking budget；也是自动路由的基线，任务难度会在此基础上降/升一档",
     "settings.effortLow": "低（快速 / 省 token）",
@@ -1039,6 +1041,7 @@ const dict = {
     "model.receiptFallback": "fallback from {from}",
     "model.receiptNoFallback": "primary direct",
     "model.receiptTokens": "{count} tokens",
+    "model.receiptEffort": "effort {level}",
     "model.receiptCost": "${cost}",
 
     "agent.approval": "Execution permission",
@@ -1442,6 +1445,7 @@ const dict = {
     "effort.mode.highHint": "Locked high: deepest reasoning, slowest and priciest.",
     "effort.mode.base": "Global baseline: {level}; a fixed level overrides auto routing here.",
     "effort.mode.inherited": "Currently following the global baseline with auto routing.",
+    "effort.mode.lastUsed": "last round {level}",
     "settings.effort": "Reasoning Effort Baseline (effort)",
     "settings.effortDesc": "Maps to reasoning_effort / DeepSeek thinking budget; also the baseline for auto routing, which moves one level by task difficulty",
     "settings.effortLow": "Low (fast / token-saving)",

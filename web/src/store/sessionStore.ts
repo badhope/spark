@@ -384,8 +384,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
             ? {
                 ...s.status,
                 effort_base: data.effort_base as Status["effort_base"],
-                effort_mode: data.effort_mode,
-                turn_effort: data.turn_effort as Status["turn_effort"],
+                effort_mode: data.effort_mode as Status["effort_mode"],
               }
             : s.status,
         }))

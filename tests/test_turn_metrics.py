@@ -48,6 +48,7 @@ async def test_metrics_event_and_persistence(tmp_path: Path) -> None:
     assert data["ttft_ms"] is not None
     assert data["total_ms"] >= data["ttft_ms"]
     assert data["render_ms"] is None
+    assert data["provider_runs"][0]["effort"] == "low"
     rows = loop.store.list_turn_metrics(loop.session_id)
     assert len(rows) == 1
     assert rows[0]["metrics"]["version"] == 1

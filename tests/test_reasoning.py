@@ -1,5 +1,5 @@
 from spark.capabilities import ModelCapabilities
-from spark.core.reasoning import classify, escalate, initial_effort
+from spark.core.reasoning import classify, escalate, initial_effort, is_continuation
 
 CAPS = ModelCapabilities()
 
@@ -20,6 +20,14 @@ def test_initial_effort_moves_around_base() -> None:
 def test_fixed_override_never_moves() -> None:
     assert initial_effort("重构多文件并跑 pytest", "low", CAPS, fixed=True) == "low"
     assert initial_effort("你好", "high", CAPS, fixed=True) == "high"
+
+
+def test_continuation_detection() -> None:
+    assert is_continuation("继续")
+    assert is_continuation("继续修复这个 bug")
+    assert is_continuation("go on")
+    assert not is_continuation("你好")
+    assert not is_continuation("重构多文件并跑 pytest")
 
 
 def test_empty_capabilities_sends_no_effort() -> None:
