@@ -566,7 +566,11 @@ class ToolRunnerMixin:
     ) -> dict[str, Any]:
         root = Path(self.workdir) / ".spark" / "tool-outputs"
         folder = root / hashlib.sha1(str(self.session_id).encode()).hexdigest()[:12]
-        folder.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            folder.chmod(0o700)
+        except OSError:
+            pass
         path = self._unique_spill_path(folder, str(call.name))
         record = {
             "tool": call.name,
@@ -579,6 +583,10 @@ class ToolRunnerMixin:
         }
         text = json.dumps(record, ensure_ascii=False, indent=2, default=str)
         path.write_text(text, encoding="utf-8")
+        try:
+            path.chmod(0o600)
+        except OSError:
+            pass
         # Best-effort retention: seven days and at most 200 files per session.
         try:
             files = sorted(

@@ -117,6 +117,8 @@ async def test_large_tool_output_spills_and_read_file_never_spills(tmp_path: Pat
     assert len(pointer["preview"]) == 2_001  # 2000 chars + ellipsis
     spill = Path(tmp_path) / pointer["path"]
     assert spill.is_file()
+    assert spill.stat().st_mode & 0o777 == 0o600
+    assert spill.parent.stat().st_mode & 0o777 == 0o700
     stored = json.loads(spill.read_text(encoding="utf-8"))
     assert stored["payload"]["stdout"] == payload["stdout"]
     assert stored["tool"] == "run_shell"
