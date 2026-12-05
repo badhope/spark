@@ -270,14 +270,20 @@ class TurnControlMixin:
             )
         )
         if batch:
+            failed = False
             async for event in self._run_readonly_batch(tool_calls, verdicts, msg_id):
+                if event.type == "tool_end" and event.result is not None and not event.result.ok:
+                    failed = True
                 yield event
+            self._note_reasoning_outcome(failed)
             return
+        failed = False
         for call, verdict in zip(tool_calls, verdicts, strict=True):
             update_ok: bool | None = None
             async for event in self._run_tool(call, msg_id, verdict=verdict):
                 if event.type == "tool_end" and event.result is not None:
                     update_ok = event.result.ok
+                    failed = failed or not event.result.ok
                 yield event
             if call.name == "update_plan" and update_ok is not False:
                 # plan 事件与「本次更新成功」绑定：
@@ -291,6 +297,7 @@ class TurnControlMixin:
                 if self.registry.plan:
                     async for event in self._maybe_approve_plan(call):
                         yield event
+        self._note_reasoning_outcome(failed)
 
     async def _finalize_turn(self: Any, text: str = ""):
         """收尾；模型只回工具调用、没有可见文本时给用户一个明确出口。"""

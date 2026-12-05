@@ -124,3 +124,26 @@ def test_chat_stream_rejects_unknown_session_without_running(web) -> None:
     )
     assert status == 404
     assert state.session_id == before
+
+
+def test_session_effort_override(web) -> None:
+    base, state, _ = web
+    _, created = _request(base, "/api/sessions/new", {"isolated": True, "title": "effort"})
+    sid = created["session_id"]
+
+    status, body = _request(base, "/api/sessions/effort", {"session_id": sid, "mode": "high"})
+    assert status == 200
+    assert body["effort_mode"] == "high"
+    assert state.store.get_session(sid)["effort_override"] == "high"
+
+    isolated = _request(base, f"/api/status?session_id={sid}")[1]
+    assert isolated["effort_mode"] == "high"
+    assert isolated["effort_base"] == state.cfg.agent.effort
+
+    status, body = _request(base, "/api/sessions/effort", {"session_id": sid, "mode": "auto"})
+    assert status == 200
+    assert body["effort_mode"] == "auto"
+    assert state.store.get_session(sid)["effort_override"] == "auto"
+
+    status, _ = _request(base, "/api/sessions/effort", {"session_id": sid, "mode": "turbo"})
+    assert status == 400

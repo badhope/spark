@@ -140,6 +140,17 @@ class SessionsMixin:
             self._conn.commit()
         return self.get_session(session_id)
 
+
+    def set_session_effort_override(self, session_id: str, mode: str) -> dict | None:
+        """Persist a per-session effort override; empty/auto means inherit."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE sessions SET effort_override = ? WHERE id = ?",
+                (str(mode or ""), session_id),
+            )
+            self._conn.commit()
+        return self.get_session(session_id)
+
     def get_session(self, session_id: str) -> dict | None:
         """Fetch a single session dict, or None if the id is unknown."""
         with self._lock:

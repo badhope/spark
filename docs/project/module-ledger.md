@@ -12,14 +12,14 @@
 | M05 | 回合存储与检查点 | `core/turn_store.py`、`core/checkpoints.py` | turn/checkpoint 持久化 | `test_turn_store*`、`test_checkpoints*` | badhope | 稳定 |
 | M06 | Provider 层 | `providers/`（含 `presets.py`） | `BaseProvider.stream()`；8 种 provider；原生 OpenAI Responses / Anthropic prompt cache | `test_providers*`、`test_provider_presets.py` | badhope | 稳定 |
 | M07 | 模型目录与路由 | `model_catalog.py`、`providers/routing.py` | 模型能力矩阵 / `spark --tier` / `spark route` / `/api/routing/preview` / 成本台账 | `test_model_catalog*`、`test_p1_10_routing.py`、`test_cost_accounting.py` | badhope | 稳定 |
-| M08 | 工具注册表 | `tools/registry.py`、`tools/base.py`、`providers/prompt_tools.py` | 工具 schema / 审批 / 沙箱 / text-only 提示词协议 | `test_tools*`、`test_policy*`、`test_prompt_tools*` | badhope | 稳定 |
+| M08 | 工具注册表 | `tools/registry.py`、`tools/base.py`、`providers/prompt_tools.py` | 工具 schema / 审批 / 沙箱 / text-only 提示词协议 / effort 路由 | `test_tools*`、`test_policy*`、`test_prompt_tools*`、`test_reasoning*` | badhope | 稳定 |
 | M09 | 文件与搜索工具 | `tools/files.py`、`tools/search.py`、`repo_map.py` | read/write/patch/grep/glob | `test_tools_files*`、`test_search*` | badhope | 稳定 |
 | M10 | Shell / PTY / 进程 | `tools/shell.py`、`pty/`、`proc.py` | run_shell / bg_* / pty stream | `test_shell*`、`test_pty*`、`test_proc*` | badhope | 稳定 |
 | M11 | 联网工具 | `tools/web.py` | web_search / web_fetch | `test_web_tools*`、`test_tools_web*` | badhope | 稳定 |
 | M12 | MCP 双向桥 | `tools/mcp_bridge.py`、`mcp_registry.py`、`mcp_expose.py` | MCP client/server | `test_mcp*` | badhope | 稳定 |
 | M13 | 编辑与语法门 | `edit/` | apply_patch / AST check | `test_edit*`、`test_apply_patch*` | badhope | 稳定 |
 | M14 | 沙箱与审批策略 | `sandbox.py`、`policy.py` | 四档权限 / allow-prompt-deny | `test_sandbox*`、`test_policy*` | badhope | 稳定 |
-| M15 | 持久化 | `store.py`、`migrations/` | sessions/messages/checkpoints/bg_jobs | `test_store*`、迁移测试 | badhope | 稳定 |
+| M15 | 持久化 | `store.py`、`migrations/` | sessions/messages/checkpoints/bg_jobs/effort_override | `test_store*`、迁移测试 | badhope | 稳定 |
 | M16 | 记忆系统 | `memory/`、`git_memory.py` | memory_search / auto-extract | `test_memory*` | badhope | 稳定 |
 | M17 | 知识与 Wiki | `knowledge.py`、`wiki.py` | knowledge / wiki API | `test_knowledge*`、`test_web_wiki_api.py` | badhope | 稳定 |
 | M18 | Skills / Hooks / 插件 | `skills.py`、`hooks.py` | skill 扫描 / hook 生命周期 | `test_skills*`、`test_hooks*` | badhope | 演进中（插件执行面需隔离） |

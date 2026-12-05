@@ -292,6 +292,55 @@ def _handle_sessions_rename(handler: HandlerBase, body: dict) -> None:
     handler._json(200, {"ok": True, "status": state.status(state.owner_session_id(_owner(handler)))})
 
 
+def _handle_sessions_effort(handler: HandlerBase, body: dict) -> None:
+    """Switch this session's reasoning effort without touching global config.
+
+    Empty / ``auto`` keeps the task-based router (base from settings);
+    low/medium/high lock every round of this session to that level.
+    """
+    state = _route_state(handler)
+    owner = _owner(handler)
+    session_id = str(body.get("session_id") or "").strip()
+    mode = str(body.get("mode") or "").strip().lower()
+    if not session_id:
+        handler._json(400, {"error": "session_id required"})
+        return
+    if mode not in {"", "auto", "low", "medium", "high"}:
+        handler._json(400, {"error": f"invalid effort mode: {mode}"})
+        return
+    if not _owned(handler, session_id):
+        handler._json(404, {"error": "unknown session"})
+        return
+    runtime = state.runtime_for_account(owner, session_id)
+    if runtime is None:
+        handler._json(404, {"error": "unknown session"})
+        return
+    if runtime.busy:
+        handler._json(409, {"error": "turn running; change effort after it finishes"})
+        return
+
+    updated = state.store.set_session_effort_override(session_id, mode)
+    if updated is None:
+        handler._json(404, {"error": "unknown session"})
+        return
+    runtime.effort_override = mode
+    loop = runtime.loop
+    if loop is not None:
+        loop._effort_override = mode or None
+        loop._turn_effort = None
+        loop._turn_effort_set = False
+    handler._json(
+        200,
+        {
+            "ok": True,
+            "session_id": session_id,
+            "effort_base": state.cfg.agent.effort,
+            "effort_mode": mode,
+            "turn_effort": str(getattr(loop, "_turn_effort", "") or "") if loop else "",
+        },
+    )
+
+
 def _handle_sessions_approval(handler: HandlerBase, body: dict) -> None:
     """Switch this session's tool-approval mode without mutating global config.
 

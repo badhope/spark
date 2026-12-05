@@ -73,6 +73,7 @@ class RuntimesMixin:
             if row:
                 runtime.model_profile_id = str(row.get("model_profile_id") or "")
                 runtime.approval_mode = str(row.get("approval_mode") or "")
+                runtime.effort_override = str(row.get("effort_override") or "")
             runtime.meta_loaded = True
         if runtime is None and create:
             runtime = SessionRuntime(session_id=sid)
@@ -80,6 +81,7 @@ class RuntimesMixin:
             if row:
                 runtime.model_profile_id = str(row.get("model_profile_id") or "")
                 runtime.approval_mode = str(row.get("approval_mode") or "")
+                runtime.effort_override = str(row.get("effort_override") or "")
             runtime.meta_loaded = True
             self._runtimes[sid] = runtime
         return runtime
@@ -432,6 +434,8 @@ class RuntimesMixin:
         if runtime.approval_mode:
             # Explicit session choice wins over the active approval profile.
             loop._approval_override = runtime.approval_mode
+        if runtime.effort_override:
+            loop._effort_override = runtime.effort_override
         return loop
 
 

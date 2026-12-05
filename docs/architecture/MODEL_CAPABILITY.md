@@ -131,6 +131,7 @@ Spark 的 `structured_output` 直接对应前三档的可用子集：
 - L2 上下文：读 `context_window`，决定 compact 阈值与历史预算；
 - L3 工具路由：读 `native_tools`，决定原生 schema / 提示词工具 / 纯聊天；
 - L3 编排：读 `reasoning_levels` + `default_reasoning`，按任务难度选档；
+  M4 的实际路由与失败升档见 `docs/architecture/REASONING_ROUTER.md`；
 - L5 记忆/计划：读 `structured_output`，决定走 JSON / 工具 / 直接降级；
 - L6/L7：只展示模型真实支持的能力，不显示无效开关。
 
@@ -143,4 +144,5 @@ Spark 的 `structured_output` 直接对应前三档的可用子集：
 - `native_tools=false` 时请求体 `tools=None`，且提示词协议能解析出 `ToolCall`；
 - DeepSeek thinking budget 跟随归一化后的档；
 - `structured_output` → instructor mode，`none` 在联网前失败；
-- 档案激活把 capabilities/context_window 同步到运行时。
+- 档案激活把 capabilities/context_window 同步到运行时；
+- M4 路由的固定档/空能力/失败升档见 `tests/test_reasoning.py`、`tests/test_loop.py`。

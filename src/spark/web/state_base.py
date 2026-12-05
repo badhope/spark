@@ -215,6 +215,8 @@ class SessionRuntime:
     model_profile_id: str = ""
     #: Per-session approval override; empty inherits cfg.agent.approval.
     approval_mode: str = ""
+    #: Per-session effort override; empty/auto routes by task, low/medium/high locks it.
+    effort_override: str = ""
     #: Whether model_profile_id/approval_mode were hydrated from the session row.
     meta_loaded: bool = False
     _lease_lock: Any = field(

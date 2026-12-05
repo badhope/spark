@@ -8,6 +8,7 @@ import { useUiStore } from "../store/uiStore"
 import { fetchCommands, fetchFsTree, type SlashCommandInfo } from "../api"
 import { IconFile, IconFolder, IconGlobe, IconMic, IconPaperclip, IconSend, IconStop, IconX } from "./icons"
 import { ApprovalModePicker } from "./ApprovalModePicker"
+import { EffortPicker } from "./EffortPicker"
 import { cls, Spinner } from "./ui"
 import { t } from "../i18n"
 import { useVoiceInput } from "../voice"
@@ -784,6 +785,7 @@ export const Composer = memo(function Composer() {
                 <IconGlobe size={14} />
                 <span className="hidden sm:inline">{t("composer.webSearch", lang)}</span>
               </button>}
+              {!isMember && <EffortPicker />}
               {!isMember && <ApprovalModePicker />}
               <button
                 type="button"

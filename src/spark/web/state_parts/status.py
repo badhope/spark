@@ -147,6 +147,13 @@ class StatusMixin:
             "approval": self._effective_approval(loop),
             "approval_base": self.cfg.agent.approval,
             "approval_mode": runtime.approval_mode if runtime is not None else "",
+            "effort_base": self.cfg.agent.effort,
+            "effort_mode": runtime.effort_override if runtime is not None else "",
+            "turn_effort": (
+                str(getattr(loop, "_turn_effort", "") or "")
+                if loop is not None
+                else ""
+            ),
             "base_url": eff_cfg.provider.base_url,
             "api_key_masked": mask_secret(key),
             "has_api_key": bool(key),

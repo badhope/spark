@@ -64,6 +64,9 @@ export interface Status {
   sandbox_mode?: string
   approval_base?: string
   approval_mode?: string
+  effort_base?: "low" | "medium" | "high"
+  effort_mode?: string
+  turn_effort?: "low" | "medium" | "high" | ""
   env?: Record<string, string>
   display?: DisplayFlags
   model: string

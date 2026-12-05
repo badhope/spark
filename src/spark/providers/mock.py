@@ -43,11 +43,13 @@ class MockProvider:
         self.rounds = list(rounds) if rounds is not None else None
         self.capabilities = capabilities or ModelCapabilities()
         self.calls = 0
+        self.efforts: list[str | None] = []
 
     async def stream(
         self, messages: list[ChatMessage], tools: list[dict], effort: str | None = None
     ) -> AsyncIterator[ChatDelta]:
         self.calls += 1
+        self.efforts.append(effort)
         if self.rounds is not None:
             if self.rounds:
                 batch = self.rounds.pop(0)

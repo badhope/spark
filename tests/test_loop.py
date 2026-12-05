@@ -181,3 +181,72 @@ async def test_loop_parallel_read_round(tmp_path: Path, monkeypatch) -> None:
     assert events[-1].type == "turn_end"
     tools = [m for m in loop.store.load_messages(loop.session_id) if m.role == "tool"]
     assert len(tools) == 2
+
+
+@pytest.mark.asyncio
+async def test_loop_routes_effort_by_task(tmp_path: Path) -> None:
+    provider = MockProvider(rounds=[[ChatDelta(type="text", text="hi"), ChatDelta(type="end")]])
+    loop = _loop(tmp_path, provider)
+    await loop.run("你好")
+    assert provider.efforts == ["low"]
+
+    provider = MockProvider(rounds=[[ChatDelta(type="text", text="ok"), ChatDelta(type="end")]])
+    loop = _loop(tmp_path, provider)
+    await loop.run("重构 src/spark/core/loop.py 的并发执行，并跑 pytest 修复失败")
+    assert provider.efforts == ["high"]
+
+
+@pytest.mark.asyncio
+async def test_loop_escalates_after_tool_failure(tmp_path: Path) -> None:
+    provider = MockProvider(
+        rounds=[
+            [
+                ChatDelta(
+                    type="tool_call",
+                    tool_call=ToolCall(
+                        id="c1", name="read_file", arguments={"path": "missing.txt"}
+                    ),
+                ),
+                ChatDelta(type="end"),
+            ],
+            [ChatDelta(type="text", text="done"), ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    await loop.run("看看这个文件")
+    assert provider.efforts == ["low", "medium"]
+
+
+@pytest.mark.asyncio
+async def test_loop_fixed_effort_never_escalates(tmp_path: Path) -> None:
+    provider = MockProvider(
+        rounds=[
+            [
+                ChatDelta(
+                    type="tool_call",
+                    tool_call=ToolCall(
+                        id="c1", name="read_file", arguments={"path": "missing.txt"}
+                    ),
+                ),
+                ChatDelta(type="end"),
+            ],
+            [ChatDelta(type="text", text="done"), ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    loop._effort_override = "high"
+    await loop.run("看看这个文件")
+    assert provider.efforts == ["high", "high"]
+
+
+@pytest.mark.asyncio
+async def test_loop_skips_effort_when_model_declares_none(tmp_path: Path) -> None:
+    from spark.capabilities import ModelCapabilities
+
+    provider = MockProvider(
+        rounds=[[ChatDelta(type="text", text="ok"), ChatDelta(type="end")]],
+        capabilities=ModelCapabilities(reasoning_levels=[]),
+    )
+    loop = _loop(tmp_path, provider)
+    await loop.run("重构多文件并跑 pytest")
+    assert provider.efforts == [None]

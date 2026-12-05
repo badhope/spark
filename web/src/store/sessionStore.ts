@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import type { ApprovalInfo, GoalState, PlanStep, SessionRow, Status, ToolCall } from "../types"
-import { listSessions, newSession, switchSession, deleteSession, archiveSession, renameSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending, setSessionApprovalMode } from "../api"
+import { listSessions, newSession, switchSession, deleteSession, archiveSession, renameSession, pinSession, cancelTurn, respondApproval, forkSession, answerQuestion, fetchSessionPending, setSessionApprovalMode, setSessionEffort } from "../api"
 import { useChatStore, historyToItems, attachReplayDurations, setDraftSession, type ChatMsg } from "./chatStore"
 import { useSessionRuntimeStore } from "./sessionRuntime"
 import { useUiStore } from "./uiStore"
@@ -44,6 +44,8 @@ interface SessionState {
   handleApproval: (decision: "allow" | "allow_always" | "deny", reason?: string) => Promise<void>
   /** Switch this session's approval mode; null/"" falls back to the baseline. */
   setApprovalMode: (mode: string) => Promise<void>
+  /** auto/"" routes by task; low/medium/high lock this session. */
+  setEffortMode: (mode: string) => Promise<void>
   /** Rebuild approval/question after a full page load, without re-opening a busy stream. */
   restorePending: () => Promise<void>
 }
@@ -370,6 +372,25 @@ export const useSessionStore = create<SessionState>((set, get) => {
         }))
       } catch {
         useUiStore.getState().pushToast("toast.approvalModeFailed", "error")
+      }
+    },
+    setEffortMode: async (mode) => {
+      const sid = get().status?.session_id
+      if (!sid) return
+      try {
+        const data = await setSessionEffort(sid, mode)
+        set((s) => ({
+          status: s.status
+            ? {
+                ...s.status,
+                effort_base: data.effort_base as Status["effort_base"],
+                effort_mode: data.effort_mode,
+                turn_effort: data.turn_effort as Status["turn_effort"],
+              }
+            : s.status,
+        }))
+      } catch {
+        useUiStore.getState().pushToast("toast.effortModeFailed", "error")
       }
     },
     handleApproval: async (decision, reason = "") => {

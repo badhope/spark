@@ -16,6 +16,7 @@ from spark.config import SparkConfig
 from spark.core.context import build_context
 from spark.core.context_budget import ContextSegment
 from spark.core.context_window import ContextWindowMixin
+from spark.core.reasoning import escalate, initial_effort
 from spark.core.subagent_runner import SubagentRunnerMixin
 from spark.core.tokens import estimate_message_tokens
 from spark.core.tool_runner import ToolRunnerMixin
@@ -141,15 +142,23 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         # H4：审批档案覆盖（不突变 cfg，重启/切档案语义一致）
         self._approval_override: str | None = None
         self._apply_approval_profile(cfg)
+        # M4：会话级 effort 覆盖。空/auto = 按任务难度路由；low/medium/high
+        # = 用户锁定的固定档。每轮开始从用户输入重新分类，失败工具轮再升档。
+        self._effort_override: str | None = None
+        self._turn_prompt: str = ""
+        self._turn_effort: str | None = None
+        self._turn_effort_set = False
         # Provider 协议为鸭子类型：测试与第三方 provider 可能不接收 effort 参数。
         # 探测一次签名，仅在支持时透传 effort（保持向后兼容）。
         self._stream_extra: dict[str, str] = {}
+        self._stream_supports_effort = False
         if self.provider is not None:
             try:
                 import inspect
 
                 sig = inspect.signature(self.provider.stream)
-                if "effort" in sig.parameters:
+                self._stream_supports_effort = "effort" in sig.parameters
+                if self._stream_supports_effort:
                     self._stream_extra = {"effort": getattr(self.cfg.agent, "effort", "medium")}
             except (TypeError, ValueError, AttributeError):
                 self._stream_extra = {}
@@ -608,6 +617,9 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
     async def _iter_turn_impl(self, user_text: str, images=None):
         sid_prefix = self.session_id[:8]
         logger.info("turn_start session=%s message=%s", sid_prefix, user_text[:200])
+        self._turn_prompt = user_text or ""
+        self._turn_effort = None
+        self._turn_effort_set = False
         self._notify_safe(
             "turn_start",
             {"session_id": self.session_id, "message": user_text},
@@ -815,6 +827,16 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
         snapshot = await self._turn_graph.aget_state(config)
         if snapshot is None or not snapshot.next:
             raise ValueError(f"no pending turn at thread: {thread_id}")
+        self._turn_prompt = next(
+            (
+                str(m.content or "")
+                for m in reversed(self.history)
+                if m.role == "user" and m.content
+            ),
+            "",
+        )
+        self._turn_effort = None
+        self._turn_effort_set = False
         from spark.otel import start_turn_span
 
         self._otel_span = start_turn_span(
@@ -928,6 +950,49 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
                 ContextSegment("runtime", extra_tokens, extra_tokens)
             )
         return messages
+
+    def _effort_baseline(self) -> tuple[str, bool]:
+        override = str(self._effort_override or "").strip().lower()
+        if override in {"low", "medium", "high"}:
+            return override, True
+        return str(getattr(self.cfg.agent, "effort", "medium") or "medium"), False
+
+    def _reasoning_effort(self) -> str | None:
+        """First round: classify the prompt; later rounds: keep escalated value."""
+        if not self._stream_supports_effort:
+            return None
+        caps = (
+            getattr(self.provider, "capabilities", None)
+            or self.cfg.provider.capabilities
+        )
+        base, fixed = self._effort_baseline()
+        if not self._turn_effort_set:
+            prompt = self._turn_prompt
+            if not prompt:
+                prompt = next(
+                    (
+                        str(m.content or "")
+                        for m in reversed(self.history)
+                        if m.role == "user" and m.content
+                    ),
+                    "",
+                )
+            self._turn_effort = initial_effort(prompt, base, caps, fixed=fixed)
+            self._turn_effort_set = True
+        return self._turn_effort
+
+    def _note_reasoning_outcome(self, failed: bool) -> None:
+        """A failed tool round buys one more level; explicit sessions stay fixed."""
+        if not failed or not self._stream_supports_effort:
+            return
+        _, fixed = self._effort_baseline()
+        if fixed:
+            return
+        caps = (
+            getattr(self.provider, "capabilities", None)
+            or self.cfg.provider.capabilities
+        )
+        self._turn_effort = escalate(self._turn_effort, caps)
 
     async def _stream_round(
         self, messages: list[ChatMessage], buffer: _RoundBuffer
@@ -1054,6 +1119,12 @@ class AgentLoop(ContextWindowMixin, TurnControlMixin, ToolRunnerMixin, SubagentR
             if preflight_error is not None:
                 self._last_round["error"] = preflight_error
             return
+        if self._stream_supports_effort:
+            effort = self._reasoning_effort()
+            if effort:
+                self._stream_extra["effort"] = effort
+            else:
+                self._stream_extra.pop("effort", None)
         messages: list[ChatMessage] = []
         buffer = self._RoundBuffer()
         for attempt in range(2):

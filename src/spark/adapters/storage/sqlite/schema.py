@@ -9,7 +9,7 @@ from pathlib import Path
 class SchemaMixin:
     """Schema and migration methods."""
 
-    SCHEMA_VERSION = 11
+    SCHEMA_VERSION = 12
 
     def _init(self) -> None:
         with self._lock:
@@ -27,7 +27,8 @@ class SchemaMixin:
                     pinned_at INTEGER NOT NULL DEFAULT 0,
                     owner_id TEXT NOT NULL DEFAULT 'admin',
                     model_profile_id TEXT NOT NULL DEFAULT '',
-                    approval_mode TEXT NOT NULL DEFAULT ''
+                    approval_mode TEXT NOT NULL DEFAULT '',
+                    effort_override TEXT NOT NULL DEFAULT ''
                 );
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -281,6 +282,7 @@ class SchemaMixin:
             (9, self._migrate_v9),
             (10, self._migrate_v10),
             (11, self._migrate_v11),
+            (12, self._migrate_v12),
         ):
             if current < version:
                 step()
@@ -369,6 +371,17 @@ class SchemaMixin:
         try:
             self._conn.execute(
                 "ALTER TABLE sessions ADD COLUMN approval_mode TEXT NOT NULL DEFAULT ''"
+            )
+        except sqlite3.OperationalError:
+            # Fresh databases already create the column in _init().
+            pass
+
+
+    def _migrate_v12(self) -> None:
+        """v12: per-session reasoning effort (empty = auto, inherits base)."""
+        try:
+            self._conn.execute(
+                "ALTER TABLE sessions ADD COLUMN effort_override TEXT NOT NULL DEFAULT ''"
             )
         except sqlite3.OperationalError:
             # Fresh databases already create the column in _init().
