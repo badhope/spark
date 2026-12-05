@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from spark.config import SparkConfig
-from spark.core.context import build_context, shrink_structured_summary
+from spark.core.context import _shrink_tool_messages, build_context, shrink_structured_summary
 from spark.core.context_budget import ContextBudget, shrink_text
 from spark.core.loop import AgentLoop
 from spark.core.tokens import estimate_tokens
@@ -219,3 +219,14 @@ def test_overflow_recovery_compacts_retries_and_succeeds(
     assert provider.seen[-1][-1].role == "user"
     assert provider.seen[-1][-1].content == "new question"
     store.close()
+
+
+def test_tool_result_batch_budget_waterfills_without_multiplying_cap() -> None:
+    messages = [ChatMessage(role="tool", content=f"{i}" + "x" * 20000) for i in range(8)]
+    out, clipped = _shrink_tool_messages(messages, cap=1000, total_cap=4000)
+    assert clipped == 8
+    assert sum(estimate_tokens(m.content or "") for m in out) <= 4000
+    small = [ChatMessage(role="tool", content="ok" * 100) for _ in range(5)]
+    out2, clipped2 = _shrink_tool_messages(small, cap=1000, total_cap=4000)
+    assert clipped2 == 0
+    assert [m.content for m in out2] == [m.content for m in small]

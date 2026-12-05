@@ -13,6 +13,7 @@ from spark.core.context import invalidate_system_prompt_cache
 from spark.models import ApprovalRequest, ChatMessage, ToolCall, ToolResult, TurnEvent
 from spark.policy import (
     NEVER_PERSIST_ALLOW,
+    READONLY_TOOLS,
     SHELL_TOOLS,
     WRITE_TOOLS,
     call_signature,
@@ -639,6 +640,77 @@ class ToolRunnerMixin:
             logger.warning("tool output spill failed", exc_info=True)
             return content
         return json.dumps(pointer, ensure_ascii=False)
+
+    #: Pure, local read-only tools can share one round. Network/PR tools, ask
+    #: and plan are deliberately excluded: they either block on a human, change
+    #: visible state, or have remote latency that should stay isolated.
+    _PARALLEL_READONLY = READONLY_TOOLS - {
+        "ask_user",
+        "update_plan",
+        "web_search",
+        "pr_context",
+        "pr_view",
+        "pr_diff",
+        "pr_checks",
+        "pr_review",
+        "repo_context",
+    }
+
+    async def _run_readonly_batch(
+        self: Any,
+        calls: list[ToolCall],
+        verdicts: list[dict[str, Any]],
+        message_id: int,
+    ):
+        """Execute a round's pure read-only calls concurrently, persist in order.
+
+        Tool handlers are allowed to await (MCP/plugin); ``gather`` removes the
+        round-trip serialization. Results and tool messages are written in the
+        original call order, so assistant/tool pairing stays deterministic.
+        """
+        from spark.otel import end_tool_span, start_tool_span
+
+        started = time.monotonic()
+        spans = [
+            start_tool_span(
+                self._otel_span,
+                tool_name=call.name,
+                args_summary=json.dumps(call.arguments, ensure_ascii=False, default=str)[:200],
+            )
+            for call in calls
+        ]
+        for call in calls:
+            yield TurnEvent(type="tool_start", tool_call=call)
+        gate = asyncio.Semaphore(4)
+
+        async def _one(call: ToolCall) -> ToolResult:
+            async with gate:
+                return await self.registry.execute(call)
+
+        results = await asyncio.gather(
+            *(_one(call) for call in calls), return_exceptions=True
+        )
+        for call, verdict, span, result in zip(calls, verdicts, spans, results, strict=True):
+            if isinstance(result, BaseException):
+                result = ToolResult(ok=False, payload={"error": str(result)})
+            if verdict.get("action") == "allow_always" and call.name not in NEVER_PERSIST_ALLOW:
+                self.allow_always.add(call_signature(call))
+            self._finish_tool_execution(
+                call,
+                result,
+                started,
+                json.dumps(call.arguments, ensure_ascii=False, default=str)[:200],
+            )
+            end_tool_span(
+                span,
+                ok=bool(result.ok),
+                approval_label=str(verdict.get("action") or "allow"),
+                latency_ms=int((time.monotonic() - started) * 1000),
+            )
+            await self._persist_tool(
+                call, message_id, result, str(verdict.get("action") or "allow")
+            )
+            yield TurnEvent(type="tool_end", tool_call=call, result=result)
 
     async def _persist_tool(
         self: Any, call: ToolCall, message_id: int, result: ToolResult, approval: str

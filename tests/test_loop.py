@@ -1,10 +1,18 @@
+import asyncio
 from pathlib import Path
 
 import pytest
 
 from spark.config import SparkConfig
 from spark.core.loop import AgentLoop
-from spark.models import ApprovalDecision, ApprovalRequest, ChatDelta, ToolCall
+from spark.models import (
+    ApprovalDecision,
+    ApprovalRequest,
+    ChatDelta,
+    ChatMessage,
+    ToolCall,
+    ToolResult,
+)
 from spark.providers.mock import MockProvider
 from spark.sandbox import WorkdirSandbox
 from spark.store import SessionStore
@@ -107,3 +115,69 @@ async def test_deny_continues_loop(tmp_path: Path) -> None:
     denied = [e for e in events if e.type == "tool_end"][0]
     assert denied.result and denied.result.payload.get("error") == "denied by user"
     assert events[-1].type == "turn_end"
+
+
+@pytest.mark.asyncio
+async def test_readonly_batch_runs_calls_concurrently(tmp_path: Path, monkeypatch) -> None:
+    loop = _loop(tmp_path, MockProvider())
+    active = 0
+    peak = 0
+
+    async def fake_execute(call: ToolCall) -> ToolResult:
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.02)
+        active -= 1
+        return ToolResult(ok=True, payload={"path": call.arguments.get("path", "")})
+
+    monkeypatch.setattr(loop.registry, "execute", fake_execute)
+    msg_id = loop.store.append_message(
+        loop.session_id, ChatMessage(role="assistant", content="read both")
+    )
+    calls = [
+        ToolCall(id="c1", name="read_file", arguments={"path": "a.py"}),
+        ToolCall(id="c2", name="read_file", arguments={"path": "b.py"}),
+    ]
+    events = [
+        event
+        async for event in loop._run_readonly_batch(
+            calls, [{"action": "allow"}, {"action": "allow"}], msg_id
+        )
+    ]
+    assert peak == 2
+    assert [e.type for e in events] == ["tool_start", "tool_start", "tool_end", "tool_end"]
+    persisted = [m for m in loop.store.load_messages(loop.session_id) if m.role == "tool"]
+    assert [m.content for m in persisted] == ['{"path": "a.py"}', '{"path": "b.py"}']
+
+
+@pytest.mark.asyncio
+async def test_loop_parallel_read_round(tmp_path: Path, monkeypatch) -> None:
+    provider = MockProvider(
+        rounds=[
+            [
+                ChatDelta(type="tool_call", tool_call=ToolCall(id="c1", name="read_file", arguments={"path": "a.py"})),
+                ChatDelta(type="tool_call", tool_call=ToolCall(id="c2", name="read_file", arguments={"path": "b.py"})),
+                ChatDelta(type="end"),
+            ],
+            [ChatDelta(type="text", text="done"), ChatDelta(type="end")],
+        ]
+    )
+    loop = _loop(tmp_path, provider)
+    active = 0
+    peak = 0
+
+    async def fake_execute(call: ToolCall) -> ToolResult:
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.02)
+        active -= 1
+        return ToolResult(ok=True, payload={"path": call.arguments["path"], "content": "x"})
+
+    monkeypatch.setattr(loop.registry, "execute", fake_execute)
+    events = await loop.run("read both")
+    assert peak == 2
+    assert events[-1].type == "turn_end"
+    tools = [m for m in loop.store.load_messages(loop.session_id) if m.role == "tool"]
+    assert len(tools) == 2

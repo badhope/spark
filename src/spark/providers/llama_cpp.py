@@ -10,7 +10,6 @@ OpenAI ``tools`` field; MiniCPM5/Qwen XML tool calls are parsed back into
 from __future__ import annotations
 
 import asyncio
-import html
 import json
 import logging
 import os
@@ -21,14 +20,12 @@ from typing import Any, AsyncIterator, cast
 
 from spark.capabilities import ModelCapabilities
 from spark.models import ChatDelta, ChatMessage, ToolCall
+from spark.providers import prompt_tools
 
 logger = logging.getLogger(__name__)
 
 _LT = chr(60)
 _GT = chr(62)
-_TOOL_OPEN = _LT + "tool_call" + _GT
-_TOOL_CLOSE = _LT + "/tool_call" + _GT
-
 _LLM_CACHE: dict[str, Any] = {}
 _LLM_LOCK = threading.Lock()
 
@@ -207,37 +204,11 @@ def _localize_tool_results(messages: list[dict]) -> list[dict]:
 
 
 def _tool_prompt(tools: list[dict]) -> str:
-    if not tools:
-        return ""
-    lines = [
-        "# Tools",
-        "You may call one or more functions to assist with the user query.",
-        "Available functions are inside the tools block:",
-        _LT + "tools" + _GT,
-    ]
-    for tool in tools:
-        fn = tool.get("function") if isinstance(tool, dict) else None
-        if isinstance(fn, dict):
-            lines.append(json.dumps({"type": "function", "function": fn}, ensure_ascii=False))
-    lines.extend([
-        _LT + "/tools" + _GT,
-        "For each call return:",
-        _LT + 'function name="tool_name"' + _GT,
-        _LT + 'param name="argument"' + _GT + "value" + _LT + "/param" + _GT,
-        _LT + "/function" + _GT,
-        "Return only the call block, with no prose around it.",
-    ])
-    return "\n".join(lines)
+    return prompt_tools.render(tools)
 
 
 def _fmt_tool_call(call: ToolCall) -> str:
-    params = "".join(
-        _LT + f'param name="{html.escape(str(k))}"' + _GT
-        + html.escape(json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v)
-        + _LT + "/param" + _GT
-        for k, v in call.arguments.items()
-    )
-    return _LT + f'function name="{html.escape(call.name)}"' + _GT + params + _LT + "/function" + _GT
+    return prompt_tools.format_call(call)
 
 
 def _to_local_messages(messages: list[ChatMessage], tools: list[dict]) -> list[dict]:
@@ -266,55 +237,7 @@ def _to_local_messages(messages: list[ChatMessage], tools: list[dict]) -> list[d
     return out
 
 
-_FUNC_RE = re.compile(_LT + r'function\s+name="([^"^>]+)"\s*' + _GT + r"(.*?)" + _LT + r"/function" + _GT, re.S)
-_PARAM_RE = re.compile(_LT + r'param\s+name="([^"^>]+)"\s*' + _GT + r"(.*?)" + _LT + r"/param" + _GT, re.S)
-_JSON_BLOCK_RE = re.compile(_TOOL_OPEN + r"\s*(\{.*?\})\s*" + _TOOL_CLOSE, re.S)
-_FUNC_EQ_RE = re.compile(_LT + r"function=([^\s>]+)\s*" + _GT + r"(.*?)" + _LT + r"/function" + _GT, re.S)
-_PARAM_EQ_RE = re.compile(_LT + r"parameter=([^\s>]+)\s*" + _GT + r"(.*?)" + _LT + r"/parameter" + _GT, re.S)
-
-
-def _coerce(raw: str) -> Any:
-    text = raw.strip()
-    if text.startswith("<![CDATA[") and text.endswith("]]>"):
-        text = text[9:-3].strip()
-    text = html.unescape(text)
-    try:
-        return json.loads(text)
-    except ValueError:
-        return text
-
-
-def parse_tool_calls(text: str) -> tuple[list[ToolCall], str]:
-    calls: list[ToolCall] = []
-    for m in _FUNC_RE.finditer(text):
-        args = {pm.group(1).strip(): _coerce(pm.group(2)) for pm in _PARAM_RE.finditer(m.group(2))}
-        if m.group(1).strip():
-            calls.append(ToolCall(id=f"call_local_{len(calls)}", name=m.group(1).strip(), arguments=args))
-    for m in _FUNC_EQ_RE.finditer(text):
-        args = {pm.group(1).strip(): _coerce(pm.group(2)) for pm in _PARAM_EQ_RE.finditer(m.group(2))}
-        if m.group(1).strip():
-            calls.append(ToolCall(id=f"call_local_{len(calls)}", name=m.group(1).strip(), arguments=args))
-    for m in _JSON_BLOCK_RE.finditer(text):
-        try:
-            obj = json.loads(m.group(1))
-        except ValueError:
-            continue
-        if not isinstance(obj, dict):
-            continue
-        name = str(obj.get("name") or "").strip()
-        args = obj.get("arguments") or obj.get("parameters") or {}
-        if isinstance(args, str):
-            try:
-                args = json.loads(args)
-            except ValueError:
-                args = {"value": args}
-        if name:
-            calls.append(ToolCall(id=f"call_local_{len(calls)}", name=name, arguments=args if isinstance(args, dict) else {}))
-    cleaned = _FUNC_RE.sub("", text)
-    cleaned = _FUNC_EQ_RE.sub("", cleaned)
-    cleaned = _JSON_BLOCK_RE.sub("", cleaned)
-    cleaned = cleaned.replace(_TOOL_OPEN, "").replace(_TOOL_CLOSE, "").strip()
-    return calls, cleaned
+parse_tool_calls = prompt_tools.parse
 
 
 class LlamaCppProvider:

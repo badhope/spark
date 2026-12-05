@@ -261,6 +261,18 @@ class TurnControlMixin:
         )
         self._append_history(assistant)
         msg_id = self.store.append_message(self.session_id, assistant)
+        batch = (
+            len(tool_calls) > 1
+            and all(
+                verdict.get("action") in {"allow", "allow_always"}
+                and call.name in self._PARALLEL_READONLY
+                for call, verdict in zip(tool_calls, verdicts, strict=True)
+            )
+        )
+        if batch:
+            async for event in self._run_readonly_batch(tool_calls, verdicts, msg_id):
+                yield event
+            return
         for call, verdict in zip(tool_calls, verdicts, strict=True):
             update_ok: bool | None = None
             async for event in self._run_tool(call, msg_id, verdict=verdict):

@@ -30,6 +30,7 @@ from typing import Any, AsyncIterator, NoReturn
 
 from spark.capabilities import ModelCapabilities
 from spark.models import ChatDelta, ChatMessage, ToolCall
+from spark.providers import prompt_tools
 
 logger = logging.getLogger(__name__)
 
@@ -326,6 +327,39 @@ class OpenAICompatProvider:
                 return arg
         return None
 
+    async def _stream_prompt_tools(
+        self,
+        messages: list[ChatMessage],
+        tools: list[dict],
+        effort: str | None,
+    ) -> AsyncIterator[ChatDelta]:
+        """Text-only tool protocol: schemas in prompt, calls parsed from text.
+
+        Buffering is deliberate: a call block must be stripped as a whole before
+        the user sees it. Reasoning is replayed after the response completes so
+        it keeps its logical position before the cleaned answer.
+        """
+        converted = prompt_tools.to_messages(messages, tools)
+        text: list[str] = []
+        reasoning: list[str] = []
+        usage: dict[str, int] | None = None
+        async for delta in self._stream_impl(converted, [], effort):
+            if delta.type == "text" and delta.text:
+                text.append(delta.text)
+            elif delta.type == "reasoning" and delta.text:
+                reasoning.append(delta.text)
+            elif delta.type == "end":
+                usage = delta.usage
+        calls, clean = prompt_tools.parse("".join(text))
+        calls = prompt_tools.allowed(calls, tools)
+        for piece in reasoning:
+            yield ChatDelta(type="reasoning", text=piece)
+        if clean:
+            yield ChatDelta(type="text", text=clean)
+        for call in calls:
+            yield ChatDelta(type="tool_call", tool_call=call)
+        yield ChatDelta(type="end", usage=usage)
+
     async def stream(
         self,
         messages: list[ChatMessage],
@@ -347,7 +381,12 @@ class OpenAICompatProvider:
         with a budget scaled to the effort tier (cache-friendly: the fixed
         system + tools stay a stable prefix, effort only varies the tail).
         """
+        request_tools = list(tools)
         tools, effort = self.normalized_call(tools, effort)
+        prompt_mode = not self.capabilities.native_tools and (
+            bool(request_tools)
+            or any(m.role == "tool" or m.tool_calls for m in messages)
+        )
         # P0-9: OTel span 包裹整个流式调用（含重试），观测模型/effort/时长/结果
         span = None
         try:
@@ -366,7 +405,12 @@ class OpenAICompatProvider:
             span = None
 
         try:
-            async for delta in self._stream_impl(messages, tools, effort):
+            stream = (
+                self._stream_prompt_tools(messages, request_tools, effort)
+                if prompt_mode
+                else self._stream_impl(messages, tools, effort)
+            )
+            async for delta in stream:
                 yield delta
             if span is not None:
                 from opentelemetry.trace import Status, StatusCode

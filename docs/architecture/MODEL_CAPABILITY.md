@@ -41,8 +41,9 @@ class ModelCapabilities(BaseModel):
 - `default_reasoning`：请求档不被模型支持时的回落点；再不行取第一个支持档。
   这是 Codex `ensure_reasoning_effort_supported` + `resolve_reasoning_effort`
   的最小版：**先校验，再归一化，不把非法档发给上游**。
-- `native_tools=false`：Provider 不发送 tools schema。本地 GGUF 仍可由
-  `LlamaCppProvider` 自己走提示词工具解析；远端模型则诚实降级为纯聊天。
+- `native_tools=false`：Provider 不发送 tools schema；改走统一提示词工具协议
+  （schema 进 system prompt，`<tool_call>` 解析回 `ToolCall`）。本地 GGUF
+  与远端 text-only 端点共用 `providers/prompt_tools.py`，不是降级为纯聊天。
 - `structured_output`：只服务 plan/分类/记忆/压缩等控制面节点；聊天正文永远
   是自然语言，不整段 JSON 化。
 - `context_window`：模型真实窗口。`SparkConfig.effective_context_tokens` 优先
@@ -139,7 +140,7 @@ Spark 的 `structured_output` 直接对应前三档的可用子集：
 
 - 未知模型保守推断（不发 effort）、推理模型显式支持；
 - 请求档不被支持时归一化到 default/first；
-- `native_tools=false` 时请求体 `tools=None`；
+- `native_tools=false` 时请求体 `tools=None`，且提示词协议能解析出 `ToolCall`；
 - DeepSeek thinking budget 跟随归一化后的档；
 - `structured_output` → instructor mode，`none` 在联网前失败；
 - 档案激活把 capabilities/context_window 同步到运行时。

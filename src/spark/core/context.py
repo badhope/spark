@@ -331,15 +331,47 @@ def _units(messages: list[ChatMessage]) -> tuple[list[list[ChatMessage]], list[C
     return units, orphans
 
 
+def _tool_token_allocations(lengths: list[int], total_cap: int) -> list[int]:
+    """Water-fill a total token budget: short results first, big ones share rest."""
+    if not lengths:
+        return []
+    remaining = max(0, int(total_cap))
+    allocations = [0] * len(lengths)
+    order = sorted(range(len(lengths)), key=lengths.__getitem__)
+    for pos, idx in enumerate(order):
+        share = remaining // max(1, len(order) - pos)
+        allocation = min(lengths[idx], share)
+        allocations[idx] = allocation
+        remaining = max(0, remaining - allocation)
+    return allocations
+
+
 def _shrink_tool_messages(
-    messages: list[ChatMessage], cap: int
+    messages: list[ChatMessage], cap: int, total_cap: int | None = None
 ) -> tuple[list[ChatMessage], int]:
-    """Clip each tool payload to the same per-message budget; keep the metadata."""
+    """Clip each tool payload to a per-message budget; optionally cap the batch.
+
+    The per-message cap stops one huge result from eating the window. The total
+    cap stops *many* parallel results from multiplying that share. Small results
+    keep their full text (water-fill), so a read-only fan-out does not become a
+    pile of identical truncation notices.
+    """
     clipped = 0
+    allocations = None
+    if total_cap is not None:
+        lengths = [
+            estimate_tokens(m.content or "") if m.role == "tool" and m.content else 0
+            for m in messages
+        ]
+        if sum(lengths) > total_cap:
+            allocations = _tool_token_allocations(lengths, total_cap)
     out: list[ChatMessage] = []
-    for msg in messages:
+    for index, msg in enumerate(messages):
         if msg.role == "tool" and msg.content:
-            shorter = shrink_text(msg.content, cap)
+            limit = cap
+            if allocations is not None:
+                limit = min(limit, allocations[index])
+            shorter = shrink_text(msg.content, limit)
             if shorter != msg.content:
                 clipped += 1
                 msg = msg.model_copy(update={"content": shorter})
@@ -505,8 +537,15 @@ def build_context(
         older, current = conversation, []
 
     tool_cap = max(128, int(budget.usable * 0.08))
-    current, current_clipped = _shrink_tool_messages(current, tool_cap)
-    older, older_clipped = _shrink_tool_messages(older, tool_cap)
+    # Parallel rounds can return many results at once. Keep the current turn's
+    # tool payloads within 35% of usable and older ones within 20%, so the
+    # per-result cap cannot multiply into an unbounded wedge.
+    current, current_clipped = _shrink_tool_messages(
+        current, tool_cap, total_cap=max(256, int(budget.usable * 0.35))
+    )
+    older, older_clipped = _shrink_tool_messages(
+        older, tool_cap, total_cap=max(128, int(budget.usable * 0.20))
+    )
     current_tokens = sum(estimate_message_tokens(m) for m in current)
     available = max(0, budget.input_limit - system_tokens - current_tokens)
 
