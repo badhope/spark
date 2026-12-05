@@ -108,6 +108,23 @@ def test_restore_skips_wal_shm_files(isolated_snapshots) -> None:
     assert (workdir / "sess.db").read_text(encoding="utf-8") == "db-bytes"
 
 
+def test_snapshot_skips_tool_output_spills_but_keeps_commands(isolated_snapshots) -> None:
+    workdir = isolated_snapshots
+    spill = workdir / ".spark" / "tool-outputs" / "abc" / "tool.json"
+    spill.parent.mkdir(parents=True)
+    spill.write_text("x" * 100_000, encoding="utf-8")
+    command = workdir / ".spark" / "commands" / "review.md"
+    command.parent.mkdir(parents=True)
+    command.write_text("review this\n", encoding="utf-8")
+
+    snapshot_id = cp.snapshot_workdir(workdir)
+    manifest = cp._load_manifest(snapshot_id)
+
+    assert "notes.md" in manifest["files"]
+    assert ".spark/commands/review.md" in manifest["files"]
+    assert not any("tool-outputs" in name for name in manifest["files"])
+
+
 def test_restore_collects_per_file_errors_without_aborting(
     isolated_snapshots, monkeypatch
 ) -> None:

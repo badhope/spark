@@ -144,6 +144,10 @@ def _iter_workdir_files(root: Path, excluded_root: Path | None = None):
             if name in SKIP_DIRS:
                 continue
             candidate = current / name
+            # Tool-output spills are large, regenerable runtime artifacts.
+            # They must never bloat every incremental workdir snapshot.
+            if candidate == root / ".spark" / "tool-outputs":
+                continue
             try:
                 resolved = candidate.resolve()
             except OSError:
