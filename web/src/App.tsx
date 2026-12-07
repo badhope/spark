@@ -5,6 +5,7 @@ import { Onboarding } from "./components/Onboarding"
 import Toast from "./components/Toast"
 import { ConfirmDialog } from "./components/ConfirmDialog"
 import { LoginPage } from "./components/LoginPage"
+import { t } from "./i18n"
 import { fetchAuthMe, fetchStatus, getRemoteToken, heartbeatPresence, isAuthError, setRemoteToken } from "./api"
 import type { Status } from "./types"
 import { useChatStore } from "./store/chatStore"
@@ -253,7 +254,7 @@ export default function App() {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center gap-2 bg-canvas text-[12px] text-ink3">
         <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-        {lang === "zh" ? "正在检查登录状态…" : "Checking sign-in…"}
+        {t("app.checkingAuth", lang)}
       </div>
     )
   }

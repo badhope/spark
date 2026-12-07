@@ -67,9 +67,10 @@ export const Header = memo(function Header() {
         <button
           type="button"
           onClick={() => openSettingsAt("model")}
-          title={lang === "zh"
-            ? `${status.session_tokens?.calls ?? 0} 次调用 · 缓存命中 ${((status.session_tokens?.cache_hit_rate ?? 0) * 100).toFixed(1)}%`
-            : `${status.session_tokens?.calls ?? 0} calls · cache ${((status.session_tokens?.cache_hit_rate ?? 0) * 100).toFixed(1)}%`}
+          title={t("header.sessionCostTitle", lang, {
+            calls: status.session_tokens?.calls ?? 0,
+            rate: ((status.session_tokens?.cache_hit_rate ?? 0) * 100).toFixed(1),
+          })}
           className={cls(
             "mr-1 hidden rounded-full border px-2 py-1 font-mono text-[10.5px] tabular-nums transition-colors sm:inline-flex",
             status.session_cost.budget_usd && status.session_cost.spent_usd >= status.session_cost.budget_usd

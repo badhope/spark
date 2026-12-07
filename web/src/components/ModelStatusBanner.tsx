@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { t } from "../i18n"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { modelErrorCodeLabel, modelErrorText } from "../modelErrors"
@@ -38,7 +39,7 @@ export const ModelStatusBanner = memo(function ModelStatusBanner() {
         onClick={() => openSettingsAt("model")}
         className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-warn/40 bg-panel/60 px-2.5 text-[11.5px] font-medium text-warn transition-colors hover:bg-warn/10"
       >
-        <IconSettings size={12} /> {lang === "zh" ? "去配置模型" : "Configure model"}
+        <IconSettings size={12} /> {t("modelStatus.configure", lang)}
       </button>
     </div>
   )

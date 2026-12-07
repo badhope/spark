@@ -1370,7 +1370,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 <div className="flex gap-2">
                   {(["zh", "en"] as const).map((l) => (
                     <Button key={l} variant={lang === l ? "primary" : "outline"} size="sm" onClick={() => setLang(l)}>
-                      {l === "zh" ? t("settings.langZh", lang) : "English"}
+                      {l === "zh" ? t("settings.langZh", lang) : t("settings.langEn", lang)}
                     </Button>
                   ))}
                 </div>

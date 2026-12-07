@@ -173,7 +173,9 @@ export const CommandPalette = memo(function CommandPalette() {
         id: "lang",
         group: t("palette.groupGeneral", lang),
         title: t("palette.switchLang", lang),
-        hint: "",
+        hint: t("palette.switchLangHint", lang, {
+          lang: lang === "zh" ? t("settings.langEn", lang) : t("settings.langZh", lang),
+        }),
         icon: <IconLayers size={15} />,
         run: () => setLang(lang === "zh" ? "en" : "zh"),
       },

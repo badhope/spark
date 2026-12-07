@@ -383,7 +383,7 @@ const ErrorMessage = memo(function ErrorMessage({ msg }: { msg: ChatMsg }) {
         <p className="mt-1.5 whitespace-pre-wrap break-words text-err/90">{copy.message || msg.text}</p>
         {copy.hint && (
           <p className="mt-2 rounded-lg border border-err/20 bg-canvas/50 px-2.5 py-2 text-[12px] leading-relaxed text-ink2">
-            <span className="font-medium text-ink">{lang === "zh" ? "怎么处理：" : "What to do: "}</span>
+            <span className="font-medium text-ink">{t("error.whatToDo", lang)}</span>
             {copy.hint}
           </p>
         )}
@@ -409,7 +409,7 @@ const ErrorMessage = memo(function ErrorMessage({ msg }: { msg: ChatMsg }) {
               onClick={() => openSettingsAt("model")}
               className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-panel2 px-2.5 text-[12px] font-medium text-ink2 transition-colors hover:bg-hover"
             >
-              <IconSettings size={12} /> {lang === "zh" ? "打开模型设置" : "Open model settings"}
+              <IconSettings size={12} /> {t("error.openModelSettings", lang)}
             </button>
           )}
           {info?.detail && (
@@ -419,7 +419,7 @@ const ErrorMessage = memo(function ErrorMessage({ msg }: { msg: ChatMsg }) {
               className="ml-auto inline-flex h-7 items-center gap-1 px-1.5 text-[11px] text-ink3 hover:text-ink"
               aria-expanded={showDetail}
             >
-              {lang === "zh" ? "技术细节" : "Technical details"}
+              {t("error.technicalDetails", lang)}
               <IconChevronDown size={12} className={cls("transition-transform", showDetail && "rotate-180")} />
             </button>
           )}
