@@ -14,17 +14,17 @@ import { t } from "../i18n"
 
 function estimateHeight(m: ChatMsg): number {
   if (m.role === "user") {
-    return 60 + (m.images?.length ?? 0) * 100 + Math.min(m.text.length / 70, 10) * 22
+    return 52 + (m.images?.length ?? 0) * 110 + Math.min(Math.ceil(m.text.length / 40), 12) * 26
   }
   if (m.role === "assistant") {
-    let h = 44
+    let h = 62
     for (const s of m.segments) {
-      if (s.kind === "text") h += 22 + Math.min((s.text.length / 52) * 22, 260)
-      else if (s.kind === "tool") h += 46
-      else if (s.kind === "thinking") h += 38
-      else if (s.kind === "plan") h += 46 + s.steps.length * 30
+      if (s.kind === "text") h += 30 + Math.min(Math.ceil(s.text.length / 38) * 28, 420)
+      else if (s.kind === "tool") h += 58
+      else if (s.kind === "thinking") h += 44
+      else if (s.kind === "plan") h += 60 + s.steps.length * 32
     }
-    return h + (m.streaming ? 20 : 0)
+    return h + (m.streaming ? 22 : 0)
   }
   if (m.role === "error") return 80
   return 44

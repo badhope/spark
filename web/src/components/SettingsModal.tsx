@@ -703,7 +703,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
 
   if (!cfg) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 backdrop-blur-[2px] sm:p-4" onClick={onClose}>
         <div className="settings-shell flex h-[min(92vh,680px)] w-[min(96vw,920px)] items-center justify-center rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]">
           <Spinner size={20} className="text-accent" />
         </div>
@@ -727,7 +727,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <aside
-        className="settings-shell anim-fade flex h-[min(92vh,680px)] w-[min(96vw,920px)] flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
+        className="settings-shell anim-fade flex h-[100dvh] w-full flex-col overflow-hidden border-0 bg-canvas sm:h-[min(92vh,680px)] sm:w-[min(96vw,920px)] sm:rounded-2xl sm:border sm:border-line sm:shadow-[var(--shadow)]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

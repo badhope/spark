@@ -26,7 +26,7 @@ export const ModelReceiptBar = memo(function ModelReceiptBar() {
   return (
     <div
       data-testid="model-receipt"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/70 bg-panel/60 px-3 py-1.5 text-[10.5px] text-ink3"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/70 bg-panel/60 px-3 py-1.5 text-[11px] text-ink3"
     >
       <span className="inline-flex items-center gap-1 font-medium text-ink2">
         <IconClock size={11} /> {t("model.receipt", lang)}
@@ -38,14 +38,16 @@ export const ModelReceiptBar = memo(function ModelReceiptBar() {
           : t("model.receiptNoFallback", lang)}
       </span>
       {receipt.effort && (
+        <span className="hidden sm:inline">
         <span>
           {t("model.receiptEffort", lang, { level: receipt.effort })}
           {reason ? ` · ${t(reason, lang)}` : ""}
         </span>
+        </span>
       )}
-      {latency > 0 && <span>{latency}ms</span>}
-      {tokens > 0 && <span>{t("model.receiptTokens", lang, { count: tokens })}</span>}
-      {cost != null && <span>${cost.toFixed(4)}</span>}
+      {latency > 0 && <span className="hidden sm:inline">{latency}ms</span>}
+      {tokens > 0 && <span className="hidden sm:inline">{t("model.receiptTokens", lang, { count: tokens })}</span>}
+      {cost != null && <span className="hidden sm:inline">${cost.toFixed(4)}</span>}
     </div>
   )
 })

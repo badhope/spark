@@ -118,7 +118,7 @@ const UserMessage = memo(function UserMessage({ msg, actions }: { msg: ChatMsg; 
             ))}
           </div>
         )}
-        <div className="bubble-user anim-msg rounded-[16px] rounded-br-[6px] border px-4 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words text-[var(--user-bubble-text)]">
+        <div className="bubble-user anim-msg rounded-[16px] rounded-br-[6px] border px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap break-words text-[var(--user-bubble-text)]">
           {msg.text}
         </div>
         <div className="mt-1 flex justify-end gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
@@ -326,7 +326,13 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
             )}
           </div>
         </div>
-        <div className="min-w-0 space-y-1">
+        <div
+          className={cls(
+            "min-w-0 space-y-1 rounded-2xl bg-panel/75 px-3.5 py-3 ring-1 ring-line/55",
+            // 纯文本回复贴合内容宽度，带工具/计划/思考的回合保持整行，避免步骤卡被挤窄
+            segments.every((s) => s.kind === "text") && "w-fit max-w-full",
+          )}
+        >
           {segments.map((seg, i) => (
             <SegmentRenderer key={i} seg={seg} streaming={msg.streaming && i === segments.length - 1} />
           ))}
