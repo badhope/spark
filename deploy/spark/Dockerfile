@@ -1,6 +1,6 @@
-# Spark 1.5.3 accounts build — low-memory server image.
+# Spark 1.5.4 accounts build — low-memory server image.
 # Build context is the repository root:
-#   docker build -f deploy/spark/Dockerfile -t spark:1.5.3-accounts .
+#   docker build -f deploy/spark/Dockerfile -t spark:1.5.4-accounts .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

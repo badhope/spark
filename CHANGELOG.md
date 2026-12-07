@@ -3,6 +3,12 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.4] - 2026-12-07
+
+### Fixed
+
+- 缺失的静态资源不再回退到 `index.html`：此前 `/assets/index-<旧哈希>.js` 这类已删除的包会以 `200 text/html` 返回，浏览器按 JS 解析直接白屏，且带 `immutable` 缓存头把错误钉死。现在 `/assets/*` 与带扩展名的路径一律 404（`no-store`），只有无扩展名的 SPA 路由才回 index。
+
 ## [1.5.3] - 2026-12-07
 
 ### Added

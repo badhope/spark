@@ -790,6 +790,12 @@ def build_handler_class(html: str):
                         self.end_headers()
                         self.wfile.write(data)
                         return
+                    # 缺资源必须 404，绝不能回 index.html：旧版本页面/缓存里
+                    # 引用的 assets/index-<旧哈希>.js 会被当作 HTML 以 200 返回，
+                    # 浏览器按 JS 解析直接白屏，且 immutable 头会把错误结果钉在缓存里。
+                    if rel.startswith("assets/") or Path(rel).suffix:
+                        self._bytes(404, b'{"error": "not found"}', "application/json", cache="no-store")
+                        return
                 self._html(path)
                 return
             if path == "/api/auth/me":
