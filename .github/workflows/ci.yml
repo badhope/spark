@@ -24,6 +24,8 @@ jobs:
         run: lint-imports
       - name: Architecture map is current
         run: python scripts/arch_map.py --check
+      - name: Frontend API types match OpenAPI contract
+        run: python scripts/gen_api_types.py --check
       - name: Tests
         run: pytest -q
       - name: W2 domain/app coverage gate

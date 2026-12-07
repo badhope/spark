@@ -427,7 +427,8 @@ def _enclosing_container(source: bytes, node, language_name: str) -> str:
     return ""
 
 
-def _iter_source_files(root: Path, *, max_files: int = MAX_FILES):
+def iter_source_files(root: Path, *, max_files: int = MAX_FILES):
+    """遍历可解析的源码文件（唯一实现：跳过依赖目录/点目录、限大小与数量）。"""
     import os
 
     count = 0
@@ -526,7 +527,7 @@ def build_symbol_graph(root: Path, *, max_files: int = MAX_FILES) -> SymbolGraph
     if not root.exists():
         return graph
     raw_calls: list[dict[str, Any]] = []
-    for path in _iter_source_files(root, max_files=max_files):
+    for path in iter_source_files(root, max_files=max_files):
         graph.scanned_files += 1
         symbols, calls = _parse_file(root, path)
         graph.symbols.extend(symbols)

@@ -27,7 +27,7 @@ BAR_WIDTH = 40
 
 
 @dataclass
-class Segment:
+class ProfileSlice:
     kind: str
     label: str
     tokens: int
@@ -46,7 +46,7 @@ class Segment:
 class ContextProfile:
     total: int
     limit: int
-    segments: list[Segment] = field(default_factory=list)
+    segments: list[ProfileSlice] = field(default_factory=list)
     waste_signals: list[str] = field(default_factory=list)
     usable: int = 0
     compact_at: int = 0
@@ -100,11 +100,11 @@ def profile_context(
         else 0
     )
 
-    segments: list[Segment] = []
+    segments: list[ProfileSlice] = []
     if system_tokens:
-        segments.append(Segment("system", "system prompt", system_tokens))
+        segments.append(ProfileSlice("system", "system prompt", system_tokens))
     if agents_tokens:
-        segments.append(Segment("agents", "AGENTS.md / CLAUDE.md", agents_tokens))
+        segments.append(ProfileSlice("agents", "AGENTS.md / CLAUDE.md", agents_tokens))
 
     waste: list[str] = []
     read_paths: dict[str, int] = {}
@@ -121,10 +121,10 @@ def profile_context(
             label = "assistant: " + " + ".join(
                 f"{c.name}" for c in m.tool_calls
             )
-            segments.append(Segment("assistant", label, tok, getattr(m, "id", None)))
+            segments.append(ProfileSlice("assistant", label, tok, getattr(m, "id", None)))
         else:
             label = f"{m.role}: {(m.content or '')[:56].replace(chr(10), ' ')}"
-            segments.append(Segment(m.role, label, tok, getattr(m, "id", None)))
+            segments.append(ProfileSlice(m.role, label, tok, getattr(m, "id", None)))
         if tok > effective_context_limit(cfg) * 0.25:
             mid = getattr(m, "id", None) or "?"
             waste.append(f"单条消息 #{mid} 占上限 {round(tok * 100 / max(1, effective_context_limit(cfg)))}%（考虑拆分/精简）")

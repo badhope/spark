@@ -1,7 +1,7 @@
 {
   "name": "spark-web",
   "private": true,
-  "version": "1.5.5",
+  "version": "1.5.6",
   "license": "SEE LICENSE IN ../LICENSE",
   "type": "module",
   "scripts": {
@@ -9,7 +9,8 @@
     "build": "npm run check:i18n && tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "gen:api-types": "python3 ../scripts/gen_api_types.py"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.17",

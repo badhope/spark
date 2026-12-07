@@ -20,11 +20,12 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from spark.symbol_graph import MAX_FILES, iter_source_files
+
 logger = logging.getLogger(__name__)
 
-MAX_FILES_SCANNED = 400
+MAX_FILES_SCANNED = MAX_FILES  # 与 symbol_graph 的遍历上限保持同一常量
 MAX_RESULTS = 50
-MAX_FILE_BYTES = 512_000
 
 _EXT_LANG = {
     ".py": "python",
@@ -107,31 +108,6 @@ def _load_language(name: str):
     except Exception as exc:  # pragma: no cover - 环境差异
         logger.debug("tree-sitter %s unavailable: %s", name, exc)
     return None
-
-
-def _iter_source_files(root: Path, limit: int = MAX_FILES_SCANNED):
-    """遍历源码文件；跳过依赖目录与点目录，防止扫进 node_modules。"""
-    skip = {
-        "node_modules", ".git", "dist", "build", ".venv", "venv",
-        "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache",
-    }
-    count = 0
-    for path in root.rglob("*"):
-        if count >= limit:
-            return
-        if not path.is_file():
-            continue
-        if any(part in skip for part in path.parts):
-            continue
-        if path.suffix.lower() not in _EXT_LANG:
-            continue
-        try:
-            if path.stat().st_size > MAX_FILE_BYTES:
-                continue
-        except OSError:
-            continue
-        count += 1
-        yield path
 
 
 def _definitions_in(path: Path, symbol: str) -> list[dict[str, Any]]:
@@ -255,7 +231,7 @@ def find_symbol(
     definitions: list[dict[str, Any]] = []
     references: list[dict[str, Any]] = []
     scanned = 0
-    for path in _iter_source_files(root):
+    for path in iter_source_files(root, max_files=MAX_FILES_SCANNED):
         scanned += 1
         if mode in {"definition", "both"}:
             definitions.extend(_definitions_in(path, symbol))

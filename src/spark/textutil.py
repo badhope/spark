@@ -27,3 +27,24 @@ def tokenize(text: str) -> list[str]:
             else:
                 tokens.extend(raw[i : i + 2] for i in range(len(raw) - 1))
     return tokens
+
+
+def render_budgeted_block(
+    tag: str, intro: str, pieces: list[str], max_chars: int
+) -> str:
+    """把若干片段包进 ``<tag>`` 并做字符预算截断。
+
+    知识库注入与语义代码索引注入共用同一算法：空结果返回空串、按顺序
+    累加直到超预算、超出即停（不切断单条片段，避免半句上下文）。
+    """
+    if not pieces:
+        return ""
+    lines = [f"<{tag}>", intro]
+    used = 0
+    for piece in pieces:
+        if used + len(piece) > max_chars:
+            break
+        lines.append(piece)
+        used += len(piece)
+    lines.append(f"</{tag}>")
+    return "\n".join(lines)

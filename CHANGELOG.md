@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.6] - 2026-12-07
+
+### Added
+
+- 设置页与模型档案页的 provider 下拉改为读 `GET /api/providers/presets`：合法清单只留后端一份，前端 `providerOptions.ts` 退化为「值 → i18n key」文案映射，查不到的 provider 直接显示原值而不会消失。后端新增 provider 时前端零改动。
+- 模型档案编辑器新增预设 chips：点一下即填充 provider / base_url / model / 名称 / Key 环境变量，仍可手改；接口失败时静默降级为纯手填，不阻塞设置页。
+- 补三条 SSE 长连接契约测试：环外 cursor 重连返回 `reset_required`、带 cursor 重连只补缺口并以 `done` 收尾、空闲长连接按 `HEARTBEAT_SECS` 发 keep-alive。
+
+### Changed
+
+- `build_context_block` 的知识库块与语义代码块合并为 `textutil.render_budgeted_block`，两处不再各写一遍「包 tag + 预算截断」。
+- 源码遍历只保留 `symbol_graph.iter_source_files` 一份（跳过依赖目录、限大小与数量），`tools/symbols.py` 改为复用，删掉自己那套 `rglob` 与重复跳目录集合。
+- 新增 import-linter 契约 `os-sandbox-is-mechanism`：`tools/os_sandbox.py` 只做平台机制包装，不得反过来读策略，避免「要不要沙箱」出现第二个决策点。
+
 ## [1.5.5] - 2026-12-07
 
 ### Added

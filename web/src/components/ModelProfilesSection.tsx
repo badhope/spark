@@ -4,14 +4,16 @@ import {
   activateModelProfile,
   deleteModelProfile,
   fetchConfig,
+  fetchProviderPresets,
   listModelProfiles,
   saveModelProfile,
   testModelProfile,
 } from "../api"
+import type { ProviderPreset } from "../api"
 import { Badge, Button, Field, Select, Spinner, TextArea, TextInput, cls } from "./ui"
 import { IconChevronDown, IconKey, IconLayers, IconPlus, IconStethoscope, IconTrash, IconX } from "./icons"
 import { t } from "../i18n"
-import { PROVIDER_OPTIONS } from "../providerOptions"
+import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useUiStore } from "../store/uiStore"
 
 type Lang = "zh" | "en"
@@ -108,15 +110,12 @@ function splitCommas(raw: string): string[] {
   return raw.split(",").map((item) => item.trim()).filter(Boolean)
 }
 
-function providerLabel(provider: string, lang: Lang): string {
-  const pair = PROVIDER_OPTIONS.find(([value]) => value === provider)
-  return pair ? t(pair[1], lang) : provider
-}
-
 function ProfileEditor({
   draft,
   lang,
   saving,
+  presets,
+  providers,
   onChange,
   onCancel,
   onSave,
@@ -124,6 +123,8 @@ function ProfileEditor({
   draft: ProfileDraft
   lang: Lang
   saving: boolean
+  presets: ProviderPreset[]
+  providers: string[]
   onChange: (patch: Partial<ProfileDraft>) => void
   onCancel: () => void
   onSave: () => void
@@ -154,14 +155,50 @@ function ProfileEditor({
           <IconX size={13} />
         </Button>
       </div>
+      {presets.length > 0 && (
+        <div className="mt-2.5">
+          <p className="text-[10.5px] text-ink3">{t("model.presetHint", lang)}</p>
+          <div className="mt-1.5 -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" data-testid="model-preset-row">
+            {presets.map((preset) => {
+              const label = lang === "en" ? preset.label_en || preset.label : preset.label
+              const active = draft.base_url.trim() === preset.base_url
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  title={preset.note || preset.base_url}
+                  data-testid={`model-preset-${preset.id}`}
+                  onClick={() =>
+                    onChange({
+                      provider: preset.provider,
+                      base_url: preset.base_url,
+                      model: preset.model,
+                      name: draft.name.trim() ? draft.name : label,
+                      api_key_env: draft.api_key_env || preset.api_key_env,
+                    })
+                  }
+                  className={cls(
+                    "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] transition-colors",
+                    active
+                      ? "border-accent/60 bg-accent/10 text-ink"
+                      : "border-line bg-panel2/40 text-ink2 hover:border-accent/40 hover:text-ink",
+                  )}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
       <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
         <Field label={t("model.profileName", lang)}>
           <TextInput value={draft.name} onChange={(e) => onChange({ name: e.target.value })} placeholder={t("model.profileNamePh", lang)} />
         </Field>
         <Field label={t("model.provider", lang)}>
           <Select value={draft.provider} onChange={(e) => onChange({ provider: e.target.value })}>
-            {PROVIDER_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>{t(label, lang)}</option>
+            {providers.map((value) => (
+              <option key={value} value={value}>{providerLabel(value, lang)}</option>
             ))}
           </Select>
         </Field>
@@ -278,6 +315,8 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
   const [notice, setNotice] = useState<Notice | null>(null)
   const [probes, setProbes] = useState<Record<string, ProbeState>>({})
   const [draft, setDraft] = useState<ProfileDraft | null>(null)
+  const [presets, setPresets] = useState<ProviderPreset[]>([])
+  const [providerNames, setProviderNames] = useState<string[]>(() => Object.keys(PROVIDER_LABELS))
   const requestConfirm = useUiStore((state) => state.requestConfirm)
 
   const load = useCallback(async () => {
@@ -295,6 +334,21 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
   useEffect(() => {
     void load()
   }, [load])
+
+  // 预设来自后端 /api/providers/presets；失败就安静降级为纯手填，不阻塞档案页。
+  useEffect(() => {
+    let alive = true
+    void fetchProviderPresets()
+      .then((data) => {
+        if (!alive) return
+        setPresets(data.presets || [])
+        if (data.providers?.length) setProviderNames(data.providers)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
 
   function openNew() {
     setDraft(emptyDraft())
@@ -447,6 +501,8 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
                 draft={draft}
                 lang={lang}
                 saving={busy === "save"}
+                presets={presets}
+                providers={providerNames}
                 onChange={patchDraft}
                 onCancel={() => setDraft(null)}
                 onSave={() => void handleSave()}

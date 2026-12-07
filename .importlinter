@@ -176,3 +176,13 @@ source_modules =
     spark.core
 forbidden_modules =
     spark.tools
+
+[importlinter:contract:os-sandbox-is-mechanism]
+name = os_sandbox 只做机制包装，不读策略（是否沙箱由 sandbox.py 决策）
+type = forbidden
+source_modules =
+    spark.tools.os_sandbox
+forbidden_modules =
+    spark.sandbox
+    spark.policy
+    spark.tools.shell

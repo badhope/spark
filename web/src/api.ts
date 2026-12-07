@@ -526,6 +526,24 @@ export async function listModelProfiles(): Promise<{ profiles: ModelProfile[] }>
   return readJson(await fetchWithTimeout("/api/models"))
 }
 
+/** 后端唯一的 provider 预设表。前端不再维护第三份名单，只做展示与填充。 */
+export interface ProviderPreset {
+  id: string
+  label: string
+  label_en?: string
+  provider: string
+  base_url: string
+  model: string
+  api_key_env: string
+  native?: boolean
+  tier?: string
+  note?: string
+}
+
+export async function fetchProviderPresets(): Promise<{ providers: string[]; presets: ProviderPreset[] }> {
+  return readJson(await fetchWithTimeout("/api/providers/presets"))
+}
+
 export async function activateModelProfile(id: string): Promise<{ status: Status }> {
   return readJson(
     await fetchWithTimeout("/api/models/activate", {

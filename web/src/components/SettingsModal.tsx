@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { FullConfig, HookEntry, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
-import { discoverModels, fetchConfig, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
+import { discoverModels, fetchConfig, fetchProviderPresets, saveSettings, testConnection, fetchDiagnostics, runSelfHeal, savePermissionRules, deletePermissionRule, setDemoMode, type HealthRow, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
 import ModelProfilesSection from "./ModelProfilesSection"
 import ModelRuntimeCard from "./ModelRuntimeCard"
@@ -10,7 +10,7 @@ import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput,
 import { BrandMark } from "./BrandMark"
 import { IconCheck, IconChevronDown, IconCommand, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
-import { PROVIDER_OPTIONS } from "../providerOptions"
+import { PROVIDER_OPTIONS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
@@ -242,6 +242,19 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   }, [settingsQuery, settingsGroups, activeGroup.key])
   const activeTabs = settingsGroups.find((group) => group.key === activeGroup.key)?.tabs ?? activeGroup.tabs
   const [cfg, setCfg] = useState<FullConfig | null>(null)
+  // provider 的合法取值以后端 /api/providers/presets 为准；旧的前端清单只留文案映射。
+  const [providerNames, setProviderNames] = useState<string[]>([])
+  useEffect(() => {
+    let alive = true
+    void fetchProviderPresets()
+      .then((data) => {
+        if (alive && data.providers?.length) setProviderNames(data.providers)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
   const [probe, setProbe] = useState<ProbeResult | null>(null)
   const [discovered, setDiscovered] = useState<ModelDiscoveryResult | null>(null)
   const [discoveryBusy, setDiscoveryBusy] = useState(false)
@@ -948,8 +961,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     setProbe(null)
                     setCfg((c) => (c ? { ...c, provider: { ...c.provider, name: e.target.value } } : c))
                   }}>
-                    {PROVIDER_OPTIONS.map(([value, label]) => (
-                      <option key={value} value={value}>{t(label, lang)}</option>
+                    {(providerNames.length > 0 ? providerNames : PROVIDER_OPTIONS.map(([value]) => value)).map((value) => (
+                      <option key={value} value={value}>{providerLabel(value, lang)}</option>
                     ))}
                   </Select>
                 </Field>

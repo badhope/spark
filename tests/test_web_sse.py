@@ -450,3 +450,90 @@ def test_sse_keeps_replay_ring_after_disconnect() -> None:
         session.abort()
     assert [item["seq"] for item in recorded] == [1, 2]
     assert [item["type"] for item in recorded] == ["text_delta", "tool_start"]
+
+
+class _FakeRuntime:
+    """最小 runtime：只实现 serve_session_events 用到的三个接口。"""
+
+    def __init__(self, events: list[dict], *, reset: bool = False, busy: bool = True) -> None:
+        self._events = events
+        self._reset = reset
+        self.busy = busy
+
+    def events_after(self, after_seq: int) -> tuple[list[dict], bool]:
+        if self._reset:
+            return [], True
+        return [dict(item) for item in self._events if int(item.get("seq") or 0) > after_seq], False
+
+
+class _FakeState:
+    def __init__(self, runtime: _FakeRuntime) -> None:
+        self.legacy_sse = False
+        self._runtime = runtime
+
+    def runtime_for(self, session_id: str) -> _FakeRuntime | None:
+        return self._runtime
+
+
+class _FakeHandler:
+    def __init__(self) -> None:
+        self.wfile = RecordingWriter()
+        self.close_connection = False
+        self.headers: list[tuple[str, str]] = []
+
+    def send_response(self, status: int) -> None:
+        self.status = status
+
+    def send_header(self, key: str, value: str) -> None:
+        self.headers.append((key, value))
+
+    def end_headers(self) -> None:
+        return None
+
+    def _json(self, status: int, payload: dict) -> None:  # pragma: no cover - 不该走到
+        raise AssertionError(f"unexpected json response {status}")
+
+
+def test_session_stream_reconnect_with_stale_cursor_asks_reset() -> None:
+    """断线超过重放环（cursor 落在环外）时必须让前端重拉历史，而不是静默续上。"""
+    from spark.web.session_stream import serve_session_events
+
+    handler = _FakeHandler()
+    state = _FakeState(_FakeRuntime([{"seq": 9, "type": "text_delta", "text": "x"}], reset=True))
+    serve_session_events(handler, state, "s-1", after_seq=1)
+    payloads = handler.wfile.data()
+    assert [p["type"] for p in payloads] == ["reset_required"]
+    assert payloads[0]["session_id"] == "s-1"
+
+
+def test_session_stream_reconnect_replays_missed_frames_then_done() -> None:
+    """带 cursor 重连只补发缺口，并以 done 收尾（60s 断线后重连的核心契约）。"""
+    from spark.web.session_stream import serve_session_events
+
+    handler = _FakeHandler()
+    runtime = _FakeRuntime(
+        [
+            {"seq": 2, "type": "text_delta", "text": "a"},
+            {"seq": 3, "type": "tool_start", "tool": {"id": "t", "name": "x", "arguments": {}}},
+            {"seq": 4, "type": "done"},
+        ]
+    )
+    serve_session_events(handler, _FakeState(runtime), "s-1", after_seq=1)
+    frames = handler.wfile.frames()
+    assert [f["data"]["seq"] for f in frames] == [2, 3, 4]
+    assert frames[-1]["data"]["type"] == "done"
+    assert [(f["id"]) for f in frames] == ["2", "3", "4"]
+
+
+def test_session_stream_keepalive_on_idle_long_connection(monkeypatch) -> None:
+    """空闲长连接按 HEARTBEAT_SECS 发注释帧，防中间层 60s 掐流。"""
+    from spark.web import session_stream
+
+    monkeypatch.setattr(session_stream, "HEARTBEAT_SECS", 0.05)
+    monkeypatch.setattr(session_stream, "POLL_SECS", 0.01)
+    monkeypatch.setattr(session_stream, "MAX_STREAM_SECS", 0.4)
+    handler = _FakeHandler()
+    session_stream.serve_session_events(handler, _FakeState(_FakeRuntime([])), "s-1", 0)
+    raw = b"".join(handler.wfile.chunks)
+    assert b": keep-alive\n\n" in raw
+    assert handler.close_connection is False
