@@ -14,7 +14,7 @@ import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { ModelReceiptBar } from "../components/ModelReceiptBar"
 import { RightPanel } from "../components/RightPanel"
 import { Spinner } from "../components/ui"
-import { IconGlobe, IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
+import { IconChevronDown, IconGlobe, IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
 import { ProfilePage } from "./ProfilePage"
 import { ConversationSidebar } from "./ConversationSidebar"
 
@@ -29,6 +29,7 @@ const BrowserPanel = lazy(() => import("../components/BrowserPanel"))
 export const PlatformShell = memo(function PlatformShell({ mobile, recovering = false }: { mobile: boolean; recovering?: boolean }) {
   const page = useUiStore((s) => s.platformPage)
   const setPage = useUiStore((s) => s.setPlatformPage)
+  const openSettingsAt = useUiStore((s) => s.openSettingsAt)
   const openSettings = useUiStore((s) => s.openSettings)
   const sidebarOpen = useUiStore((s) => s.sidebarOpen)
   const status = useSessionStore((s) => s.status)
@@ -144,7 +145,16 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold text-ink">{currentTitle}</p>
-                <p className="truncate text-[10px] text-ink3">{status?.model || "连接中…"}</p>
+                <button
+                  type="button"
+                  onClick={() => openSettingsAt("model")}
+                  title="切换模型"
+                  aria-label="切换模型"
+                  className="-ml-1 flex min-h-[26px] max-w-full items-center gap-1 truncate rounded px-1 text-left text-[11px] text-ink3 hover:bg-hover hover:text-ink2 active:bg-selected"
+                >
+                  <span className="truncate">{status?.model || "连接中…"}</span>
+                  <IconChevronDown size={10} className="shrink-0 opacity-70" />
+                </button>
               </div>
               <ContextMeter />
               {!isMember && (

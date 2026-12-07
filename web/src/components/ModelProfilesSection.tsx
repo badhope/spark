@@ -272,7 +272,8 @@ function ProfileEditor({
 export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActivated }: Props) {
   const [profiles, setProfiles] = useState<ModelProfile[]>([])
   const [loading, setLoading] = useState(true)
-  const [open, setOpen] = useState(false)
+  // 档案是切换模型的实际入口，默认展开，避免“改了没反应”的错觉
+  const [open, setOpen] = useState(true)
   const [busy, setBusy] = useState("")
   const [notice, setNotice] = useState<Notice | null>(null)
   const [probes, setProbes] = useState<Record<string, ProbeState>>({})
@@ -487,7 +488,7 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
                         </p>
                       </div>
                       {!profile.active && (
-                        <Button size="sm" variant="outline" onClick={() => void handleActivate(profile)} disabled={Boolean(busy)}>
+                        <Button size="sm" variant="outline" className="shrink-0 whitespace-nowrap" onClick={() => void handleActivate(profile)} disabled={Boolean(busy)}>
                           {activating ? <Spinner size={11} /> : null}
                           {t("model.profileActivate", lang)}
                         </Button>

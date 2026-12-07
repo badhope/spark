@@ -505,6 +505,9 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       apiKeyEnvRef.current = data.config.provider.api_key_env ?? ""
       if (data.mcp_errors && data.mcp_errors.length > 0) {
         setNotice(t("settings.savedWithMcpErrors", lang, { errors: data.mcp_errors.join("; ") }))
+      } else if (data.status?.model && data.status.model !== data.config.provider.model) {
+        // 当前会话被模型档案接管：配置已写入，但立即生效要激活档案，避免"改了没反应"的错觉
+        setNotice(t("settings.savedProfileOverride", lang, { name: data.status.model }))
       } else {
         setNotice(t("settings.saved", lang))
       }
@@ -867,7 +870,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
             </div>
 
         {/* 内容 */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-4 pb-10 sm:pb-4">
           {notice && (
             <div className="mb-3 flex items-start justify-between gap-2 rounded-lg border border-line bg-panel2 px-3 py-2 text-xs text-ink2">
               <span className="break-words">{notice}</span>

@@ -55,7 +55,7 @@ export const Composer = memo(function Composer() {
   // happen together (chatStore.cancel only aborts the fetch).
   const cancel = useSessionStore((s) => s.handleCancel)
   const status = useSessionStore((s) => s.status)
-  const openSettings = useUiStore((s) => s.openSettings)
+  const openSettingsAt = useUiStore((s) => s.openSettingsAt)
   const lang = useUiStore((s) => s.lang)
   const appendVoice = useCallback(
     (text: string) => {
@@ -817,7 +817,7 @@ export const Composer = memo(function Composer() {
               ) : (
                 <button
                   type="button"
-                  onClick={openSettings}
+                  onClick={() => openSettingsAt("model")}
                   title={t("common.currentModel", lang)}
                   className="ml-1 hidden max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2 transition-colors hover:bg-selected sm:inline-flex"
                 >

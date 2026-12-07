@@ -181,7 +181,18 @@ export function ConversationSidebar({
           <span className={cls("h-1.5 w-1.5 shrink-0 rounded-full", streaming ? "bg-warn breathe" : "bg-ok")} />
           <span className="truncate">{streaming ? "正在执行任务" : "运行正常"}</span>
           <span className="text-line2">·</span>
-          <span className="min-w-0 truncate">{status?.model || "未配置模型"}</span>
+          {onOpenSettings ? (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="切换模型"
+              className="-ml-1 min-w-0 truncate rounded px-1 text-left text-ink3 hover:bg-hover hover:text-ink2"
+            >
+              {status?.model || "未配置模型"}
+            </button>
+          ) : (
+            <span className="min-w-0 truncate">{status?.model || "未配置模型"}</span>
+          )}
         </div>
         <button
           type="button"
