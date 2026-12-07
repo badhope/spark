@@ -3,6 +3,23 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.0] - 2026-12-07
+
+### Changed
+
+- 控制流以**线上实际运行的实现**为准完成合并：`AgentLoop` 拆为 `core/llm_round.py`（单轮调用）、`core/usage.py`（token 计账）、`core/turn_state.py`（可序列化回合状态），LangGraph 状态机（`core/graph.py`）成为唯一真相源，手写 while 循环彻底移除。
+- 状态类型统一为 `AgentTurnState`，`turn_state.py` 保留 `AgentTurnState = TurnState` 别名，两条导入路径都可用。
+- 新增 `ports/` 端口层（`ExecSandbox`、index、mcp、patch），工具经协议边界访问沙箱；存储层拆为 `sessions.py` + `messages.py` + `checkpoints.py`。
+- 退役 `spark/app/agent`（`src/spark` 零引用），`tests/test_app_agent_fake.py` 改为模块级 skip 保留历史。
+- 前端补齐线上产物携带的 8 个 i18n 键（错误卡片引导、模型配置按钮、成本提示、语言切换提示、登录探测文案），并把这些硬编码中文全部换成 `t()`。
+
+### Verified
+
+- 后端 **59 passed**（graph_routing / langgraph_path / turn_recovery / domain_ports / loop / checkpoints / startup_imports / turn_metrics / control_report / web_port / cli_transport_relay / symbol_graph）。
+- 线上 SQLite 三库 schema 比对无漂移：多出的 `compact_from / keywords / forked_from / checklist / checkpoint_id` 五列均由既有 `ALTER TABLE` 补列产生。
+- 前端 `npm run build` 通过，i18n gate **743 keys aligned / 689 `t()` resolved**，无硬编码中文 UI。
+- 镜像 `spark:1.5.0-accounts` 部署，容器 healthy，首页与 `/_ops/health` 均 200。
+
 ## [1.4.0] - 2026-12-03
 
 ### Added

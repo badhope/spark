@@ -38,9 +38,9 @@ ssh "${SSH_OPTS[@]}" "$HOST" "set -e
   sudo -n mkdir -p /opt/spark/backups
   sudo -n tar czf /opt/spark/backups/src-\$stamp.tar.gz -C /opt/spark/src --exclude=spark/spark-runtime.tar.gz .
   sudo -n tar xzf /tmp/spark-src-\$stamp.tgz -C /opt/spark
-  sudo -n docker tag spark:1.4.0-accounts spark:1.4.0-accounts.bak-\$stamp 2>/dev/null || true
+  sudo -n docker tag spark:1.5.0-accounts spark:1.5.0-accounts.bak-\$stamp 2>/dev/null || true
   cd /opt/spark
-  sudo -n docker build -f deploy/spark/Dockerfile -t spark:1.4.0-accounts .
+  sudo -n docker build -f deploy/spark/Dockerfile -t spark:1.5.0-accounts .
   cd deploy/spark
   sudo -n docker compose up -d --no-deps spark
   rm -f /tmp/spark-src-\$stamp.tgz
