@@ -72,7 +72,7 @@ export const Header = memo(function Header() {
             rate: ((status.session_tokens?.cache_hit_rate ?? 0) * 100).toFixed(1),
           })}
           className={cls(
-            "mr-1 hidden rounded-full border px-2 py-1 font-mono text-[10.5px] tabular-nums transition-colors sm:inline-flex",
+            "mr-1 hidden rounded-full border px-2 py-1 font-mono text-[11px] tabular-nums transition-colors sm:inline-flex",
             status.session_cost.budget_usd && status.session_cost.spent_usd >= status.session_cost.budget_usd
               ? "border-err/40 bg-err/10 text-err"
               : "border-line bg-panel2 text-ink2 hover:bg-hover",

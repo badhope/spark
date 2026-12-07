@@ -580,7 +580,7 @@ export const Composer = memo(function Composer() {
 
   return (
     <div
-      className={cls("border-t border-line bg-canvas px-3 pt-2 pb-3 sm:px-4", dragging && "pt-0")}
+      className={cls("border-t border-line bg-canvas px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-4", dragging && "pt-0")}
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -593,7 +593,7 @@ export const Composer = memo(function Composer() {
           <span className="rounded-lg bg-panel px-4 py-2 text-sm font-medium text-accent shadow-lg">{t("composer.dropImage", lang)}</span>
         </div>
       )}
-      <div className="mx-auto max-w-[860px]">
+      <div className="mx-auto max-w-[860px] xl:max-w-[980px]">
         {files.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {files.map((file, i) => (
@@ -735,10 +735,10 @@ export const Composer = memo(function Composer() {
                 ? t("composer.placeholderStreaming", lang)
                 : t(isMember ? "composer.memberPlaceholder" : "composer.placeholder", lang)
             }
-            className="block max-h-[200px] min-h-[4rem] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14px] leading-relaxed outline-none placeholder:text-ink3 sm:min-h-0"
+            className="block max-h-[200px] min-h-[4rem] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14.5px] leading-relaxed outline-none placeholder:text-ink3 sm:min-h-0"
           />
           <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
-            <div className="flex min-w-0 items-center gap-1">
+            <div className="composer-toolbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pr-2 [&>*]:shrink-0">
               <button
                 type="button"
                 title={t("composer.attachFileHint", lang)}
@@ -778,7 +778,7 @@ export const Composer = memo(function Composer() {
                   useUiStore.getState().pushToast(next ? "toast.webSearchOn" : "toast.webSearchOff", "info")
                 }}
                 className={cls(
-                  "flex h-9 items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium transition-colors sm:h-8",
+                  "flex h-9 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium transition-colors sm:h-8",
                   webSearch ? "bg-accent-soft text-accent" : "text-ink3 hover:bg-hover hover:text-ink",
                 )}
               >
@@ -803,7 +803,7 @@ export const Composer = memo(function Composer() {
                   }
                 }}
                 className={cls(
-                  "flex h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors sm:h-8",
+                  "flex h-9 items-center gap-1 rounded-lg px-2 text-[11.5px] font-semibold transition-colors sm:h-8",
                   vimEnabled ? "bg-accent-soft text-accent" : "text-ink3 hover:bg-hover hover:text-ink",
                 )}
               >
@@ -811,7 +811,7 @@ export const Composer = memo(function Composer() {
                 {vimEnabled && <span className="rounded bg-panel px-1 font-mono text-[9px]">{vimMode === "normal" ? "N" : "I"}</span>}
               </button>
               {model && (isMember ? (
-                <span className="ml-1 max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2">
+                <span className="ml-1 hidden max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2 sm:inline-flex">
                   {modelLabel}
                 </span>
               ) : (
@@ -819,13 +819,13 @@ export const Composer = memo(function Composer() {
                   type="button"
                   onClick={openSettings}
                   title={t("common.currentModel", lang)}
-                  className="ml-1 max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2 transition-colors hover:bg-selected"
+                  className="ml-1 hidden max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2 transition-colors hover:bg-selected sm:inline-flex"
                 >
                   {modelLabel}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <span className="hidden text-[11px] text-ink3 md:block">{t("common.enterSend", lang)}</span>
               {streaming ? (
                 <button

@@ -40,10 +40,10 @@
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Cascadia Code",
     "Liberation Mono", monospace;
   /* 排版尺度：统一 8pt 网格，避免各处随手写 px 导致层级塌陷 */
-  --text-xs: 11.5px;
-  --text-sm: 12.5px;
-  --text-base: 13.5px;
-  --text-md: 15px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15.5px;
   --text-lg: 18px;
   --text-xl: 24px;
   --text-2xl: 32px;
@@ -448,8 +448,8 @@ button:disabled {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: break-word;
-  font-size: 0.9375rem;
-  line-height: 1.7;
+  font-size: 1rem;
+  line-height: 1.75;
 }
 .md-body > :first-child { margin-top: 0; }
 .md-body > :last-child { margin-bottom: 0; }
@@ -1139,6 +1139,13 @@ body::after {
 }
 
 
+
+/* 输入区工具条在窄屏横滑，不换行、不遮内容。 */
+.composer-toolbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.composer-toolbar::-webkit-scrollbar { display: none; }
 
 @media (max-width: 640px) {
   html { -webkit-text-size-adjust: 100%; }

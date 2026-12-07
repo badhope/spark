@@ -3,6 +3,15 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.1] - 2026-12-07
+
+### Changed
+
+- 前端界面舒适度整体上调：字号令牌抬高（`xs 12 / sm 13 / base 14 / md 15.5`），Markdown 正文由 15px 提到 16px、行高 1.75；消息流左右留白加大，会话列表行标题 13.5px、元信息 11.5px，工作区为 `workspace` 时不再重复展示文件条。
+- 输入区工具条改为单行横滑（`composer-toolbar`，隐藏滚动条），窄屏不再换行挤压；底部适配 `env(safe-area-inset-bottom)`，全面屏机型不再贴边。
+- 右侧工作台标签字号 10.5→11.5px、图标 12→13px、点击区加宽；空目录态补一行引导文案（`rightPanel.emptyDirHint`）。
+- 顶栏会话成本字号 10.5→11px。
+
 ## [1.5.0] - 2026-12-07
 
 ### Changed

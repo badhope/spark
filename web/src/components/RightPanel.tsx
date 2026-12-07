@@ -158,10 +158,10 @@ export const RightPanel = () => {
         <div className="flex flex-1 items-center gap-1">
           {(
             [
-              ["files", "workbench.files", <IconFolder key="f" size={12} />],
-              ["changes", "workbench.changes", <IconFileDiff key="c" size={12} />],
-              ["terminal", "workbench.terminal", <IconTerminal key="t" size={12} />],
-              ["browser", "workbench.browser", <IconGlobe key="b" size={12} />],
+              ["files", "workbench.files", <IconFolder key="f" size={13} />],
+              ["changes", "workbench.changes", <IconFileDiff key="c" size={13} />],
+              ["terminal", "workbench.terminal", <IconTerminal key="t" size={13} />],
+              ["browser", "workbench.browser", <IconGlobe key="b" size={13} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -169,7 +169,7 @@ export const RightPanel = () => {
               type="button"
               onClick={() => setTab(key)}
               className={cls(
-                "flex items-center gap-0.5 rounded-[7px] px-1.5 py-1.5 text-[10.5px] font-medium transition-colors duration-150 sm:gap-1",
+                "flex items-center gap-1 rounded-[7px] px-2 py-1.5 text-[11.5px] font-medium transition-colors duration-150 sm:gap-1",
                 tab === key ? "bg-panel3 text-ink" : "text-ink3 hover:bg-hover hover:text-ink2",
               )}
               title={t(label, lang)}
@@ -246,7 +246,8 @@ export const RightPanel = () => {
             ) : (entries ?? []).length === 0 ? (
               <div className="flex flex-col items-center gap-1.5 px-2 py-10 text-center">
                 <IconFolder size={20} className="text-ink3 opacity-60" />
-                <p className="text-[11px] text-ink3">{t("rightPanel.emptyDir", lang)}</p>
+                <p className="text-[12px] font-medium text-ink2">{t("rightPanel.emptyDir", lang)}</p>
+                <p className="mt-1 max-w-[240px] text-center text-[11px] leading-relaxed text-ink3">{t("rightPanel.emptyDirHint", lang)}</p>
               </div>
             ) : visibleEntries.length === 0 ? (
               <div className="flex flex-col items-center gap-1.5 px-2 py-10 text-center">

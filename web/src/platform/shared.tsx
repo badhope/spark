@@ -137,7 +137,7 @@ export function SessionRowItem({
         onClick={() => onOpen(row.id)}
         className={cls(
           "flex min-w-0 flex-1 items-center gap-3 overflow-hidden px-2.5 text-left",
-          dense ? "py-2" : "py-2.5",
+          dense ? "py-1.5" : "py-2",
         )}
       >
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-panel2 text-ink3">
@@ -145,14 +145,14 @@ export function SessionRowItem({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+            <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink">
               {row.title && row.title !== "untitled" ? row.title : "未命名会话"}
             </span>
             {archived && (
               <span className="shrink-0 rounded border border-line px-1 text-[9px] leading-4 text-ink3">已归档</span>
             )}
             {unread && (
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="未读" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-accent" title="未读" />
             )}
             {running && (
               <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium text-ok">
@@ -161,16 +161,13 @@ export function SessionRowItem({
               </span>
             )}
           </span>
-          <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-ink3">
-            {showWorkdir && (
+          <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-ink3/85">
+            {showWorkdir && baseName(row.workdir) !== "workspace" && (
               <>
                 <IconFolder size={11} className="shrink-0" />
                 <span className="truncate">{baseName(row.workdir)}</span>
-                <span className="text-line2">·</span>
               </>
             )}
-            <span className="truncate">{row.model}</span>
-            <span className="text-line2">·</span>
             <span className="shrink-0">{timeAgo(row.updated_at)}</span>
           </span>
         </span>
