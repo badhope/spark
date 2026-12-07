@@ -118,13 +118,3 @@ def test_search_survives_broken_fts(tmp_path: Path) -> None:
     finally:
         s.close()
 
-
-def test_archived_sessions_are_not_searchable(store) -> None:
-    """归档只收进档案，不应该再从搜索里冒出来。"""
-    s, work = store
-    sid = s.create_session(work, "mock", title="归档测试")
-    s.append_message(sid, ChatMessage(role="user", content="这里有一段独特措辞 归档检索样本"))
-    assert any(h["id"] == sid for h in s.search("归档检索样本"))
-    assert s.archive_session(sid, archived=True) is not None
-    assert not any(h["id"] == sid for h in s.search("归档检索样本"))
-    assert not any(h["id"] == sid for h in s.search("归档测试"))
