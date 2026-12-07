@@ -38,7 +38,7 @@ TAR_HOSTS = {
     if item.strip()
 }
 MAX_TAR_BYTES = 60_000_000
-TAG = "1.5.7-accounts"
+TAG = "1.5.8-accounts"
 _JOB_LOCK = threading.Lock()
 _JOB: dict[str, Any] = {
     "id": "",

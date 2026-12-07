@@ -568,7 +568,19 @@ def _dispatch_turn(
     """
     if stream.disconnected:
         return
-    with runtime.turn_lock:
+    # 同一会话的回合必须串行；并发提交直接 409 语义的 turn_error，
+    # 不排队——排队会让第二个标签页静默等上几分钟，比明确拒绝更糟。
+    if not runtime.turn_lock.acquire(blocking=False):
+        stream.submit_payload(
+            {
+                "type": "turn_error",
+                "code": "session_busy",
+                "text": "这个会话还有一轮回复没结束；等它跑完，或新开一个会话再发。",
+            }
+        )
+        stream.finish()
+        return
+    try:
         if stream.disconnected:
             return
         if turn_loop is not runtime.loop:
@@ -629,6 +641,8 @@ def _dispatch_turn(
         finally:
             runtime.busy = False
             turn_loop.registry.disabled_tools = set()
+    finally:
+        runtime.turn_lock.release()
 
 
 def _stream_failure_exit(
