@@ -680,7 +680,27 @@ class OpenAICompatProvider:
             async for delta in self._empty_answer_fallback(messages, tools, effort):
                 yield delta
             return
+        hint = _truncated_answer_hint(
+            state["text_seen"], bool(tool_acc), state["finish_reason"]
+        )
+        if hint:
+            yield ChatDelta(type="text", text=hint)
         yield ChatDelta(type="end", usage=state["usage"] or None)
+
+def _truncated_answer_hint(
+    text_seen: int, has_tools: bool, finish_reason: str | None
+) -> str | None:
+    """思考型模型把整轮预算烧在 reasoning 上时正文为空，必须说清原因。
+
+    ``length`` 之外的原因（例如 content_filter）不在这里编故事。
+    """
+    if text_seen or has_tools or finish_reason != "length":
+        return None
+    return (
+        "（这一轮的输出被 max_tokens 截断了：思考内容耗尽了预算，正文为空。"
+        "调大输出上限，或把问题拆小一点再试。）"
+    )
+
 
 def _collect_usage(chunk: Any, reported_usage: dict[str, int]) -> None:
     """流尾 usage 帧（choices 为空、usage 有值）先提取，提取失败静默跳过。"""

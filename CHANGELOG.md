@@ -3,6 +3,17 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.9] - 2026-12-08
+
+### Added
+
+- `scripts/model_matrix.py`：同一 OpenAI 兼容端点上跑 5 项任务（基础回答 / 工具调用 / 严格 JSON / 6000 字长文取暗号 / 多轮指令跟随），含网络抖动退避重试。实测 6 个模型，产出 `Spark-模型矩阵-2026-12-08.md`。
+- `scripts/prod_smoke.py` 增加断线重连段：中途丢弃 SSE 再带 cursor 续流，并验证取消后同一会话还能正常开新回合。
+
+### Fixed
+
+- 思考型模型把预算烧在 `reasoning_content` 上、正文为空且 `finish_reason=length` 时，前端原来只显示空气泡。现在明确回一句“输出被 max_tokens 截断，正文为空”，并提示调大上限；有工具调用或正常正文时不插入该提示。
+
 ## [1.5.8] - 2026-12-07
 
 ### Fixed

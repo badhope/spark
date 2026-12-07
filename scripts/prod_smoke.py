@@ -124,6 +124,66 @@ def complex_task(session: requests.Session) -> dict:
     return {"events": len(events), "tools": tools}
 
 
+def reconnect(session: requests.Session) -> dict:
+    """断线重连：中途丢弃 SSE，再用 cursor 续上同一轮，必须补缺口并收尾。"""
+    new = session.post(f"{BASE}/api/sessions/new", json={"isolated": True, "title": "smoke-reconnect"})
+    new.raise_for_status()
+    sid = str((new.json() or {}).get("session_id") or "")
+    assert sid, "isolated session id missing"
+
+    last_seq = 0
+    with session.post(
+        f"{BASE}/api/chat/stream",
+        json={"prompt": "请分点列出三条关于代码评审的建议，每条一句话。", "session_id": sid},
+        stream=True,
+        timeout=(20, 60),
+    ) as resp:
+        resp.raise_for_status()
+        opened = 0
+        for raw in resp.iter_lines(decode_unicode=True):
+            if not raw or raw.startswith(": ") or not raw.startswith("data: "):
+                continue
+            event = json.loads(raw[6:])
+            last_seq = max(last_seq, int(event.get("seq") or 0))
+            opened += 1
+            if opened >= 4:
+                break
+    time.sleep(2)
+
+    tailed: list[dict] = []
+    deadline = time.monotonic() + 120
+    with session.get(
+        f"{BASE}/api/sessions/{sid}/stream", params={"after_seq": last_seq},
+        stream=True, timeout=(10, 90),
+    ) as resp:
+        resp.raise_for_status()
+        for raw in resp.iter_lines(decode_unicode=True):
+            if not raw or raw.startswith(": ") or not raw.startswith("data: "):
+                continue
+            event = json.loads(raw[6:])
+            tailed.append(event)
+            if event.get("type") in {"done", "error"} or time.monotonic() > deadline:
+                break
+    assert tailed, "reconnect got no frames"
+    assert not any(e["type"] == "reset_required" for e in tailed), "unexpected reset on in-window cursor"
+    # 普通回合断线按设计会被取消（用户离开就不该继续烧 token）；
+    # 审批挂起的回合才会留活口。两种情况都必须有明确终态，不能悬着。
+    assert tailed[-1]["type"] in {"done", "turn_error"}, f"tail did not settle: {tailed[-1]}"
+    seqs = [int(e.get("seq") or 0) for e in tailed]
+    assert seqs == sorted(seqs), "tail seq not monotonic"
+
+    # 关键回归：断线/取消之后同一会话必须还能正常开新回合，不能留下锁或脏状态。
+    after = chat(session, "断线之后还能正常回答吗？只回复：能。", auto_approve=False)
+    check_envelope(after)
+    reply = "".join(e.get("text") or "" for e in after if e["type"] == "text_delta")
+    assert "能" in reply, reply[:40]
+    try:
+        session.post(f"{BASE}/api/sessions/delete", json={"session_id": sid}).raise_for_status()
+    except Exception:
+        pass
+    return {"session": sid, "resumed_from": last_seq, "frames": len(tailed)}
+
+
 def mobile_entry(session: requests.Session) -> dict:
     ua = (
         "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
@@ -150,6 +210,7 @@ def main() -> int:
     print("version:", status.get("version") or status.get("app_version") or "?")
     print("normal:", normal(session))
     print("complex:", complex_task(session))
+    print("reconnect:", reconnect(session))
     print("mobile:", mobile_entry(session))
     print("SMOKE OK")
     return 0
