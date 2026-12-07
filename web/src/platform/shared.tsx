@@ -161,7 +161,7 @@ export function SessionRowItem({
               </span>
             )}
           </span>
-          <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-ink3/85">
+          <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-ink3">
             {showWorkdir && baseName(row.workdir) !== "workspace" && (
               <>
                 <IconFolder size={11} className="shrink-0" />

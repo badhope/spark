@@ -5,6 +5,7 @@ import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconFile, IconFile
 import { cls } from "./ui"
 import { t } from "../i18n"
 import { CodePreview } from "./CodePreview"
+import { fsRawUrl } from "../api"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { MVP_WORKBENCH_TABS } from "../mvp"
@@ -14,6 +15,21 @@ const BrowserPanel = lazy(() => import("./BrowserPanel"))
 
 
 /** 右侧 MVP 工作台：文件、变更、终端与实时浏览器。 */
+/** 图片预览只对这些后缀开放，与后端 /api/fs/raw 白名单保持一致。 */
+const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif"])
+
+function isImageName(name: string): boolean {
+  const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : ""
+  return IMAGE_EXT.has(ext)
+}
+
+function formatBytes(size?: number): string {
+  if (!size || size < 0) return ""
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / 1024 / 1024).toFixed(1)} MB`
+}
+
 export const RightPanel = () => {
   const open = useUiStore((s) => s.rightPanelOpen)
   const setOpen = useUiStore((s) => s.setRightPanelOpen)
@@ -33,7 +49,7 @@ export const RightPanel = () => {
   const [fileQuery, setFileQuery] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
-  const [file, setFile] = useState<{ name: string; content: string; truncated?: boolean; binary?: boolean } | null>(null)
+  const [file, setFile] = useState<{ name: string; path: string; content: string; truncated?: boolean; binary?: boolean; size?: number } | null>(null)
   const [fileBusy, setFileBusy] = useState(false)
   const [copied, setCopied] = useState("")
   const visibleEntries = useMemo(() => {
@@ -110,10 +126,10 @@ export const RightPanel = () => {
     setPreviewOpen(true)
     try {
       const data = await fetchFsRead(path)
-      if (data.error) setFile({ name, content: data.error })
-      else setFile({ name: data.name ?? name, content: data.content ?? "", truncated: data.truncated, binary: data.binary })
+      if (data.error) setFile({ name, path, content: data.error })
+      else setFile({ name: data.name ?? name, path, content: data.content ?? "", truncated: data.truncated, binary: data.binary, size: data.size })
     } catch (e) {
-      setFile({ name, content: e instanceof Error ? e.message : String(e) })
+      setFile({ name, path, content: e instanceof Error ? e.message : String(e) })
     } finally {
       setFileBusy(false)
     }
@@ -303,7 +319,17 @@ export const RightPanel = () => {
               {file?.name ?? t("rightPanel.noFile", lang)}
             </span>
             {file?.truncated && <span className="shrink-0 text-[10px] text-warn">{t("rightPanel.truncated", lang)}</span>}
-            {file?.binary && <span className="shrink-0 text-[10px] text-warn">{t("rightPanel.binary", lang)}</span>}
+            {file?.binary && !isImageName(file.name) && <span className="shrink-0 text-[10px] text-warn">{t("rightPanel.binary", lang)}</span>}
+            {file?.binary && isImageName(file.name) && (
+              <a
+                href={fsRawUrl(file.path)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] text-ink3 hover:bg-hover hover:text-ink"
+              >
+                {t("rightPanel.openInNewTab", lang)}
+              </a>
+            )}
             {file && !file.binary && (
               <>
                 <button
@@ -339,6 +365,19 @@ export const RightPanel = () => {
           <div className="min-h-0 flex-1 overflow-auto p-2">
             {fileBusy ? (
               <p className="px-2 py-1 text-[11px] text-ink3">{t("common.loading", lang)}</p>
+            ) : file?.binary && isImageName(file.name) ? (
+              <div className="flex flex-col items-center gap-2 p-2">
+                <img
+                  src={fsRawUrl(file.path)}
+                  alt={file.name}
+                  loading="lazy"
+                  className="max-h-[70vh] max-w-full rounded-lg border border-line bg-panel object-contain"
+                />
+                <span className="text-[10.5px] text-ink3">
+                  {file.name}
+                  {file.size ? ` · ${formatBytes(file.size)}` : ""}
+                </span>
+              </div>
             ) : file?.binary ? (
               <p className="px-2 py-1 text-[11px] text-ink3">{t("rightPanel.binaryHint", lang)}</p>
             ) : file ? (

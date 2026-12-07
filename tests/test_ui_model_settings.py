@@ -44,9 +44,14 @@ def test_model_profiles_are_collapsible_cards_on_desktop_and_mobile(tmp_path) ->
                 page.goto(f"{base}/?onboarding=skip&panel=settings&tab=model", wait_until="domcontentloaded")
                 toggle = page.get_by_test_id("model-profiles-toggle")
                 toggle.wait_for(state="visible")
+                # 档案是切换模型的唯一入口，默认展开；折叠仍可用。
+                assert toggle.get_attribute("aria-expanded") == "true"
+                card = page.get_by_test_id("model-profile-p1")
+                card.wait_for(state="visible")
+                toggle.click()
                 assert toggle.get_attribute("aria-expanded") == "false"
                 toggle.click()
-                card = page.get_by_test_id("model-profile-p1")
+                assert toggle.get_attribute("aria-expanded") == "true"
                 card.wait_for(state="visible")
                 assert "公益 V2-Pro" in card.inner_text()
                 assert "当前" in card.inner_text()

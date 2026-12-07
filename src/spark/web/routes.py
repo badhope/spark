@@ -226,6 +226,17 @@ def _fs_tree(workdir: str, rel: str) -> dict[str, Any]:
 
 
 _MAX_READ_CHARS = 100_000
+_MAX_IMAGE_BYTES = 12 * 1024 * 1024
+_IMAGE_MIME = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".bmp": "image/bmp",
+    ".ico": "image/x-icon",
+    ".avif": "image/avif",
+}
 _MAX_READ_BYTES = _MAX_READ_CHARS * 4
 
 
@@ -660,6 +671,18 @@ def build_handler_class(html: str):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _bytes(self, code: int, data: bytes, ctype: str, *, cache: str = "no-store") -> None:
+            self.send_response(code)
+            for key, value in getattr(self, "_extra_headers", {}).items():
+                self.send_header(key, value)
+            self._extra_headers = {}
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(data)
 
@@ -1169,6 +1192,34 @@ def build_handler_class(html: str):
                 query = parse_qs(urlparse(self.path).query)
                 rel = (query.get("path", [""])[0] or "").strip()
                 self._json(200, _fs_tree(str(state.workdir), rel))
+                return
+            if path == "/api/fs/raw":
+                # 工作区图片预览：只回栅格图，避免把任意二进制当资源对外发。
+                query = parse_qs(urlparse(self.path).query)
+                rel = (query.get("path", [""])[0] or "").strip()
+                target = _resolve_in_workdir(str(state.workdir), rel)
+                if target is None:
+                    self._json(404, {"error": "path outside workdir"})
+                    return
+                if state.sandbox is not None and not state.sandbox.is_path_allowed(target, for_ui=True):
+                    self._json(403, {"error": "path protected by sandbox policy"})
+                    return
+                if not target.exists() or not target.is_file():
+                    self._json(404, {"error": "not found"})
+                    return
+                mime = _IMAGE_MIME.get(target.suffix.lower())
+                if mime is None:
+                    self._json(415, {"error": "unsupported preview type"})
+                    return
+                try:
+                    if target.stat().st_size > _MAX_IMAGE_BYTES:
+                        self._json(413, {"error": "image too large"})
+                        return
+                    data = target.read_bytes()
+                except OSError:
+                    self._json(500, {"error": "unreadable file"})
+                    return
+                self._bytes(200, data, mime, cache="private, max-age=30")
                 return
             if path == "/api/fs/read":
                 query = parse_qs(urlparse(self.path).query)

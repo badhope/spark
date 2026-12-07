@@ -3,6 +3,17 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.2] - 2026-12-07
+
+### Added
+
+- 右侧工作台支持图片预览：`/api/fs/raw` 只放行 png/jpg/jpeg/gif/webp/bmp/ico/avif（≤12MB、带 nosniff），右栏直接渲染并显示体积，另给「新窗口打开」直链；非图片二进制仍走原提示。
+- 会话搜索接上后端全文检索：侧栏输入 ≥2 字后 debounce 250ms 调 `/api/sessions/search`（FTS5 trigram，中文友好），新增「消息命中」区块，命中片段按关键词高亮，标题命中的会话单独标注。
+
+### Fixed
+
+- 会话行元信息字号上调后对比度不足（axe `color-contrast` serious），恢复为不透明 `ink3`。
+
 ## [1.5.1] - 2026-12-07
 
 ### Changed

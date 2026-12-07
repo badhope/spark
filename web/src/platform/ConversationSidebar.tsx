@@ -5,7 +5,8 @@ import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { Button, cls } from "../components/ui"
 import { IconChevronRight, IconFolder, IconPlus, IconSearch, IconSettings, IconX } from "../components/icons"
-import { SessionRowItem, baseName } from "./shared"
+import { SessionRowItem, baseName, timeAgo } from "./shared"
+import { searchSessions, type SessionSearchHit } from "../api"
 import { SessionRenameDialog } from "./SessionRenameDialog"
 import { ensureReadBaseline, isUnread, loadReadMap, markSessionRead, type ReadMap } from "../lib/sessionRead"
 import type { SessionRow } from "../types"
@@ -17,6 +18,26 @@ type Props = {
   onOpenProfile: () => void
   variant?: "desktop" | "drawer"
   onClose?: () => void
+}
+
+
+/** 命中片段：截取关键词前后窗口，关键词用 mark 强调（不引入第三方高亮）。 */
+function highlightSnippet(text: string, needle: string) {
+  const clean = text.replace(/\s+/g, " ").trim()
+  if (!clean) return ""
+  const idx = clean.toLowerCase().indexOf(needle.toLowerCase())
+  if (idx < 0) return clean.slice(0, 140)
+  const start = Math.max(0, idx - 28)
+  const head = (start > 0 ? "…" : "") + clean.slice(start, idx)
+  const match = clean.slice(idx, idx + needle.length)
+  const tail = clean.slice(idx + needle.length, idx + needle.length + 90)
+  return (
+    <>
+      {head}
+      <mark className="rounded bg-accent-soft px-0.5 text-accent">{match}</mark>
+      {tail}
+    </>
+  )
 }
 
 /**
@@ -43,6 +64,8 @@ export function ConversationSidebar({
   const [workdir, setWorkdir] = useState("all")
   const [readMap, setReadMap] = useState<ReadMap>(() => loadReadMap())
   const [renameRow, setRenameRow] = useState<SessionRow | null>(null)
+  const [hits, setHits] = useState<SessionSearchHit[]>([])
+  const [hitsBusy, setHitsBusy] = useState(false)
 
   useEffect(() => {
     if (sessions.length > 0) setReadMap(ensureReadBaseline(sessions.map((s) => s.id)))
@@ -53,6 +76,32 @@ export function ConversationSidebar({
     for (const s of sessions) map.set(s.workdir, (map.get(s.workdir) ?? 0) + 1)
     return [...map.entries()].sort((a, b) => b[1] - a[1])
   }, [sessions])
+
+  // 消息正文检索：标题/keywords 在前端过滤，正文交给后端 FTS5（trigram 中文友好）。
+  useEffect(() => {
+    const needle = q.trim()
+    if (needle.length < 2) {
+      setHits([])
+      setHitsBusy(false)
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(async () => {
+      setHitsBusy(true)
+      try {
+        const res = await searchSessions(needle, 30)
+        if (!cancelled) setHits(res.hits ?? [])
+      } catch {
+        if (!cancelled) setHits([])
+      } finally {
+        if (!cancelled) setHitsBusy(false)
+      }
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [q])
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -138,6 +187,43 @@ export function ConversationSidebar({
           <p className="text-[10px] font-bold tracking-wider text-ink3 uppercase">会话</p>
           <span className="text-[10px] text-ink3">{rows.length}</span>
         </div>
+        {(hits.length > 0 || hitsBusy) && q.trim().length >= 2 && (
+          <div className="mt-1 border-t border-line/70 pt-1.5">
+            <div className="flex items-center gap-1.5 px-2 py-1">
+              <p className="text-[10px] font-bold tracking-wider text-ink3 uppercase">消息命中</p>
+              <span className="text-[10px] text-ink3">{hitsBusy ? "检索中…" : hits.length}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {hits.slice(0, 12).map((hit) => (
+                <button
+                  key={`${hit.id}-${hit.match?.snippet?.slice(0, 12) ?? ""}`}
+                  type="button"
+                  onClick={() => {
+                    onOpenSession(hit.id)
+                    onClose?.()
+                  }}
+                  className="flex w-full flex-col gap-0.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-hover"
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[12px] font-medium text-ink">{hit.title || "未命名会话"}</span>
+                    <span className="shrink-0 text-[10px] text-ink3">{timeAgo(hit.updated_at ?? 0)}</span>
+                  </span>
+                  <span className="line-clamp-2 text-[11px] leading-snug text-ink3">
+                    {hit.match?.kind === "title" ? (
+                      <span className="inline-flex items-center gap-1 text-[10.5px] text-ink3">
+                        <span className="rounded border border-line px-1 text-[9.5px] leading-4">标题</span>
+                        命中会话标题
+                      </span>
+                    ) : (
+                      highlightSnippet(hit.match?.snippet ?? "", q.trim())
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {rows.length === 0 ? (
           <p className="px-2 py-6 text-center text-[11.5px] text-ink3">
             {q ? "没有匹配的会话" : "还没有会话"}

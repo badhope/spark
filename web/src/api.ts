@@ -823,6 +823,24 @@ export async function fetchFsTree(path: string): Promise<{ path?: string; entrie
   return readJson(await fetchWithTimeout(`/api/fs/tree?path=${encodeURIComponent(path)}`))
 }
 
+/** 工作区图片预览直链（后端只放行栅格图，见 routes.py /api/fs/raw）。 */
+export function fsRawUrl(path: string): string {
+  return `/api/fs/raw?path=${encodeURIComponent(path)}`
+}
+
+export interface SessionSearchHit {
+  id: string
+  workdir?: string
+  title?: string
+  updated_at?: number
+  match?: { kind: "title" | "content"; snippet: string }
+}
+
+/** 消息正文全文检索（FTS5 trigram，中文 2 字起可命中）。 */
+export async function searchSessions(q: string, limit = 30): Promise<{ hits: SessionSearchHit[] }> {
+  return readJson(await fetchWithTimeout(`/api/sessions/search?q=${encodeURIComponent(q)}&limit=${limit}`))
+}
+
 export async function fetchFsRead(
   path: string,
 ): Promise<{ name?: string; path?: string; content?: string; size?: number; truncated?: boolean; binary?: boolean; error?: string }> {
