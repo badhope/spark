@@ -1071,8 +1071,11 @@ def build_handler_class(html: str):
                     hits = []
                 principal = auth_principal(self) or {}
                 owner = str(principal.get("owner_id") or "admin")
+                # 侧栏默认展示「已归档」会话（带标签、可恢复），检索范围与之一致，
+                # 否则会出现"列表里看得见、搜却搜不到"的怪现象。
                 owned_ids = {
-                    row["id"] for row in state.store.list_sessions(owner_id=owner)
+                    row["id"]
+                    for row in state.store.list_sessions(owner_id=owner, include_archived=True)
                 }
                 self._json(
                     200,
