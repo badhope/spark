@@ -36,15 +36,21 @@ def workdir_sandbox(workdir: Path, cfg):
 
 
 def installed_version() -> str:
-    """Resolve the distribution version once, shared by --version and `version`."""
+    """源码内的版本优先，打包元数据只做兜底。
+
+    反过来会踩坑：旧的 editable 安装留下的 ``spark_agent-1.5.0.dist-info``
+    会让 ``spark --version`` 永远报旧版本，而源码早已经是 1.5.9。
+    """
     from importlib.metadata import PackageNotFoundError, version
 
+    from spark import __version__
+
+    if __version__ and __version__ != "0.0.0":
+        return __version__
     try:
         return version("spark-agent")
     except PackageNotFoundError:
-        from spark import __version__
-
-        return __version__ or "development build"
+        return "development build"
 
 
 def probe_configured_endpoint(config: Path | None, workdir: Path) -> None:

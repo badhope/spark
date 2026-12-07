@@ -3,6 +3,13 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.10] - 2026-12-08
+
+### Fixed
+
+- `spark --version` 报旧版本：`installed_version()` 原来优先读 `importlib.metadata`，本机遗留的 `spark_agent-1.5.0.dist-info` 把 1.5.9 盖成 1.5.0。改为源码 `spark.__version__` 优先、元数据兜底，并加回归测试（伪造 dist-info 版本 1.5.0 仍须报当前版本）。
+- `GET /api/status` 增加 `version` 字段：之前线上只能靠 `docker exec` 才知道跑的是哪版，监控与排障看不到。
+
 ## [1.5.9] - 2026-12-08
 
 ### Added

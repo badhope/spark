@@ -41,3 +41,19 @@ def test_mcp_server_reports_the_same_version(tmp_path: Path) -> None:
     cfg.provider.name = "mock"
     server = build_mcp_server(str(tmp_path), cfg)
     assert server._mcp_server.version == __version__
+
+
+def test_cli_reports_source_version_not_stale_metadata(monkeypatch) -> None:
+    """旧的 editable 安装元数据不能盖过源码版本（曾把 1.5.9 报成 1.5.0）。"""
+    from importlib.metadata import PackageNotFoundError
+
+    import spark.transport.cli.commands._shared as shared
+
+    def fake_version(name: str) -> str:
+        if name == "spark-agent":
+            return "1.5.0"
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr("importlib.metadata.version", fake_version)
+    expected = _pyproject_version()
+    assert shared.installed_version() == expected

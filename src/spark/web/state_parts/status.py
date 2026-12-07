@@ -85,7 +85,10 @@ class StatusMixin:
         last_effort_reason = (
             str(getattr(loop, "_effort_reason", "") or "") if loop is not None else ""
         ) or str(receipt.get("effort_reason") or "")
+        from spark import __version__ as app_version
+
         return {
+            "version": app_version,
             "session_id": sid,
             "session_tokens": session_tokens,
             "session_cost": {
