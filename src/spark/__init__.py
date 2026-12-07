@@ -41,13 +41,22 @@ _force_utf8_stdio()
 
 
 def _resolve_version() -> str:
-    """Single source of truth: the installed distribution metadata.
+    """Single source of truth: the source tree's pyproject.toml.
 
-    A hardcoded literal drifts from pyproject.toml on every release (0.9.3 had
-    to patch exactly this), and the ACP surface reports this value to editors.
-    Falls back to the source tree's pyproject when the package is imported
-    without being installed.
+    The container ships a pre-built dependency tree whose ``spark-agent``
+    metadata can lag behind the code (built once, reused across releases).
+    Reading pyproject first keeps the reported version equal to the code that
+    is actually running; installed metadata stays as a last resort.
     """
+    try:
+        import tomllib
+        from pathlib import Path
+
+        pyproject = Path(__file__).resolve().parent.parent.parent / "pyproject.toml"
+        with pyproject.open("rb") as fh:
+            return str(tomllib.load(fh)["project"]["version"])
+    except Exception:  # pragma: no cover - frozen/source-less deployments
+        pass
     try:
         from importlib.metadata import PackageNotFoundError, version
 
@@ -57,15 +66,7 @@ def _resolve_version() -> str:
             pass
     except Exception:  # pragma: no cover - importlib always present on 3.11+
         pass
-    try:
-        import tomllib
-        from pathlib import Path
-
-        pyproject = Path(__file__).resolve().parent.parent.parent / "pyproject.toml"
-        with pyproject.open("rb") as fh:
-            return str(tomllib.load(fh)["project"]["version"])
-    except Exception:  # pragma: no cover - frozen/source-less deployments
-        return "0.0.0"
+    return "0.0.0"
 
 
 __version__ = _resolve_version()

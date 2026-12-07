@@ -19,6 +19,8 @@ RUN mkdir -p /opt/venv/lib/python3.12/site-packages \
     && chown -R spark:spark /workspace /home/spark
 
 COPY src /app/src
+# pyproject 参与版本解析（spark.__version__ 优先读它，避免预构建依赖树里的旧元数据）
+COPY pyproject.toml /app/pyproject.toml
 
 USER spark
 WORKDIR /workspace
