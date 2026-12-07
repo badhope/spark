@@ -469,8 +469,6 @@ def test_cross_target_activation_does_not_fallback_to_old_environment_key(models
 
 
 def test_profile_probe_uses_the_profiles_own_key_and_target(models_context, monkeypatch):
-    import asyncio
-
     from spark.providers.probe import ProbeResult
 
     state, handler = models_context

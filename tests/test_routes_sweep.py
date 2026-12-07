@@ -105,6 +105,7 @@ GET_ROUTES = [
     "/api/fs/tree",
     "/api/git/changes",
     "/api/diagnostics",
+    "/api/providers/presets",
 ]
 
 
@@ -126,6 +127,24 @@ def test_openapi_route_is_versioned_or_degraded(web) -> None:
         assert "hint" in body
     else:
         assert body.get("openapi")
+
+
+def test_provider_presets_route_exposes_one_source_of_truth(web) -> None:
+    """Web 设置页过去看不见预设，前端只好手抄一份 provider 清单。
+
+    /api/providers/presets 把 config 的 PROVIDER_NAMES 与 PRESETS 一起吐出来，
+    前端（后续）以它为准，第三份清单才能消失。
+    """
+    from spark.config import PROVIDER_NAMES
+
+    base, _, _ = web
+    status, body = _request(base, "/api/providers/presets")
+    assert status == 200
+    assert body["providers"] == list(PROVIDER_NAMES)
+    ids = {row["id"] for row in body["presets"]}
+    assert {"deepseek", "openrouter", "lmstudio", "vllm"} <= ids
+    assert all(row["provider"] in PROVIDER_NAMES for row in body["presets"])
+    assert all("api_key" not in row for row in body["presets"]), "预设不能带密钥字段"
 
 
 def test_fs_routes_reject_escape(web) -> None:

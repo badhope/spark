@@ -10,9 +10,9 @@
 | `a2a_server` | 1 |
 | `acp_compat` | 1 |
 | `acp_server` | 1 |
-| `adapters` | 19 |
+| `adapters` | 21 |
 | `agents` | 1 |
-| `app` | 13 |
+| `app` | 11 |
 | `asyncutil` | 1 |
 | `audit` | 1 |
 | `automations` | 1 |
@@ -20,14 +20,15 @@
 | `brand` | 1 |
 | `browser_policy` | 1 |
 | `builtin_content` | 1 |
+| `capabilities` | 1 |
 | `cli` | 1 |
 | `code_intel` | 1 |
 | `config` | 1 |
 | `config_loader` | 1 |
 | `config_models` | 1 |
 | `config_writer` | 1 |
-| `control` | 20 |
-| `core` | 17 |
+| `control` | 21 |
+| `core` | 22 |
 | `desktop` | 1 |
 | `desktop_main` | 1 |
 | `domain` | 5 |
@@ -35,10 +36,12 @@
 | `entrypoint` | 1 |
 | `errors` | 1 |
 | `evals` | 6 |
+| `exec_backend` | 1 |
 | `git_memory` | 1 |
 | `hooks` | 1 |
 | `ide` | 1 |
 | `inline_edit` | 1 |
+| `jsonio` | 1 |
 | `knowledge` | 1 |
 | `local_models` | 1 |
 | `lsp` | 7 |
@@ -57,10 +60,10 @@
 | `plugin_trust` | 1 |
 | `plugins` | 1 |
 | `policy` | 1 |
-| `ports` | 6 |
+| `ports` | 10 |
 | `pr` | 1 |
 | `proc` | 1 |
-| `providers` | 11 |
+| `providers` | 12 |
 | `pty` | 1 |
 | `relay` | 1 |
 | `repo_map` | 1 |
@@ -79,7 +82,7 @@
 | `task_queue` | 1 |
 | `textutil` | 1 |
 | `tools` | 41 |
-| `transport` | 20 |
+| `transport` | 21 |
 | `tui` | 3 |
 | `updater` | 1 |
 | `web` | 44 |
@@ -105,6 +108,7 @@ graph LR
   n_brand["brand"]
   n_browser_policy["browser_policy"]
   n_builtin_content["builtin_content"]
+  n_capabilities["capabilities"]
   n_cli["cli"]
   n_code_intel["code_intel"]
   n_config["config"]
@@ -120,10 +124,12 @@ graph LR
   n_entrypoint["entrypoint"]
   n_errors["errors"]
   n_evals["evals"]
+  n_exec_backend["exec_backend"]
   n_git_memory["git_memory"]
   n_hooks["hooks"]
   n_ide["ide"]
   n_inline_edit["inline_edit"]
+  n_jsonio["jsonio"]
   n_knowledge["knowledge"]
   n_local_models["local_models"]
   n_lsp["lsp"]
@@ -197,8 +203,8 @@ graph LR
   n_adapters -->|1| n_textutil
   n_adapters -->|5| n_tools
   n_agents -->|1| n_skills
-  n_app -->|12| n_domain
-  n_app -->|5| n_ports
+  n_app -->|10| n_domain
+  n_app -->|1| n_ports
   n_audit -->|1| n_config
   n_audit -->|1| n_sanitize
   n_autopilot -->|1| n_proc
@@ -216,6 +222,7 @@ graph LR
   n_cli -->|3| n_tools
   n_cli -->|2| n_transport
   n_cli -->|1| n_tui
+  n_config -->|1| n_capabilities
   n_config -->|1| n_errors
   n_config -->|3| n_platform
   n_config -->|1| n_platform_compat
@@ -232,10 +239,11 @@ graph LR
   n_control -->|1| n_tools
   n_core -->|2| n_agents
   n_core -->|1| n_asyncutil
+  n_core -->|7| n_capabilities
   n_core -->|8| n_config
   n_core -->|1| n_hooks
   n_core -->|1| n_knowledge
-  n_core -->|12| n_models
+  n_core -->|14| n_models
   n_core -->|2| n_otel
   n_core -->|1| n_plugins
   n_core -->|2| n_policy
@@ -252,6 +260,7 @@ graph LR
   n_domain -->|1| n_models
   n_edit -->|1| n_errors
   n_edit -->|1| n_models
+  n_edit -->|1| n_ports
   n_edit -->|1| n_repo_map
   n_edit -->|1| n_sandbox
   n_edit -->|1| n_tools
@@ -273,6 +282,7 @@ graph LR
   n_ide -->|1| n_errors
   n_inline_edit -->|1| n_models
   n_knowledge -->|1| n_asyncutil
+  n_knowledge -->|1| n_jsonio
   n_knowledge -->|1| n_memory
   n_knowledge -->|1| n_textutil
   n_local_models -->|1| n_config
@@ -285,6 +295,7 @@ graph LR
   n_mcp_expose -->|1| n_sandbox
   n_mcp_expose -->|1| n_tools
   n_memory -->|1| n_asyncutil
+  n_memory -->|1| n_capabilities
   n_memory -->|2| n_config
   n_memory -->|1| n_providers
   n_memory -->|1| n_sanitize
@@ -298,11 +309,13 @@ graph LR
   n_opencode_compat -->|1| n_agents
   n_opencode_compat -->|1| n_skills
   n_platform -->|1| n_browser_policy
+  n_platform -->|3| n_capabilities
   n_platform -->|2| n_errors
   n_platform -->|1| n_platform_compat
   n_plugin_api -->|1| n_domain
   n_plugin_api -->|1| n_ports
   n_plugin_trust -->|1| n_config
+  n_plugin_trust -->|1| n_jsonio
   n_plugins -->|1| n_config
   n_plugins -->|1| n_errors
   n_plugins -->|1| n_hooks
@@ -316,10 +329,11 @@ graph LR
   n_pr -->|1| n_errors
   n_pr -->|1| n_proc
   n_proc -->|1| n_platform_compat
+  n_providers -->|4| n_capabilities
   n_providers -->|4| n_config
   n_providers -->|2| n_errors
   n_providers -->|2| n_local_models
-  n_providers -->|4| n_models
+  n_providers -->|5| n_models
   n_providers -->|1| n_otel
   n_repo_map -->|1| n_proc
   n_review -->|1| n_proc
@@ -329,7 +343,9 @@ graph LR
   n_selfheal -->|1| n_config
   n_selfheal -->|1| n_proc
   n_selfheal -->|1| n_tools
+  n_semantic_index -->|1| n_jsonio
   n_semantic_index -->|1| n_knowledge
+  n_semantic_index -->|1| n_ports
   n_semantic_index -->|1| n_textutil
   n_slash -->|1| n_models
   n_slash -->|1| n_opencode_compat
@@ -337,18 +353,22 @@ graph LR
   n_slash -->|1| n_sandbox
   n_slash -->|1| n_skills
   n_slash -->|1| n_tools
-  n_store -->|7| n_adapters
+  n_store -->|9| n_adapters
+  n_structured -->|1| n_capabilities
   n_tools -->|12| n_adapters
   n_tools -->|3| n_config
-  n_tools -->|2| n_edit
+  n_tools -->|1| n_core
+  n_tools -->|1| n_edit
   n_tools -->|2| n_errors
+  n_tools -->|1| n_exec_backend
   n_tools -->|4| n_lsp
   n_tools -->|19| n_models
   n_tools -->|2| n_platform_compat
   n_tools -->|1| n_policy
+  n_tools -->|2| n_ports
   n_tools -->|1| n_pr
   n_tools -->|4| n_proc
-  n_tools -->|10| n_sandbox
+  n_tools -->|9| n_sandbox
   n_tools -->|1| n_semantic_index
   n_tools -->|1| n_skills
   n_tools -->|1| n_symbol_graph
@@ -358,13 +378,13 @@ graph LR
   n_transport -->|1| n_asyncutil
   n_transport -->|1| n_autopilot
   n_transport -->|1| n_brand
-  n_transport -->|11| n_cli
+  n_transport -->|12| n_cli
   n_transport -->|1| n_code_intel
-  n_transport -->|8| n_config
+  n_transport -->|5| n_config
   n_transport -->|1| n_control
   n_transport -->|2| n_core
   n_transport -->|1| n_desktop
-  n_transport -->|11| n_errors
+  n_transport -->|12| n_errors
   n_transport -->|1| n_git_memory
   n_transport -->|1| n_ide
   n_transport -->|1| n_inline_edit
@@ -375,10 +395,10 @@ graph LR
   n_transport -->|1| n_plugin_trust
   n_transport -->|1| n_plugins
   n_transport -->|1| n_pr
-  n_transport -->|11| n_providers
+  n_transport -->|7| n_providers
   n_transport -->|1| n_relay
   n_transport -->|1| n_review
-  n_transport -->|6| n_sandbox
+  n_transport -->|1| n_sandbox
   n_transport -->|1| n_sbom
   n_transport -->|1| n_slash
   n_transport -->|2| n_store
@@ -395,25 +415,25 @@ graph LR
   n_tui -->|1| n_slash
   n_tui -->|1| n_store
   n_tui -->|2| n_tools
-  n_web -->|5| n_asyncutil
+  n_web -->|6| n_asyncutil
   n_web -->|2| n_automations
   n_web -->|1| n_autopilot
   n_web -->|1| n_browser_policy
   n_web -->|1| n_builtin_content
-  n_web -->|12| n_config
-  n_web -->|7| n_core
-  n_web -->|3| n_errors
+  n_web -->|4| n_capabilities
+  n_web -->|15| n_config
+  n_web -->|8| n_core
+  n_web -->|4| n_errors
   n_web -->|1| n_hooks
   n_web -->|1| n_inline_edit
   n_web -->|1| n_knowledge
-  n_web -->|2| n_local_models
   n_web -->|1| n_mcp_metrics
   n_web -->|1| n_mcp_registry
   n_web -->|2| n_memory
   n_web -->|3| n_models
   n_web -->|1| n_plugins
   n_web -->|1| n_proc
-  n_web -->|10| n_providers
+  n_web -->|12| n_providers
   n_web -->|1| n_pty
   n_web -->|4| n_sandbox
   n_web -->|1| n_sanitize

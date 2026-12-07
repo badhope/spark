@@ -13,13 +13,8 @@ from typing import Any
 
 import pytest
 
-pytest.skip(
-    "W2 app layer (spark.app.agent) retired; control flow now lives in spark.core.graph",
-    allow_module_level=True,
-)
-
-AgentRuntime = None  # retired; kept only so the dead body below still parses/lints
-
+# 先导入再 skip：模块级的死代码片段仍要能被静态检查，否则 ruff 的 E402
+# 会让整个 CI lint 门失败（这段历史代码本身已不参与运行）。
 from spark.app.approvals import ApprovalService
 from spark.app.goals import GoalService
 from spark.app.queue import QueueService
@@ -27,6 +22,13 @@ from spark.app.review import ReviewService
 from spark.app.sessions import SessionService
 from spark.domain.events import Event
 from spark.domain.models import SessionRef, ToolCallRef, ToolResult
+
+AgentRuntime = None  # retired; kept only so the dead body below still parses/lints
+
+pytest.skip(
+    "W2 app layer (spark.app.agent) retired; control flow now lives in spark.core.graph",
+    allow_module_level=True,
+)
 
 
 class FakeClock:

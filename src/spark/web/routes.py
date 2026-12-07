@@ -860,6 +860,21 @@ def build_handler_class(html: str):
                 state.ensure_default_profile()
                 self._json(200, state.full_config())
                 return
+            if path == "/api/providers/presets":
+                # 预设只在 CLI `spark providers` 里有，Web 设置页看不到，
+                # 于是前端另抄了一份 provider 清单。这里把同一份 PRESETS
+                # 暴露成只读接口，前端以它为准，避免第三份清单继续漂移。
+                from spark.config import PROVIDER_NAMES as _PROVIDER_NAMES
+                from spark.providers.presets import PRESETS as _PRESETS
+
+                self._json(
+                    200,
+                    {
+                        "providers": list(_PROVIDER_NAMES),
+                        "presets": [p.as_dict() for p in _PRESETS],
+                    },
+                )
+                return
             if path == "/api/routing/preview":
                 from spark.providers.routing import describe_decision, route_for_cli
 

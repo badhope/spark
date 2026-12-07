@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from spark.config import SparkConfig, require_api_key
+from spark.config import PROVIDER_NAMES, SparkConfig, require_api_key
 from spark.errors import ConfigError
 from spark.providers.base import Provider
 from spark.providers.llama_cpp import LlamaCppProvider
@@ -13,7 +13,9 @@ logger = logging.getLogger(__name__)
 
 
 def create_provider(cfg: SparkConfig, mock: MockProvider | None = None) -> Provider:
-    valid = ("openai_compat", "openai", "anthropic", "gemini", "azure", "bedrock", "ollama", "llama_cpp", "mock")
+    # 单一事实来源：provider 名称来自 config 的 ProviderName 字面量，
+    # 这里不再手抄一份，避免新增后端时两处清单漂移。
+    valid = PROVIDER_NAMES
     if cfg.provider.name not in valid:
         raise ValueError(
             f"Unknown provider '{cfg.provider.name}'. "

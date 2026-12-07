@@ -14,8 +14,9 @@ Spark 第一次打开一个工作区时，会把一套经过筛选的工程 Skil
   最小 diff、测试先行、改完验证、安全边界、不过度设计等工程原则。
 - **一个原生只读工具**：`repo_context`。一次返回项目语言、包管理器、真实 test/build/lint/dev
   命令、关键清单、顶层结构、入口候选和 Git 状态，减少在陌生仓库里反复 `list_dir`。
-- **7 个内置 MCP 精选**：Playwright、Chrome DevTools、Git、Sequential Thinking、Memory、
-  Repomix、MarkItDown。它们默认只出现在 MCP 设置页，点“一键加入”后才写入配置；
+- **11 个内置 MCP 精选**：Playwright、Playwright 扩展桥、Chrome DevTools、Git、Sequential
+  Thinking、Memory、Repomix、MarkItDown、Time、Fetch、Serena。它们默认只出现在 MCP 设置页，
+  点“一键加入”后才写入配置；
   不会在启动时自动拉起 `npx`/`uvx` 进程。浏览器、仓库打包与文档转换类 server 默认按只读
   工具/沙箱模式接入，写入类动作仍走 Spark 审批。Playwright 预设可在 args 里加
   `--browser firefox` / `webkit` / `msedge` 切换引擎，加 `--extension` 连接已登录的

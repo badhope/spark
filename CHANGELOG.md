@@ -3,6 +3,18 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.5] - 2026-12-07
+
+### Added
+
+- provider 预设补到 18 个：新增 OpenRouter、硅基流动、Groq、Mistral、LM Studio、vLLM/SGLang 自建。它们全部复用同一条 OpenAI 兼容路径，不新增适配器；新端点只要支持 `/v1/chat/completions` + `/v1/models`，填 base_url 与 Key 就能用「拉取模型」拿到真实 model id。
+- `GET /api/providers/presets` 只读接口：把 config 的 `PROVIDER_NAMES` 与 `PRESETS` 一起暴露，供设置页后续取代前端那份手抄的 provider 清单（第三份清单）。
+
+### Changed
+
+- `providers/factory.py` 不再手抄 provider 合法名单，改用 `config.PROVIDER_NAMES`；新增后端时只需改一处字面量。
+- 文档校正：`docs/FEATURES.md` 的 i18n 数字改为构建门禁实测值（749 keys / 695 次 `t()`）；`docs/CORE_CAPABILITY_GAPS.md` 与 `docs/builtin-dev-kit.md` 的 MCP 内置精选从 10/7 校正为实际的 11 个。
+
 ## [1.5.4] - 2026-12-07
 
 ### Fixed

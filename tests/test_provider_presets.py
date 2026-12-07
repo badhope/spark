@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from spark.config import PROVIDER_NAMES
+import pytest
+
+from spark.config import PROVIDER_NAMES, SparkConfig
 from spark.model_catalog import _FALLBACK_SNAPSHOT, estimate_cost
+from spark.providers.factory import create_provider
 from spark.providers.openai_compat import (
     OpenAICompatProvider,
     _apply_anthropic_cache,
@@ -89,3 +92,50 @@ def test_session_ledger_keeps_model_and_cache(tmp_path: Path) -> None:
     rows = store.session_usage_by_model(sid)
     assert rows[0]["model"] == "deepseek-chat"
     assert rows[0]["cache_read_tokens"] == 400
+
+
+# ---------------------------------------------------------------------------
+# 预设表 = provider 清单的第三份手抄源，必须被钉住
+# ---------------------------------------------------------------------------
+
+
+def test_preset_ids_are_unique() -> None:
+    ids = [p.id for p in PRESETS]
+    assert len(ids) == len(set(ids)), f"duplicated preset id: {ids}"
+
+
+def test_every_preset_uses_a_known_provider() -> None:
+    unknown = [p.id for p in PRESETS if p.provider not in PROVIDER_NAMES]
+    assert not unknown, f"preset 用了未注册的 provider: {unknown}"
+
+
+def test_openai_compatible_presets_carry_a_base_url() -> None:
+    missing = [p.id for p in PRESETS if p.provider == "openai_compat" and not p.base_url]
+    assert not missing, f"OpenAI 兼容预设缺 base_url: {missing}"
+
+
+def test_presets_hold_no_secrets() -> None:
+    for preset in PRESETS:
+        blob = " ".join(str(v) for v in preset.as_dict().values())
+        assert "sk-" not in blob, f"{preset.id} 里疑似写了密钥"
+        assert "Bearer " not in blob, f"{preset.id} 里疑似写了 Authorization 头"
+
+
+def test_new_openai_compatible_presets_exist() -> None:
+    """新增端点不需要写适配器，只要进预设表就能被 CLI/Web 直接选中。"""
+    ids = {p.id for p in PRESETS}
+    assert {"openrouter", "siliconflow", "lmstudio", "vllm", "groq", "mistral"} <= ids
+    compat = {p.id: p for p in PRESETS if p.provider == "openai_compat"}
+    for preset_id in ("openrouter", "siliconflow", "lmstudio", "vllm", "groq", "mistral"):
+        assert preset_id in compat
+
+
+def test_factory_rejects_unknown_provider_with_canonical_list() -> None:
+    cfg = SparkConfig()
+    cfg.provider.name = "not-a-provider"  # type: ignore[assignment]
+    with pytest.raises(ValueError) as exc:
+        create_provider(cfg)
+    message = str(exc.value)
+    for name in PROVIDER_NAMES:
+        assert name in message
+
