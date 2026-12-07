@@ -28,8 +28,13 @@ TIMEOUT = float(os.environ.get("SPARK_SMOKE_TIMEOUT", "240"))
 
 def login() -> requests.Session:
     session = requests.Session()
-    resp = session.post(f"{BASE}/api/auth/login", json={"username": USER, "password": PASS}, timeout=20)
+    resp = session.post(
+        f"{BASE}/api/auth/login", json={"username": USER, "password": PASS}, timeout=20
+    )
     resp.raise_for_status()
+    csrf = str((resp.json() or {}).get("csrf") or "")
+    assert csrf, "login did not return a CSRF token"
+    session.headers["X-Spark-CSRF"] = csrf
     return session
 
 
