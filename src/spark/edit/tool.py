@@ -29,6 +29,7 @@ from spark.edit.core import (
 )
 from spark.errors import PathEscapeError
 from spark.models import ToolResult
+from spark.ports.patch import PatchApplier
 from spark.sandbox import SandboxPolicyError, WorkdirSandbox
 
 
@@ -130,6 +131,16 @@ def apply_edit(sandbox: WorkdirSandbox, args: ApplyEditArgs) -> ToolResult:
     return ToolResult(ok=True, payload=payload)
 
 
+class LocalPatchApplier:
+    """In-process adapter for the PatchApplier port (no duplicate edit logic)."""
+
+    def apply(self, sandbox: WorkdirSandbox, arguments: dict[str, Any]) -> ToolResult:
+        return apply_edit(sandbox, ApplyEditArgs.model_validate(arguments))
+
+    def diff(self, sandbox: WorkdirSandbox, path: str, content: str) -> str:
+        return apply_edit_diff(sandbox, path, content)
+
+
 def apply_edit_diff(sandbox: WorkdirSandbox, path: str, content: str) -> str:
     """审批预览：不落盘，返回 unified diff 文本（失败时返回原因文本）。"""
     planned = _plan_edit(sandbox, path, content)
@@ -141,6 +152,8 @@ def apply_edit_diff(sandbox: WorkdirSandbox, path: str, content: str) -> str:
 
 __all__ = [
     "ApplyEditArgs",
+    "LocalPatchApplier",
+    "PatchApplier",
     "apply_edit",
     "apply_edit_diff",
     "parse_blocks",

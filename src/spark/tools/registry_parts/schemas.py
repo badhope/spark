@@ -6,7 +6,6 @@ import json
 from typing import Any
 
 from spark.core.tokens import estimate_tokens, estimate_tool_overhead
-from spark.edit.tool import apply_edit_diff
 from spark.lsp import tools as lsp_tools
 from spark.models import ToolCall, ToolResult
 from spark.tools import fs
@@ -214,7 +213,7 @@ class SchemaMixin:
             )
             return diff, diff
         if call.name == "apply_edit":
-            diff = apply_edit_diff(
+            diff = self.ctx.patch_applier.diff(
                 self.ctx.sandbox,
                 str(call.arguments.get("path", "")),
                 str(call.arguments.get("content", "")),

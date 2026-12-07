@@ -5,6 +5,7 @@ from spark.evals.harness import (
     Scenario,
     ScenarioResult,
     load_real_swe_subset,
+    load_scenario_file,
     run_report,
     run_scenario,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "JudgeResult",
     "builtin_scenarios",
     "load_real_swe_subset",
+    "load_scenario_file",
     "run_scenario",
     "run_report",
 ]

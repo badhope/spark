@@ -9,8 +9,22 @@ from __future__ import annotations
 
 from .clock import Clock
 from .events import EventSink
+from .exec import ExecSandbox
+from .index import IndexService
 from .llm import LLMClient
+from .mcp import McpGateway
+from .patch import PatchApplier
 from .storage import SessionRepository
 from .tool import ToolExecutor
 
-__all__ = ["Clock", "EventSink", "LLMClient", "SessionRepository", "ToolExecutor"]
+__all__ = [
+    "Clock",
+    "EventSink",
+    "ExecSandbox",
+    "IndexService",
+    "LLMClient",
+    "McpGateway",
+    "PatchApplier",
+    "SessionRepository",
+    "ToolExecutor",
+]

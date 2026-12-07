@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from spark.knowledge import EMBED_BATCH, Embedder, _cosine
+from spark.ports.index import IndexService
 from spark.textutil import tokenize
 
 INDEX_VERSION = 2
@@ -200,10 +201,9 @@ class CodeIndex:
         return data
 
     def _save(self, data: dict[str, Any]) -> None:
-        self.dir.mkdir(parents=True, exist_ok=True)
-        tmp = self.index_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(self.index_path)
+        from spark.jsonio import write_json
+
+        write_json(self.index_path, data, mkdir=True)
 
     def _load_vectors(self) -> dict[str, list[float]]:
         try:
@@ -216,13 +216,13 @@ class CodeIndex:
         return raw if isinstance(raw, dict) else {}
 
     def _save_vectors(self, vectors: dict[str, list[float]]) -> None:
-        self.dir.mkdir(parents=True, exist_ok=True)
-        tmp = self.vectors_path.with_suffix(".json.tmp")
-        tmp.write_text(
-            json.dumps({"model": self.embedding_model, "vectors": vectors}, ensure_ascii=False),
-            encoding="utf-8",
+        from spark.jsonio import write_json
+
+        write_json(
+            self.vectors_path,
+            {"model": self.embedding_model, "vectors": vectors},
+            mkdir=True,
         )
-        tmp.replace(self.vectors_path)
 
     # -- build ----------------------------------------------------------
 
@@ -522,7 +522,7 @@ class CodeIndex:
         return self._select_hits(ranked, top_k)
 
 
-def make_code_index(root: Path, cfg: Any, home: Path) -> CodeIndex:
+def make_code_index(root: Path, cfg: Any, home: Path) -> IndexService:
     """Build an index with the shared embedding endpoint when enabled."""
     embedder = None
     try:

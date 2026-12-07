@@ -749,21 +749,10 @@ class WorkdirSandbox:
         return None
 
     def check_write_path(self, path: Path) -> str | None:
-        if self.unrestricted:
-            try:
-                self._check_protected(path)
-            except SandboxPolicyError as exc:
-                return str(exc)
-            return None
-        try:
-            path.relative_to(self.root)
-        except ValueError:
-            if self.full_access:
-                try:
-                    self._check_protected(path)
-                except SandboxPolicyError as exc:
-                    return str(exc)
-                return None
+        # ``resolve`` already allows configured extra roots; the write check
+        # must use the same set of roots or --add-dir reads succeed while
+        # writes fail with a misleading "outside workdir" error.
+        if self._containing_root(path) is None and not self.full_access:
             return f"write blocked outside workdir: {path}"
         try:
             self._check_protected(path)

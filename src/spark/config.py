@@ -13,6 +13,7 @@ import re
 import sys
 from pathlib import Path
 
+from spark.capabilities import ModelCapabilities
 from spark.errors import ConfigError
 from spark.platform.config.loader import (
     _backup_broken_config,
@@ -31,7 +32,6 @@ from spark.platform.config.loader import (
     require_api_key,
     write_config_template,
 )
-from spark.capabilities import ModelCapabilities
 from spark.platform.config.models import (
     APPROVAL_MODES,
     PROVIDER_NAMES,

@@ -48,6 +48,7 @@ _INSTRUCTION_NAMES = ("AGENTS.md", "CLAUDE.md")
 _MAX_INSTRUCTION_DEPTH = 3
 _MAX_INSTRUCTION_FILES = 20
 _MAX_INSTRUCTION_TOTAL_CHARS = 16000
+_RULES_DIR = ".spark/rules"
 
 
 def _read_instruction(path: Path, *, inside_workdir: Path | None) -> str | None:
@@ -123,6 +124,20 @@ def load_agents_md(workdir: Path, cfg: SparkConfig) -> str | None:
     for name in root_names:
         add(base / name, inside=True)
 
+    # 2b) `.spark/rules/*.md`：项目级规则，按文件名稳定排序。所有内容仍走
+    # `_read_instruction` 的 symlink/workdir 校验，规则文件不能把模型引到工作区外。
+    rules_dir = base / _RULES_DIR
+    if rules_dir.is_dir():
+        try:
+            rule_files = sorted(
+                p for p in rules_dir.iterdir()
+                if p.is_file() and not p.is_symlink() and p.suffix.lower() == ".md"
+            )
+        except OSError:
+            rule_files = []
+        for rule in rule_files:
+            add(rule, inside=True)
+
     # 3) 子目录层
     counted = 0
     for root, depth in _walk_dirs(base, _MAX_INSTRUCTION_DEPTH):
@@ -155,6 +170,11 @@ def load_agents_md(workdir: Path, cfg: SparkConfig) -> str | None:
     text = "\n\n".join(chunks)
     if len(text) > _MAX_INSTRUCTION_TOTAL_CHARS:
         text = text[:_MAX_INSTRUCTION_TOTAL_CHARS]
+        text += (
+            "\n\n[Spark] project instructions truncated at "
+            f"{_MAX_INSTRUCTION_TOTAL_CHARS} chars; split AGENTS.md or "
+            f"{_RULES_DIR}/*.md."
+        )
     return text
 
 

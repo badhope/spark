@@ -15,17 +15,12 @@ import typer
 
 from spark.cli import app
 from spark.errors import SparkError
-
-
-def _make_proxy(name: str):
-    def proxy(*args, **kwargs):
-        import spark.cli as cli
-
-        return getattr(cli, name)(*args, **kwargs)
-
-    proxy.__name__ = name
-    return proxy
-
+from spark.transport.cli.commands._shared import (
+    installed_version as _installed_version,
+)
+from spark.transport.cli.commands._shared import (
+    make_proxy as _make_proxy,
+)
 
 ensure_home = _make_proxy("ensure_home")
 write_config_template = _make_proxy("write_config_template")
@@ -48,18 +43,6 @@ config_as_dict = _make_proxy("config_as_dict")
 render_config_text = _make_proxy("render_config_text")
 set_value = _make_proxy("set_value")
 probe_provider = _make_proxy("probe_provider")
-_installed_version = _make_proxy("_installed_version")
-
-def _runtime_route():
-    import spark.cli as cli
-
-    return cli._RUNTIME_ROUTE
-
-
-def _workdir_sandbox(workdir: Path, cfg):
-    from spark.sandbox import WorkdirSandbox
-
-    return WorkdirSandbox(workdir, cfg)
 
 
 def _spark_config():

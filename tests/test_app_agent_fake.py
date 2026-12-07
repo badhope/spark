@@ -1,4 +1,10 @@
-"""W2 acceptance: fake ports + golden replay for the app runtime."""
+"""W2 acceptance: fake ports + golden replay for the app runtime.
+
+RETIRED 2026-12: production moved to ``spark.core.loop`` + ``spark.core.graph``
+(LangGraph single source of truth). ``spark.app.agent`` was never imported by
+``src/spark`` and has been removed from the runtime image; this suite pinned a
+dead layer. Kept as a skip marker so history stays readable.
+"""
 from __future__ import annotations
 
 import json
@@ -7,7 +13,13 @@ from typing import Any
 
 import pytest
 
-from spark.app.agent import AgentRuntime
+pytest.skip(
+    "W2 app layer (spark.app.agent) retired; control flow now lives in spark.core.graph",
+    allow_module_level=True,
+)
+
+AgentRuntime = None  # retired; kept only so the dead body below still parses/lints
+
 from spark.app.approvals import ApprovalService
 from spark.app.goals import GoalService
 from spark.app.queue import QueueService

@@ -3,13 +3,17 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
 from spark.config import SparkConfig
 from spark.models import ToolResult
-from spark.sandbox import WorkdirSandbox
+from spark.ports.exec import ExecSandbox
+from spark.ports.mcp import McpGateway
+
+if TYPE_CHECKING:
+    from spark.ports.patch import PatchApplier
 
 MCP_PREFIX = "mcp__"
 POST_WRITE_TOOLS = {"write_file", "apply_patch", "apply_edit"}
@@ -44,16 +48,23 @@ MINIMAL_TOOL_NAMES = (
 
 @dataclass
 class ToolContext:
-    sandbox: WorkdirSandbox
+    sandbox: ExecSandbox
     config: SparkConfig
     mcp_call: Callable[[str, dict[str, Any]], Awaitable[ToolResult]] | None = None
     # P2：MCP 全能力——bridge 引用（resources/prompts 聚合）
-    mcp_bridge: Any = None
+    mcp_bridge: McpGateway | None = None
+    patch_applier: "PatchApplier | None" = None
     task_runner: Any = None
     task_runner_parallel: Any = None
     #: Awaitable(question, options) -> answer. None when the surface cannot ask
     #: (CLI exec / ACP), in which case the tool reports that instead of hanging.
     question_asker: Any = None
+
+    def __post_init__(self) -> None:
+        if self.patch_applier is None:
+            from spark.edit.tool import LocalPatchApplier
+
+            self.patch_applier = LocalPatchApplier()
 
 
 ToolHandler = Callable[[ToolContext, dict[str, Any]], ToolResult]

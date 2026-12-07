@@ -17,17 +17,18 @@ import typer
 
 from spark.cli import app
 from spark.errors import ConfigError, SparkError
-
-
-def _make_proxy(name: str):
-    def proxy(*args, **kwargs):
-        import spark.cli as cli
-
-        return getattr(cli, name)(*args, **kwargs)
-
-    proxy.__name__ = name
-    return proxy
-
+from spark.transport.cli.commands._shared import (
+    installed_version as _installed_version,
+)
+from spark.transport.cli.commands._shared import (
+    make_proxy as _make_proxy,
+)
+from spark.transport.cli.commands._shared import (
+    runtime_route as _runtime_route,
+)
+from spark.transport.cli.commands._shared import (
+    workdir_sandbox as _workdir_sandbox,
+)
 
 ensure_home = _make_proxy("ensure_home")
 write_config_template = _make_proxy("write_config_template")
@@ -58,74 +59,6 @@ is_native_provider = _make_proxy("is_native_provider")
 probe_provider = _make_proxy("probe_provider")
 _boot_mcp = _make_proxy("_boot_mcp")
 _agent_loop = _make_proxy("_agent_loop")
-
-def _runtime_route():
-    import spark.cli as cli
-
-    return cli._RUNTIME_ROUTE
-
-
-def _workdir_sandbox(workdir: Path, cfg):
-    from spark.sandbox import WorkdirSandbox
-
-    return WorkdirSandbox(workdir, cfg)
-
-
-
-
-
-def _installed_version() -> str:
-    """Resolve the distribution version once, shared by --version and `version`."""
-    from importlib.metadata import PackageNotFoundError, version
-
-    try:
-        return version("spark-agent")
-    except PackageNotFoundError:
-        from spark import __version__
-
-        return __version__ or "development build"
-
-
-def _probe_configured_endpoint(config: Path | None, workdir: Path) -> None:
-    """List the configured endpoint's models and report which ones answer."""
-    from spark.config import require_api_key
-    from spark.providers.probe import list_models, probe_provider
-
-    try:
-        resolved = workdir.resolve()
-        cfg = read_config(config, resolved)
-        key = cfg.provider.api_key or require_api_key(cfg) or ""
-    except SparkError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(exc.exit_code) from exc
-
-    if cfg.provider.name == "mock":
-        typer.echo("当前是 mock 提供方，没有可探测的端点")
-        return
-
-    ids = asyncio.run(list_models(base_url=cfg.provider.base_url, api_key=key))
-    if not ids:
-        typer.echo(f"端点未返回模型列表：{cfg.provider.base_url}", err=True)
-        typer.echo("检查 base_url 是否以 /v1 结尾、密钥是否有效", err=True)
-        raise typer.Exit(1)
-
-    typer.echo(f"端点：{cfg.provider.base_url}")
-    typer.echo(f"{'模型':<34} {'结果':<10} 首包")
-    ok_count = 0
-    for mid in ids:
-        result = asyncio.run(
-            probe_provider(
-                base_url=cfg.provider.base_url, api_key=key, model=mid, rounds=1
-            )
-        )
-        if result.ok:
-            ok_count += 1
-            typer.echo(f"{mid[:34]:<34} {'可用':<10} {result.latency_ms} ms")
-        else:
-            reason = (result.error or "unknown")[:60].replace(chr(10), " ")
-            typer.echo(f"{mid[:34]:<34} {'不可用':<10} {reason}")
-    typer.echo("")
-    typer.echo(f"{ok_count}/{len(ids)} 个模型可用")
 
 
 
@@ -487,6 +420,7 @@ def sbom_cmd(
 @app.command("update", help="检查并安装新版本（校验 SHA256；--check 只看不装）")
 def update_cmd(
     check: bool = typer.Option(False, "--check", help="只检查是否有新版本，不下载"),
+    rollback: bool = typer.Option(False, "--rollback", help="恢复上一版本备份（需存在 spark.exe.old）"),
     force: bool = typer.Option(False, "--force", help="即使已是新版也重新安装"),
     api_url: str | None = typer.Option(None, "--api-url", help="自定义 Release API（内网镜像）"),
     channel: str = typer.Option(
@@ -495,6 +429,18 @@ def update_cmd(
 ) -> None:
     from spark import updater
 
+    if rollback:
+        if getattr(sys, "frozen", False) is False:
+            typer.echo("当前是源码/pip 安装，没有打包版备份可回滚。", err=True)
+            raise typer.Exit(2)
+        try:
+            failed = updater.rollback_executable(updater.current_executable())
+        except updater.UpdateError as exc:
+            typer.echo(f"回滚失败：{exc}", err=True)
+            raise typer.Exit(1) from exc
+        typer.echo(f"已回滚；新版本保留在：{failed}")
+        typer.echo("重新启动 spark 以使用旧版本。")
+        return
     if channel not in {"stable", "canary"}:
         typer.echo("--channel 只支持 stable / canary", err=True)
         raise typer.Exit(1)

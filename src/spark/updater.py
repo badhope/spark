@@ -268,6 +268,33 @@ def install_archive(archive: Path, exe: Path) -> Path:
     return backup
 
 
+def rollback_executable(exe: Path) -> Path:
+    """Restore the ``.old`` backup created by :func:`install_archive`.
+
+    On Unix this works while the current process is running (the old inode
+    stays mapped). On Windows a running executable cannot be replaced; the
+    caller gets an explicit error instead of a half-written binary. Returns the
+    path that now holds the failed/new build (``*.failed``) for inspection.
+    """
+    backup = exe.with_name(exe.name + ".old")
+    if not backup.is_file():
+        raise UpdateError(f"没有可回滚的备份：{backup}")
+    failed = exe.with_name(exe.name + ".failed")
+    try:
+        if failed.exists():
+            failed.unlink()
+        if exe.exists():
+            os.replace(exe, failed)
+        os.replace(backup, exe)
+    except OSError as exc:
+        if failed.exists() and not exe.exists():
+            os.replace(failed, exe)
+        raise UpdateError(
+            f"回滚失败（{exc}）。Windows 请在退出 Spark 后手动把 {backup.name} 改名为 {exe.name}"
+        ) from exc
+    return failed
+
+
 def release_page_url(tag: str) -> str:
     return f"https://github.com/badhope/spark/releases/tag/{tag}"
 

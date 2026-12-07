@@ -424,10 +424,18 @@ def load_config(
         cfg.agent.sandbox_mode = cast(
             SandboxMode, validate_choice(sandbox_mode, SANDBOX_MODES, "sandbox mode")
         )
-    if model:
-        cfg.provider.model = model
-    elif os.environ.get("SPARK_MODEL"):
-        cfg.provider.model = os.environ["SPARK_MODEL"]
+    selected_model = model or os.environ.get("SPARK_MODEL") or ""
+    if selected_model:
+        cfg.provider.model = selected_model
+        # A one-shot ``--model`` / ``SPARK_MODEL`` is an explicit runtime
+        # override. The persisted active profile must not silently re-activate
+        # its own (possibly delisted) model in Web loops built later.
+        active = next(
+            (p for p in cfg.model_profiles if p.id == cfg.active_profile_id),
+            None,
+        )
+        if active is None or active.model != selected_model:
+            cfg.active_profile_id = ""
     if provider:
         cfg.provider.name = cast(
             ProviderName, validate_choice(provider, PROVIDER_NAMES, "provider")

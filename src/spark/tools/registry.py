@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import Any
 
 from spark import git_memory
-from spark.edit.tool import ApplyEditArgs, apply_edit
 from spark.lsp import tools as lsp_tools
 from spark.models import ToolCall, ToolResult
 from spark.tools import (
@@ -71,7 +70,7 @@ class ToolRegistry(
             "list_dir": lambda a: fs.list_dir(ctx.sandbox, fs.ListDirArgs.model_validate(a)),
             "write_file": lambda a: fs.write_file(ctx.sandbox, fs.WriteFileArgs.model_validate(a)),
             "apply_patch": lambda a: fs.apply_patch(ctx.sandbox, fs.ApplyPatchArgs.model_validate(a)),
-            "apply_edit": lambda a: apply_edit(ctx.sandbox, ApplyEditArgs.model_validate(a)),
+            "apply_edit": lambda a: ctx.patch_applier.apply(ctx.sandbox, a),
             # --- shell ---
             "run_shell": lambda a: shell.run_shell(
                 ctx.sandbox, shell.RunShellArgs.model_validate(a),

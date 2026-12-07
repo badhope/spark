@@ -258,9 +258,9 @@ class KnowledgeBase:
         return data
 
     def _save(self, data: dict[str, Any]) -> None:
-        tmp = self.index_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(self.index_path)
+        from spark.jsonio import write_json
+
+        write_json(self.index_path, data)
 
     # -- 向量 sidecar --------------------------------------------------
 
@@ -284,9 +284,9 @@ class KnowledgeBase:
         return {"model": model or self.embedding_model, "vectors": raw}
 
     def _save_vectors(self, data: dict[str, Any]) -> None:
-        tmp = self.vectors_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(self.vectors_path)
+        from spark.jsonio import write_json
+
+        write_json(self.vectors_path, data)
 
     def _embed(self, texts: list[str]) -> list[list[float]] | None:
         if not self._embedder or not texts:

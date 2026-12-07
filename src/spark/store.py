@@ -5,8 +5,10 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from spark.adapters.storage.sqlite.checkpoints import CheckpointsMixin
 from spark.adapters.storage.sqlite.deliveries import DeliveriesMixin
 from spark.adapters.storage.sqlite.goals import GoalsMixin
+from spark.adapters.storage.sqlite.messages import MessagesMixin
 from spark.adapters.storage.sqlite.queue import QueueMixin
 from spark.adapters.storage.sqlite.schema import SchemaMixin
 from spark.adapters.storage.sqlite.search import SearchMixin
@@ -17,6 +19,8 @@ from spark.adapters.storage.sqlite.usage import UsageMixin
 class SessionStore(
     SchemaMixin,
     SessionsMixin,
+    MessagesMixin,
+    CheckpointsMixin,
     GoalsMixin,
     DeliveriesMixin,
     UsageMixin,

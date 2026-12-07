@@ -338,7 +338,7 @@ const dict = {
     "security.fullAccessDesc": "允许操作工作目录之外的路径；系统目录与 Spark 自身代码仍受保护",
     "security.unrestrictedDesc": "零防护：所有拦截全部关闭，包括 Spark 自身代码与配置，任何操作均放行；用户自定义保护路径仍生效",
     "security.protectedPaths": "受保护路径",
-    "security.protectedPathsDesc": "每行一个绝对路径。访问这些路径（读/写/命令内引用）会被拦截。选择「无限制版」时，系统内置保护失效，仅保留此清单；其余档位额外默认保护 /etc、/root/.spark 及 Spark 自身代码。",
+    "security.protectedPathsDesc": "每行一个路径；可以是绝对路径，也可以是相对工作区的路径。访问这些路径（读/写/命令内引用）会被拦截。选择「无限制（危险）」时，系统内置保护失效，仅保留此清单；其余档位额外默认保护 /etc、/root/.spark 及 Spark 自身代码。",
     "security.envProbe": "运行环境探测",
     "security.envProbeDesc": "启动时自动探测的默认工具链，模型被告知同样的信息。",
     "security.noProbeData": "暂无探测数据。",

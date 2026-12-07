@@ -38,10 +38,9 @@ def _load(path: Path, default: dict[str, Any]) -> dict[str, Any]:
 
 
 def _save(path: Path, data: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    from spark.jsonio import write_json
+
+    write_json(path, data, indent=2, sort_keys=True, newline=True, mkdir=True)
 
 
 def package_digest(root: Path) -> str:

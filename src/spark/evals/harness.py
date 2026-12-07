@@ -48,7 +48,9 @@ class Scenario:
     suite: str
     prompt: str
     setup_files: dict[str, str] = field(default_factory=dict)
-    script: list[list[dict[str, Any]]] = field(default_factory=list)
+    # ``None`` means "no mock transcript: drive the real provider". An empty
+    # list is rejected by the external loader instead of silently doing nothing.
+    script: list[list[dict[str, Any]]] | None = None
     judges: list[dict[str, Any]] = field(default_factory=list)
     expect_turn_error: bool = False
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -268,7 +270,9 @@ def judge(
     return results
 
 
-async def _run_scenario_async(scenario: Scenario, workdir: Path) -> ScenarioResult:
+async def _run_scenario_async(
+    scenario: Scenario, workdir: Path, force_real: bool = False
+) -> ScenarioResult:
     for rel, content in scenario.setup_files.items():
         path = workdir / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -279,7 +283,11 @@ async def _run_scenario_async(scenario: Scenario, workdir: Path) -> ScenarioResu
     # configured provider, so the eval measures the actual model instead of a
     # mock that was written to pass. Set SPARK_EVALS_REAL=1 plus the usual
     # SPARK_API_KEY / SPARK_BASE_URL / SPARK_MODEL.
-    real = scenario.script is None or os.environ.get("SPARK_EVALS_REAL") == "1"
+    real = (
+        force_real
+        or scenario.script is None
+        or os.environ.get("SPARK_EVALS_REAL") == "1"
+    )
     if real:
         from spark.config import load_config
         from spark.providers.factory import create_provider
@@ -339,17 +347,89 @@ async def _run_scenario_async(scenario: Scenario, workdir: Path) -> ScenarioResu
     )
 
 
-def run_scenario(scenario: Scenario, workdir: Path) -> ScenarioResult:
+def run_scenario(
+    scenario: Scenario, workdir: Path, force_real: bool = False
+) -> ScenarioResult:
     """同步入口：在指定 workdir 中跑单个场景。"""
     old_home = os.environ.get("SPARK_HOME")
     os.environ["SPARK_HOME"] = str(workdir / "spark-home")
     try:
-        return asyncio.run(_run_scenario_async(scenario, workdir))
+        return asyncio.run(_run_scenario_async(scenario, workdir, force_real=force_real))
     finally:
         if old_home is None:
             os.environ.pop("SPARK_HOME", None)
         else:
             os.environ["SPARK_HOME"] = old_home
+
+
+def load_scenario_file(path: Path) -> list[Scenario]:
+    """Load a user-supplied eval suite from JSON or JSONL.
+
+    The format is intentionally the same as ``Scenario`` so a team can point
+    Spark at its own 50-task acceptance set without editing this repository.
+    Required keys: id, suite, prompt, judges. Optional: setup_files, script,
+    expect_turn_error, metadata. A missing ``script`` means the scenario is run
+    against the configured real provider.
+    """
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".jsonl":
+        rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+    else:
+        payload = json.loads(text)
+        rows = payload.get("scenarios") if isinstance(payload, dict) else payload
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("scenario file must contain a non-empty list")
+
+    scenarios: list[Scenario] = []
+    seen: set[str] = set()
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise ValueError(f"scenario #{index}: expected an object")
+        for key in ("id", "suite", "prompt", "judges"):
+            if key not in row:
+                raise ValueError(f"scenario #{index}: missing {key!r}")
+        sid = str(row["id"]).strip()
+        if not sid:
+            raise ValueError(f"scenario #{index}: empty id")
+        if sid in seen:
+            raise ValueError(f"scenario #{index}: duplicate id {sid!r}")
+        seen.add(sid)
+        judges = row["judges"]
+        if not isinstance(judges, list) or not judges:
+            raise ValueError(f"scenario {sid}: judges must be a non-empty list")
+        setup = row.get("setup_files") or {}
+        if not isinstance(setup, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in setup.items()
+        ):
+            raise ValueError(f"scenario {sid}: setup_files must map strings to strings")
+        script = row.get("script")
+        if script is not None:
+            if not isinstance(script, list) or not script:
+                raise ValueError(f"scenario {sid}: script must be a non-empty list")
+            for r, round_deltas in enumerate(script):
+                if not isinstance(round_deltas, list):
+                    raise ValueError(f"scenario {sid}: script round {r} must be a list")
+                for item in round_deltas:
+                    if not isinstance(item, dict) or item.get("type") not in ("text", "tool_call"):
+                        raise ValueError(
+                            f"scenario {sid}: script round {r} items need type text|tool_call"
+                        )
+        metadata = row.get("metadata") or {}
+        if not isinstance(metadata, dict):
+            raise ValueError(f"scenario {sid}: metadata must be an object")
+        scenarios.append(
+            Scenario(
+                id=sid,
+                suite=str(row["suite"]),
+                prompt=str(row["prompt"]),
+                setup_files=setup,
+                script=script,
+                judges=judges,
+                expect_turn_error=bool(row.get("expect_turn_error", False)),
+                metadata=metadata,
+            )
+        )
+    return scenarios
 
 
 def data_file(name: str) -> Path:
@@ -394,7 +474,13 @@ def load_real_swe_subset() -> list[Scenario]:
     return scenarios
 
 
-def run_report(scenarios: list[Scenario], workroot: Path, stream: Any = None) -> dict[str, Any]:
+def run_report(
+    scenarios: list[Scenario],
+    workroot: Path,
+    stream: Any = None,
+    force_real: bool = False,
+    label: str = "",
+) -> dict[str, Any]:
     """跑全部场景并产出汇总报告。返回 dict（同时写报告到 *stream*，默认 stdout）。"""
     out = stream or sys.stdout
 
@@ -406,7 +492,7 @@ def run_report(scenarios: list[Scenario], workroot: Path, stream: Any = None) ->
     for i, scenario in enumerate(scenarios):
         wd = workroot / f"{i:03d}_{scenario.id}"
         wd.mkdir(parents=True, exist_ok=True)
-        result = run_scenario(scenario, wd)
+        result = run_scenario(scenario, wd, force_real=force_real)
         results.append(result)
         mark = "PASS" if result.passed else "FAIL"
         line(f"[{mark}] {result.suite}/{result.id} ({result.elapsed_ms}ms)")
@@ -428,6 +514,8 @@ def run_report(scenarios: list[Scenario], workroot: Path, stream: Any = None) ->
         line(f"suite {name}: {entry['pass']}/{entry['pass'] + entry['fail']} ({rate}%)")
     line(f"TOTAL: {passed}/{total} passed")
     return {
+        "label": label,
+        "real": force_real or os.environ.get("SPARK_EVALS_REAL") == "1",
         "total": total,
         "passed": passed,
         "suites": suites,
