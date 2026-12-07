@@ -3,6 +3,21 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.11] - 2026-12-08
+
+### Fixed
+
+- 全仓审计抓到一处启动期 NameError：`cli.py` 在 TUI 启动路径调用 `asyncio.run(_boot_mcp(...))`，但整个文件从未 `import asyncio`。走 `spark`（无参数）/ TUI 的用户会在连 MCP 那一步直接崩。补导入并加回归测试，锁住"用到 + 导入"两侧。
+
+### Changed
+
+- 冷启动提速：`chromadb`（导入约 1.9s、装包上百 MB）与 `mcp` SDK（导入约 1.2s）改为按需惰性导入。`spark.web.server` 的模块导入从 4.7s 降到约 2.1s；没配 MCP、没开向量记忆的部署不再为它们付启动成本。
+- Bandit 归零：会话目录名 sha1 标注 `usedforsecurity=False`，参数化的 `shell=shell` 与 `eos_token="</s>"` 加精确 `# nosec` 说明，全仓 0 issue。
+
+### Docs
+
+- `docs/FEATURES.md` 的 i18n 门禁数字与实测对齐（750 keys / 696 个 `t()`）。
+
 ## [1.5.10] - 2026-12-08
 
 ### Fixed

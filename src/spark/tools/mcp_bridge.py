@@ -23,10 +23,6 @@ from contextlib import AbstractAsyncContextManager, AsyncExitStack
 from typing import Any, Coroutine, cast
 
 import httpx
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.sse import sse_client
-from mcp.client.stdio import stdio_client
-from mcp.client.streamable_http import streamable_http_client
 from pydantic import AnyUrl
 
 from spark.config import McpServerConfig
@@ -60,7 +56,8 @@ class _McpConnection:
         self.tools: list[dict[str, Any]] = []
         self.resource_templates: list[dict[str, Any]] = []
         self._exit_stack = AsyncExitStack()
-        self._session: ClientSession | None = None
+        # 类型注解不引用 mcp SDK 的类：SDK 现在是惰性导入，注解不能把它拉回来。
+        self._session: Any = None
 
     async def start(
         self,
@@ -84,6 +81,13 @@ class _McpConnection:
           hook 点已就位，UI 通道后接）；
         * ``message_handler`` — 接收 server 通知（tools/list_changed → 动态重注册）。
         """
+        # mcp SDK 连带 anyio/httpx 全套，导入约 1.2s。只有真的连 MCP server
+        # 时才加载：没有配置 MCP 的部署冷启动不该为它付费。
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.sse import sse_client
+        from mcp.client.stdio import stdio_client
+        from mcp.client.streamable_http import streamable_http_client
+
         transport: AbstractAsyncContextManager[Any]
         if self.cfg.transport == "stdio":
             params = StdioServerParameters(

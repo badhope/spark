@@ -570,7 +570,9 @@ class ToolRunnerMixin:
         self: Any, call: ToolCall, result: ToolResult, content: str
     ) -> dict[str, Any]:
         root = Path(self.workdir) / ".spark" / "tool-outputs"
-        folder = root / hashlib.sha1(str(self.session_id).encode()).hexdigest()[:12]
+        folder = root / hashlib.sha1(
+            str(self.session_id).encode(), usedforsecurity=False
+        ).hexdigest()[:12]
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         try:
             folder.chmod(0o700)

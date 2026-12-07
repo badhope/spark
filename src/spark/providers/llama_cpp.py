@@ -294,7 +294,7 @@ class LlamaCppProvider:
 
         formatter = Jinja2ChatFormatter(
             template=template,
-            eos_token="</s>",
+            eos_token="</s>",  # nosec B106 - 特殊 token，不是口令
             bos_token="<s>",
             add_generation_prompt=True,
         )

@@ -154,7 +154,7 @@ def run_bounded(
             cwd=os.fspath(cwd) if cwd is not None else None,
             env=dict(env) if env is not None else None,
             creationflags=creationflags,
-            shell=shell,
+            shell=shell,  # nosec B604 - 参数化开关，命令从不经字符串拼接
         )
         # POSIX: put the child in its own session so the timeout tree-kill
         # cannot signal the caller's process group. Without this, a missing

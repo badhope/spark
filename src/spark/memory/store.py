@@ -11,8 +11,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-import chromadb
-
 from spark.config import MemoryConfig
 
 # 分词器移入 spark.textutil 以便知识库复用而不牵连 chromadb；此处保留原名导出，
@@ -114,6 +112,10 @@ class MemoryStore:
         with self._lock:
             if self._collection_obj is not None:
                 return
+            # chromadb 是重型依赖（导入近 2s、装包上百 MB）。放到真正要用向量
+            # 库时才导入，Web/CLI 冷启动不再为它买单。
+            import chromadb
+
             db_path = self.db_path
             if str(db_path) == ":memory:":
                 self._client = chromadb.EphemeralClient()
