@@ -20,9 +20,6 @@ export const PROVIDER_LABELS: Record<string, TranslationKey> = {
   mock: "provider.mock",
 }
 
-/** 兼容旧调用点：返回 [value, key] 对，仅用于遍历文案，不应作为选项来源。 */
-export const PROVIDER_OPTIONS: [string, TranslationKey][] = Object.entries(PROVIDER_LABELS)
-
 export function providerLabel(provider: string, lang: Lang): string {
   const key = PROVIDER_LABELS[provider]
   return key ? t(key, lang) : provider

@@ -3,6 +3,21 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.7] - 2026-12-07
+
+### Changed（删旧逻辑，不留兼容分支）
+
+- 移除 `SPARK_WEB_LEGACY` 裸 `data:` 帧模式：SSE 一律发 v1 信封（`v/session_id/turn_id/seq`）。`session_stream` 不再有 `legacy` 参数分支，`_handlers_chat` 不再按开关清空会话/轮次 id，`state` 不再读该环境变量。
+- 前端删掉 `PROVIDER_OPTIONS` 兼容导出：选项列表只来自 `GET /api/providers/presets`，接口失败时回退到 `PROVIDER_LABELS` 的键（仍是文案表，不是第二份契约）。
+
+### Changed（合并重复）
+
+- tree-sitter 取节点文本只保留 `symbol_graph.node_text` 一份，`repo_map` 改为复用，删掉自己的实现。
+
+### Tests
+
+- 裸帧/legacy 环境变量用例删除，改为断言「所有帧都带 v1 信封」；SSE 套件 15 passed。
+
 ## [1.5.6] - 2026-12-07
 
 ### Added

@@ -336,6 +336,7 @@ graph LR
   n_providers -->|5| n_models
   n_providers -->|1| n_otel
   n_repo_map -->|1| n_proc
+  n_repo_map -->|1| n_symbol_graph
   n_review -->|1| n_proc
   n_sandbox -->|1| n_config
   n_sandbox -->|1| n_errors
@@ -367,7 +368,7 @@ graph LR
   n_tools -->|1| n_policy
   n_tools -->|2| n_ports
   n_tools -->|1| n_pr
-  n_tools -->|4| n_proc
+  n_tools -->|5| n_proc
   n_tools -->|9| n_sandbox
   n_tools -->|1| n_semantic_index
   n_tools -->|1| n_skills

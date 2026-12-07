@@ -25,11 +25,11 @@ def _initial_events(events: list[dict], cursor: int) -> list[dict]:
     return events
 
 
-def _emit_events(handler, events: list[dict], cursor: int, *, legacy: bool) -> tuple[int, bool]:
+def _emit_events(handler, events: list[dict], cursor: int) -> tuple[int, bool]:
     done = False
     for event in events:
         seq = int(event.get("seq") or 0)
-        _write_event(handler, seq, event, legacy=legacy)
+        _write_event(handler, seq, event)
         cursor = max(cursor, seq)
         if str(event.get("type") or "") == "done":
             done = True
@@ -48,7 +48,6 @@ def serve_session_events(handler, state, session_id: str, after_seq: int = 0) ->
     if not _send_sse_headers(handler):
         return
 
-    legacy = bool(getattr(state, "legacy_sse", False))
     cursor = max(0, int(after_seq))
     deadline = time.monotonic() + MAX_STREAM_SECS
     last_write = time.monotonic()
@@ -58,10 +57,10 @@ def serve_session_events(handler, state, session_id: str, after_seq: int = 0) ->
             events, reset = runtime.events_after(cursor)
             if reset:
                 payload = {"type": "reset_required", "session_id": session_id}
-                _write_event(handler, 0, payload, legacy=legacy)
+                _write_event(handler, 0, payload)
                 break
             events = _initial_events(events, cursor)
-            cursor, done = _emit_events(handler, events, cursor, legacy=legacy)
+            cursor, done = _emit_events(handler, events, cursor)
             last_write = time.monotonic() if events else last_write
             if done:
                 break
@@ -85,20 +84,8 @@ def serve_session_events(handler, state, session_id: str, after_seq: int = 0) ->
             pass
 
 
-def _write_event(handler, seq: int, payload: dict, *, legacy: bool = False) -> None:
-    if legacy:
-        clean = {
-            key: value
-            for key, value in payload.items()
-            if key not in {"v", "session_id", "turn_id", "seq"}
-        }
-        handler.wfile.write(
-            f"data: {json.dumps(clean, ensure_ascii=False)}\n\n".encode("utf-8")
-        )
-    else:
-        handler.wfile.write(
-            f"id: {seq}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode(
-                "utf-8"
-            )
-        )
+def _write_event(handler, seq: int, payload: dict) -> None:
+    handler.wfile.write(
+        f"id: {seq}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
+    )
     handler.wfile.flush()

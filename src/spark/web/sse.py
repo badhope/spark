@@ -58,7 +58,6 @@ class _SSESession:
         self._on_event = on_event
         self._session_id = str(session_id or "")
         self._turn_id = str(turn_id or "")
-        self._envelope_enabled = bool(self._session_id or self._turn_id)
         self._seq = max(0, int(start_seq))
         self._peer_monitor_disabled = False
         # Linux 上 select+MSG_PEEK 在「刚建连、请求体刚读完」的极短窗口里可能
@@ -110,7 +109,7 @@ class _SSESession:
         ``GET /api/sessions/{id}/stream`` even though there is no socket to
         write to.
         """
-        if not self._envelope_enabled or self._on_event is None:
+        if self._on_event is None:
             return
         payload = dict(item) if isinstance(item, dict) else _event_payload(item)
         self._write_payload(payload, write=False)
@@ -262,38 +261,26 @@ class _SSESession:
             self._disconnect()
 
     def _write_payload(self, payload: dict, *, write: bool = True) -> None:
-        """Write one JSON event, optionally wrapped in the v1 envelope.
-
-        Envelope mode is opt-in: production chat streams pass session_id and
-        turn_id, while older unit tests / embedders can keep the legacy bare
-        ``data:`` frames.
-        """
+        """Write one JSON event in the v1 envelope (v/session_id/turn_id/seq)."""
         if not isinstance(payload, dict):
             payload = {"type": "message", "data": payload}
-        if self._envelope_enabled:
-            self._seq += 1
-            envelope = {
-                "v": 1,
-                "session_id": self._session_id,
-                "turn_id": self._turn_id,
-                "seq": self._seq,
-            }
-            envelope.update(payload)
-            clean = sanitize_sse_payload(envelope, self._secrets)
-            raw = json.dumps(clean, ensure_ascii=False)
-            frame = f"id: {self._seq}\ndata: {raw}\n\n".encode("utf-8")
-            if self._on_event is not None:
-                try:
-                    self._on_event(dict(clean))
-                except Exception:  # pragma: no cover - replay buffer must not kill stream
-                    logger.debug("SSE on_event callback failed", exc_info=True)
-            if write:
-                self._write(frame)
-            return
-        clean = sanitize_sse_payload(payload, self._secrets)
+        self._seq += 1
+        envelope = {
+            "v": 1,
+            "session_id": self._session_id,
+            "turn_id": self._turn_id,
+            "seq": self._seq,
+        }
+        envelope.update(payload)
+        clean = sanitize_sse_payload(envelope, self._secrets)
         raw = json.dumps(clean, ensure_ascii=False)
+        if self._on_event is not None:
+            try:
+                self._on_event(dict(clean))
+            except Exception:  # pragma: no cover - replay buffer must not kill stream
+                logger.debug("SSE on_event callback failed", exc_info=True)
         if write:
-            self._write(b"data: " + raw.encode("utf-8") + b"\n\n")
+            self._write(f"id: {self._seq}\ndata: {raw}\n\n".encode("utf-8"))
 
     def _write(self, data: bytes) -> None:
         self._wfile.write(data)

@@ -333,7 +333,8 @@ def _cached_language(name: str):
     return _language(name)
 
 
-def _node_text(source: bytes, node) -> str:
+def node_text(source: bytes, node) -> str:
+    """取 tree-sitter 节点的源码文本（唯一实现，repo_map 也复用）。"""
     try:
         return source[node.start_byte : node.end_byte].decode(
             "utf-8", errors="replace"
@@ -406,7 +407,7 @@ def _enclosing_function_name(source: bytes, node, language_name: str) -> tuple[s
         if current.type in types:
             name_node = current.child_by_field_name("name")
             if name_node is not None:
-                return _node_text(source, name_node), current.start_point[0] + 1
+                return node_text(source, name_node), current.start_point[0] + 1
         current = current.parent
     return "", 0
 
@@ -419,10 +420,10 @@ def _enclosing_container(source: bytes, node, language_name: str) -> str:
             if language_name == "rust" and current.type == "impl_item":
                 type_node = current.child_by_field_name("type")
                 if type_node is not None:
-                    return _node_text(source, type_node)
+                    return node_text(source, type_node)
             name_node = current.child_by_field_name("name")
             if name_node is not None:
-                return _node_text(source, name_node)
+                return node_text(source, name_node)
         current = current.parent
     return ""
 
@@ -474,7 +475,7 @@ def _parse_file(root: Path, path: Path) -> tuple[list[Symbol], list[dict[str, An
         for node in _captures(
             language_name, language, source, root_node, query_src, "name"
         ):
-            name = _node_text(source, node)
+            name = node_text(source, node)
             if not name:
                 continue
             kind = node.parent.type if node.parent is not None else "symbol"
@@ -500,7 +501,7 @@ def _parse_file(root: Path, path: Path) -> tuple[list[Symbol], list[dict[str, An
         for node in _captures(
             language_name, language, source, root_node, query_src, "call"
         ):
-            callee = _node_text(source, node)
+            callee = node_text(source, node)
             if not callee:
                 continue
             caller, caller_line = _enclosing_function_name(

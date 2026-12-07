@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from spark.proc import run_bounded
+from spark.symbol_graph import node_text
 
 logger = logging.getLogger(__name__)
 
@@ -160,22 +161,13 @@ def _extract_symbols(path: Path, lang_name: str) -> list[str]:
             else:  # 旧 API：可迭代 (node, tag)
                 nodes = [item[0] for item in captures]
             for nd in nodes:
-                name = _node_text(source, nd)
+                name = node_text(source, nd)
                 if name and name not in symbols:
                     symbols.append(name)
         return symbols[:80]
     except Exception as exc:  # pragma: no cover
         logger.debug("symbol extraction failed for %s: %s", path, exc)
         return []
-
-
-def _node_text(source: bytes, node) -> str:
-    try:
-        b = source[node.start_byte : node.end_byte]
-        return b.decode("utf-8", "replace").strip()
-    except Exception:  # pragma: no cover
-        return ""
-
 
 
 def _git_heat(root: Path, limit: int = 2000) -> dict[str, int]:

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +20,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from spark.models import ToolResult
+from spark.proc import run_bounded
 from spark.sandbox import SandboxPolicyError, WorkdirSandbox
 
 
@@ -152,18 +152,12 @@ _ENTRY_NAMES = {
 }
 
 
-def _run_git(root: Path, *args: str) -> str:
-    try:
-        proc = subprocess.run(
-            ["git", "-C", str(root), *args],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
+def _run_git(root: Path, *args: str, timeout: float = 5.0) -> str:
+    """只读 git 查询统一走 run_bounded（子进程持管道在 Windows 上会挂死）。"""
+    result = run_bounded(["git", "-C", str(root), *args], timeout=timeout)
+    if result.timed_out:
         return ""
-    return (proc.stdout or "").strip()
+    return (result.stdout or "").strip()
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:

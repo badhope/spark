@@ -10,7 +10,7 @@ import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput,
 import { BrandMark } from "./BrandMark"
 import { IconCheck, IconChevronDown, IconCommand, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
-import { PROVIDER_OPTIONS, providerLabel } from "../providerOptions"
+import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
@@ -961,7 +961,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     setProbe(null)
                     setCfg((c) => (c ? { ...c, provider: { ...c.provider, name: e.target.value } } : c))
                   }}>
-                    {(providerNames.length > 0 ? providerNames : PROVIDER_OPTIONS.map(([value]) => value)).map((value) => (
+                    {(providerNames.length > 0 ? providerNames : Object.keys(PROVIDER_LABELS)).map((value) => (
                       <option key={value} value={value}>{providerLabel(value, lang)}</option>
                     ))}
                   </Select>

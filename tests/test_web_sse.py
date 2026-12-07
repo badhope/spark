@@ -15,7 +15,6 @@ from spark.web.server import (
     WebApprover,
     _cache_control,
     _SSESession,
-    build_web_server,
     serve_web,
     ui_dir_for,
 )
@@ -115,11 +114,10 @@ def test_sse_writer_merges_text_and_preserves_event_types() -> None:
     assert session.finish()
 
     payloads = writer.data()
-    assert payloads[:3] == [
-        {"type": "text_delta", "text": "ab"},
-        {"type": "tool_start", "tool": {"id": "t", "name": "x", "arguments": {}}},
-        {"type": "done"},
-    ]
+    assert [item["type"] for item in payloads] == ["text_delta", "tool_start", "done"]
+    assert payloads[0]["text"] == "ab"
+    assert payloads[1]["tool"] == {"id": "t", "name": "x", "arguments": {}}
+    assert all(item["v"] == 1 for item in payloads)
 
 
 def test_sse_envelope_carries_session_turn_and_seq() -> None:
@@ -151,7 +149,7 @@ def test_sse_envelope_carries_session_turn_and_seq() -> None:
     assert all(frame["data"]["turn_id"] == "t-1" for frame in frames)
 
 
-def test_sse_legacy_mode_writes_bare_frames() -> None:
+def test_sse_frames_are_always_enveloped() -> None:
     writer = RecordingWriter()
     session = _SSESession(writer, flush_interval=0.02, heartbeat_interval=1.0)
     session.start()
@@ -159,9 +157,8 @@ def test_sse_legacy_mode_writes_bare_frames() -> None:
     assert session.finish()
 
     frames = writer.frames()
-    assert frames[0]["id"] == ""
-    assert frames[0]["data"] == {"type": "text_delta", "text": "legacy"}
-    assert "v" not in frames[0]["data"]
+    assert frames[0]["id"] == "1"
+    assert frames[0]["data"] == {"v": 1, "session_id": "", "turn_id": "", "seq": 1, "type": "text_delta", "text": "legacy"}
 
 
 def test_sse_writer_emits_idle_heartbeat() -> None:
@@ -361,62 +358,6 @@ def test_peer_disconnect_is_suppressed_during_connect_grace(monkeypatch) -> None
     assert conn.recv_calls == 1
 
 
-def test_legacy_sse_env_switch(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("SPARK_WEB_LEGACY", "1")
-    cfg = SparkConfig()
-    cfg.provider.name = "mock"
-    cfg.provider.model = "mock-model"
-    store = SessionStore(tmp_path / "legacy.db")
-    server, state = build_web_server(
-        workdir=tmp_path,
-        cfg=cfg,
-        store=store,
-        host="127.0.0.1",
-        port=0,
-    )
-    try:
-        assert state.legacy_sse is True
-    finally:
-        server.server_close()
-        state.close()
-        store.close()
-
-
-def test_legacy_session_stream_writes_bare_data_frames() -> None:
-    """The legacy switch also applies to /api/sessions/{id}/stream."""
-    import json
-
-    from spark.web.session_stream import _write_event
-
-    class _WFile:
-        def __init__(self) -> None:
-            self.data = b""
-
-        def write(self, data: bytes) -> None:
-            self.data += data
-
-        def flush(self) -> None:
-            pass
-
-    wfile = _WFile()
-    _write_event(
-        type("H", (), {"wfile": wfile})(),  # type: ignore[arg-type]
-        3,
-        {
-            "v": 1,
-            "session_id": "s",
-            "turn_id": "t",
-            "seq": 3,
-            "type": "text_delta",
-            "text": "hi",
-        },
-        legacy=True,
-    )
-    assert wfile.data.startswith(b"data: ")
-    payload = json.loads(wfile.data.decode("utf-8").removeprefix("data: ").strip())
-    assert payload == {"type": "text_delta", "text": "hi"}
-
-
 def test_sse_keeps_replay_ring_after_disconnect() -> None:
     """A reload must not orphan the post-approval frames.
 
@@ -468,7 +409,6 @@ class _FakeRuntime:
 
 class _FakeState:
     def __init__(self, runtime: _FakeRuntime) -> None:
-        self.legacy_sse = False
         self._runtime = runtime
 
     def runtime_for(self, session_id: str) -> _FakeRuntime | None:

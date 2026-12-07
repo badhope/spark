@@ -107,14 +107,6 @@ class CoreMixin:
 
         if public_url:
             self.remote_access.set_public_url(public_url)
-        #: Compatibility switch for pre-v1 SSE clients. Set
-        #: ``SPARK_WEB_LEGACY=1`` to emit bare ``data:`` frames again while the
-        #: rest of the server keeps the per-session runtime and replay API.
-        self.legacy_sse = os.environ.get("SPARK_WEB_LEGACY", "").strip().lower() in {
-            "1",
-            "true",
-            "yes",
-        }
         self.test_probe_semaphore = threading.BoundedSemaphore(2)
         self.memory_store = MemoryStore(
             importlib.import_module("spark.web.server").default_home()
