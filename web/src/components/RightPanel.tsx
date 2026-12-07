@@ -49,7 +49,17 @@ export const RightPanel = () => {
   const [fileQuery, setFileQuery] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
-  const [file, setFile] = useState<{ name: string; path: string; content: string; truncated?: boolean; binary?: boolean; size?: number } | null>(null)
+  const [file, setFile] = useState<{
+    name: string
+    path: string
+    rel: string
+    content: string
+    truncated?: boolean
+    hasMore?: boolean
+    offset?: number
+    binary?: boolean
+    size?: number
+  } | null>(null)
   const [fileBusy, setFileBusy] = useState(false)
   const [copied, setCopied] = useState("")
   const visibleEntries = useMemo(() => {
@@ -126,10 +136,41 @@ export const RightPanel = () => {
     setPreviewOpen(true)
     try {
       const data = await fetchFsRead(path)
-      if (data.error) setFile({ name, path, content: data.error })
-      else setFile({ name: data.name ?? name, path, content: data.content ?? "", truncated: data.truncated, binary: data.binary, size: data.size })
+      if (data.error) setFile({ name, path, rel: path, content: data.error })
+      else
+        setFile({
+          name: data.name ?? name,
+          path: data.path ?? path,
+          rel: path,
+          content: data.content ?? "",
+          truncated: data.has_more ?? data.truncated,
+          hasMore: data.has_more ?? data.truncated,
+          offset: data.next_offset ?? (data.content ?? "").length,
+          binary: data.binary,
+          size: data.size,
+        })
     } catch (e) {
-      setFile({ name, path, content: e instanceof Error ? e.message : String(e) })
+      setFile({ name, path, rel: path, content: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setFileBusy(false)
+    }
+  }
+
+  async function loadMoreFile() {
+    if (!file || file.binary || !file.hasMore || fileBusy) return
+    setFileBusy(true)
+    try {
+      const data = await fetchFsRead(file.rel, file.offset ?? file.content.length)
+      if (data.error) return
+      setFile({
+        ...file,
+        content: file.content + (data.content ?? ""),
+        offset: data.next_offset ?? file.content.length + (data.content ?? "").length,
+        hasMore: data.has_more ?? data.truncated ?? false,
+        truncated: data.has_more ?? data.truncated ?? false,
+      })
+    } catch {
+      /* 单次加载失败不打断预览，按钮留着可重试 */
     } finally {
       setFileBusy(false)
     }
@@ -381,7 +422,24 @@ export const RightPanel = () => {
             ) : file?.binary ? (
               <p className="px-2 py-1 text-[11px] text-ink3">{t("rightPanel.binaryHint", lang)}</p>
             ) : file ? (
-              <CodePreview code={file.content} name={file.name} compact />
+              <div className="flex min-h-0 flex-1 flex-col">
+                <CodePreview code={file.content} name={file.name} compact />
+                {file.hasMore && (
+                  <div className="sticky bottom-0 flex items-center justify-center gap-2 border-t border-line bg-panel/95 px-2 py-2">
+                    <button
+                      type="button"
+                      disabled={fileBusy}
+                      onClick={() => void loadMoreFile()}
+                      className="rounded-md border border-line px-2.5 py-1 text-[11px] text-ink hover:bg-hover disabled:opacity-50"
+                    >
+                      {fileBusy ? t("rightPanel.loading", lang) : t("rightPanel.loadMore", lang)}
+                    </button>
+                    <span className="text-[10px] text-ink3">
+                      {t("rightPanel.loadMoreHint", lang).replace("{n}", String(file.content.length))}
+                    </span>
+                  </div>
+                )}
+              </div>
             ) : (
               <p className="px-2 py-1 text-[11px] text-ink3">{t("rightPanel.pickFile", lang)}</p>
             )}

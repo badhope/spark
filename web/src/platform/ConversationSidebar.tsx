@@ -66,6 +66,7 @@ export function ConversationSidebar({
   const [renameRow, setRenameRow] = useState<SessionRow | null>(null)
   const [hits, setHits] = useState<SessionSearchHit[]>([])
   const [hitsBusy, setHitsBusy] = useState(false)
+  const [showAllHits, setShowAllHits] = useState(false)
 
   useEffect(() => {
     if (sessions.length > 0) setReadMap(ensureReadBaseline(sessions.map((s) => s.id)))
@@ -90,7 +91,10 @@ export function ConversationSidebar({
       setHitsBusy(true)
       try {
         const res = await searchSessions(needle, 30)
-        if (!cancelled) setHits(res.hits ?? [])
+        if (!cancelled) {
+          setHits(res.hits ?? [])
+          setShowAllHits(false)
+        }
       } catch {
         if (!cancelled) setHits([])
       } finally {
@@ -194,7 +198,7 @@ export function ConversationSidebar({
               <span className="text-[10px] text-ink3">{hitsBusy ? "检索中…" : hits.length}</span>
             </div>
             <div className="flex flex-col gap-0.5">
-              {hits.slice(0, 12).map((hit) => (
+              {hits.slice(0, showAllHits ? hits.length : 12).map((hit) => (
                 <button
                   key={`${hit.id}-${hit.match?.snippet?.slice(0, 12) ?? ""}`}
                   type="button"
@@ -221,6 +225,15 @@ export function ConversationSidebar({
                 </button>
               ))}
             </div>
+            {hits.length > 12 && (
+              <button
+                type="button"
+                onClick={() => setShowAllHits((v) => !v)}
+                className="mt-0.5 w-full rounded-lg px-2 py-1.5 text-[11px] text-ink3 hover:bg-hover hover:text-ink"
+              >
+                {showAllHits ? "收起" : `查看全部 ${hits.length} 条`}
+              </button>
+            )}
           </div>
         )}
 

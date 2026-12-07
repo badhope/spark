@@ -240,7 +240,20 @@ _IMAGE_MIME = {
 _MAX_READ_BYTES = _MAX_READ_CHARS * 4
 
 
-def _fs_read(workdir: str, rel: str, sandbox: Any = None, *, for_ui: bool = False) -> dict[str, Any]:
+def _fs_read(
+    workdir: str,
+    rel: str,
+    sandbox: Any = None,
+    *,
+    for_ui: bool = False,
+    offset: int = 0,
+    limit: int = _MAX_READ_CHARS,
+) -> dict[str, Any]:
+    """读取工作区文本文件的一段。
+
+    大文件按字符分页返回（offset/limit），避免一次性把几十 MB 塞进前端；
+    UTF-8 最坏 4 字节/字符，所以按 (offset+limit)*4 估字节窗口。
+    """
     target = _resolve_in_workdir(workdir, rel)
     if target is None:
         return {"error": "path outside workdir"}
@@ -248,27 +261,37 @@ def _fs_read(workdir: str, rel: str, sandbox: Any = None, *, for_ui: bool = Fals
         return {"error": "path protected by sandbox policy"}
     if not target.exists() or not target.is_file():
         return {"error": "not found"}
+    offset = max(0, int(offset))
+    limit = max(1, min(int(limit), _MAX_READ_CHARS))
     try:
         size = target.stat().st_size
+        read_bytes = min(size, (offset + limit) * 4 + 64)
         with target.open("rb") as handle:
-            raw = handle.read(_MAX_READ_BYTES)
+            raw = handle.read(read_bytes)
+        head = raw[:8192] if offset == 0 else b""
+        if b"\x00" in head:
+            return {"name": target.name, "binary": True, "size": size}
     except OSError:
         return {"error": "unreadable file"}
-    if b"\x00" in raw[:8192]:
-        return {"name": target.name, "binary": True, "size": size}
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        if size <= _MAX_READ_BYTES:
+        if offset == 0 and size <= _MAX_READ_BYTES:
             return {"name": target.name, "binary": True, "size": size}
-        text = raw[:_MAX_READ_BYTES].decode("utf-8", errors="ignore")
-    truncated = size > _MAX_READ_BYTES or len(text) > _MAX_READ_CHARS
+        text = raw.decode("utf-8", errors="ignore")
+    chunk = text[offset : offset + limit]
+    next_offset = offset + len(chunk)
+    # 还有没读完：要么后面的字节没读，要么解出来的字符还没到末尾
+    has_more = next_offset < len(text) or len(raw) < size
     return {
         "name": target.name,
         "path": str(target),
-        "content": text[:_MAX_READ_CHARS],
+        "content": chunk,
         "size": size,
-        "truncated": truncated,
+        "offset": offset,
+        "next_offset": next_offset,
+        "truncated": has_more,
+        "has_more": has_more,
     }
 
 
@@ -1224,7 +1247,14 @@ def build_handler_class(html: str):
             if path == "/api/fs/read":
                 query = parse_qs(urlparse(self.path).query)
                 rel = (query.get("path", [""])[0] or "").strip()
-                self._json(200, _fs_read(str(state.workdir), rel, state.sandbox, for_ui=True))
+                try:
+                    offset = int(query.get("offset", ["0"])[0] or 0)
+                except ValueError:
+                    offset = 0
+                self._json(
+                    200,
+                    _fs_read(str(state.workdir), rel, state.sandbox, for_ui=True, offset=offset),
+                )
                 return
             if path == "/api/browser/state":
                 handle_browser_state(self)

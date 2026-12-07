@@ -241,14 +241,14 @@ class SearchMixin:
                            FROM messages_fts mfts
                            JOIN messages m ON m.id = mfts.rowid
                            JOIN sessions s ON s.id = m.session_id
-                           WHERE messages_fts MATCH ?
+                           WHERE s.archived_at = 0 AND messages_fts MATCH ?
                            ORDER BY bm25(messages_fts) LIMIT ?""",
                         (self._fts_query(needle), limit),
                     ).fetchall()
                     title_rows = self._conn.execute(
                         """SELECT s.id, s.workdir, s.title, s.updated_at
                            FROM sessions_fts f JOIN sessions s ON s.id = f.session_id
-                           WHERE sessions_fts MATCH ?
+                           WHERE s.archived_at = 0 AND sessions_fts MATCH ?
                            ORDER BY bm25(sessions_fts) LIMIT ?""",
                         (self._fts_query(needle), limit),
                     ).fetchall()
@@ -299,7 +299,7 @@ class SearchMixin:
             # --- LIKE fallback（短查询 / FTS 不可用）---
             sessions = self._conn.execute(
                 "SELECT id, workdir, title, updated_at FROM sessions"
-                " WHERE title LIKE ? ORDER BY updated_at DESC LIMIT ?",
+                " WHERE archived_at = 0 AND title LIKE ? ORDER BY updated_at DESC LIMIT ?",
                 (like, limit),
             ).fetchall()
             for r in sessions:
@@ -316,7 +316,7 @@ class SearchMixin:
                 msg_rows = self._conn.execute(
                     "SELECT m.session_id, m.content, s.workdir, s.title, s.updated_at"
                     " FROM messages m JOIN sessions s ON s.id = m.session_id"
-                    " WHERE m.content LIKE ? AND s.title NOT LIKE ?"
+                    " WHERE s.archived_at = 0 AND m.content LIKE ? AND s.title NOT LIKE ?"
                     " ORDER BY s.updated_at DESC LIMIT ?",
                     (like, like, limit - len(rows)),
                 ).fetchall()

@@ -843,8 +843,22 @@ export async function searchSessions(q: string, limit = 30): Promise<{ hits: Ses
 
 export async function fetchFsRead(
   path: string,
-): Promise<{ name?: string; path?: string; content?: string; size?: number; truncated?: boolean; binary?: boolean; error?: string }> {
-  return readJson(await fetchWithTimeout(`/api/fs/read?path=${encodeURIComponent(path)}`))
+  offset = 0,
+): Promise<{
+  name?: string
+  path?: string
+  content?: string
+  size?: number
+  truncated?: boolean
+  has_more?: boolean
+  offset?: number
+  next_offset?: number
+  binary?: boolean
+  error?: string
+}> {
+  const qs = new URLSearchParams({ path })
+  if (offset > 0) qs.set("offset", String(offset))
+  return readJson(await fetchWithTimeout(`/api/fs/read?${qs.toString()}`))
 }
 
 export interface PtyOpenInfo {
