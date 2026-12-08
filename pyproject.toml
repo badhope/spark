@@ -230,6 +230,8 @@ check_untyped_defs = false
 # 这两个库没有 stubs；skip 语义是"当作 Any"，不是"跳过类型检查"。
 module = ["croniter", "yaml"]
 follow_imports = "skip"
+ignore_missing_imports = true
+disable_error_code = ["import-untyped"]
 
 [[tool.mypy.overrides]]
 module = [

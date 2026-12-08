@@ -431,7 +431,7 @@ graph LR
   n_web -->|1| n_hooks
   n_web -->|1| n_inline_edit
   n_web -->|1| n_knowledge
-  n_web -->|1| n_mcp_metrics
+  n_web -->|2| n_mcp_metrics
   n_web -->|1| n_mcp_registry
   n_web -->|2| n_memory
   n_web -->|3| n_models

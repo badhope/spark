@@ -16,6 +16,11 @@ function readPairFromHash(): string {
   }
 }
 
+/** Whether the current URL is a one-shot pairing link, read before auth probes. */
+export function hasPairFromHash(): boolean {
+  return Boolean(readPairFromHash())
+}
+
 function stripPairFromHash(): void {
   try {
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ""))

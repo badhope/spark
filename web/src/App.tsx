@@ -5,6 +5,7 @@ import { Onboarding } from "./components/Onboarding"
 import Toast from "./components/Toast"
 import { ConfirmDialog } from "./components/ConfirmDialog"
 import { LoginPage } from "./components/LoginPage"
+import { RemoteUnlock, hasPairFromHash } from "./components/RemoteUnlock"
 import { t } from "./i18n"
 import { fetchAuthMe, fetchStatus, getRemoteToken, heartbeatPresence, isAuthError, setRemoteToken } from "./api"
 import type { Status } from "./types"
@@ -35,6 +36,7 @@ export default function App() {
   const closeSettings = useUiStore((s) => s.closeSettings)
   const toasts = useUiStore((s) => s.toasts)
   const dismissToast = useUiStore((s) => s.dismissToast)
+  const [pairing] = useState(() => hasPairFromHash())
   const [loginRequired, setLoginRequired] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get("login") === "1"
@@ -49,6 +51,7 @@ export default function App() {
   const isMember = role === "member"
 
   useEffect(() => {
+    if (pairing) return
     // Account probe must precede every business read: a public visitor should
     // see the login screen, not a 401 toast from /api/status.
     fetchAuthMe()
@@ -64,7 +67,7 @@ export default function App() {
       .catch(() => {
         setLoginRequired(true)
       })
-  }, [setAuth])
+  }, [pairing, setAuth])
 
   useEffect(() => {
     // A token in the URL is a one-shot legacy device handoff. Account login
@@ -84,7 +87,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!authChecked) return
+    if (!authChecked || pairing) return
     fetchStatus()
       .then((s) => {
         setStatus(s)
@@ -99,7 +102,7 @@ export default function App() {
         if (isAuthError(e)) setLoginRequired(true)
         else useUiStore.getState().pushToast("toast.backendError", "error")
       })
-  }, [authChecked, setStatus, refreshSessions, loadInitialHistory])
+  }, [authChecked, pairing, setStatus, refreshSessions, loadInitialHistory])
 
   // 回合结束 / 等待审批时的桌面通知（设置 → 展示页可开；默认关）
   useEffect(() => installNotificationWatcher(), [])
@@ -249,6 +252,7 @@ export default function App() {
     </>
   )
 
+  if (pairing) return <RemoteUnlock />
   if (loginRequired) return <LoginPage />
   if (!authChecked) {
     return (

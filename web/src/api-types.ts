@@ -1,9 +1,14 @@
 // 本文件由 scripts/gen_api_types.py 生成，请勿手改。
 // 事实来源：src/spark/web/api_spec.py → GET /api/openapi.json
-/* eslint-disable */
 
 
-export type CheckpointRow = Record<string, unknown>
+export interface CheckpointRow {
+  "id": number
+  "label": string
+  "message_id": number
+  "created_at": number
+  [key: string]: unknown
+}
 
 export interface CheckpointsResponse {
   "checkpoints": CheckpointRow[]

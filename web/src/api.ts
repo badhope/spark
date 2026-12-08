@@ -13,7 +13,10 @@ import type {
   ChatAttachment,
   GoalState,
 } from "./types"
+import type { CheckpointRow } from "./api-types"
 import { useUiStore } from "./store/uiStore"
+
+export type { CheckpointRow } from "./api-types"
 
 const DEFAULT_TIMEOUT_MS = 30000
 const REMOTE_TOKEN_KEY = "spark-remote-token"
@@ -702,13 +705,6 @@ export async function searchMcpRegistry(
   return readJson<McpRegistryResult>(
     await fetchWithTimeout(`/api/mcp/registry/search?q=${q}&include_unavailable=${inc}`, undefined, 45000),
   )
-}
-
-export interface CheckpointRow {
-  id: number
-  label: string
-  message_id: number
-  created_at: number
 }
 
 export async function rollbackCheckpoint(checkpointId: number): Promise<{

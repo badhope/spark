@@ -39,8 +39,6 @@ logger = logging.getLogger(__name__)
 _CRON_KEYS = ("minute", "hour", "day", "month", "weekday")
 _CRON_RANGES = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 6))
 
-MIN_INTERVAL_SEC = 60
-
 
 class CronError(ValueError):
     """cron 表达式无法解析。"""

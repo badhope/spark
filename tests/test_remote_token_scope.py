@@ -76,6 +76,19 @@ def test_device_token_is_read_and_run_only(tmp_path: Path) -> None:
         code = state.pairing.new_code()["code"]
         device = state.pairing.claim(code, "phone")["token"]
 
+        # A paired device is a valid Web credential, but only a member-level
+        # shell; the account probe must not bounce it back to the login page.
+        status, me = _request(
+            base,
+            "/api/auth/me",
+            token=device,
+            extra_headers={"X-Spark-Relay": "1"},
+        )
+        assert status == 200
+        assert me["authenticated"] is True
+        assert me["role"] == "member"
+        assert me["source"] == "device"
+
         # Read paths used by the mobile UI remain available.
         assert _request(base, "/api/config", token=device)[0] == 200
         assert _request(base, "/api/sessions", token=device)[0] == 200

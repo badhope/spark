@@ -547,10 +547,10 @@ def _handle_knowledge(handler: HandlerBase, body: dict) -> None:
     action = str(body.get("action") or "list").strip()
 
     from spark.config import ensure_home
-    from spark.knowledge import KnowledgeBase, make_embedder, project_key
+    from spark.knowledge import KnowledgeBase, knowledge_root, make_embedder
 
     kb = KnowledgeBase(
-        ensure_home() / "knowledge" / project_key(state.workdir),
+        knowledge_root(ensure_home(), state.workdir),
         embedder=make_embedder(state.cfg),
         embedding_model=state.cfg.memory.embedding_model,
     )

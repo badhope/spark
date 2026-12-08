@@ -26,7 +26,7 @@ import math
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -147,15 +147,6 @@ def project_key(workdir: Path) -> str:
 
 def knowledge_root(home: Path, workdir: Path) -> Path:
     return home / "knowledge" / project_key(workdir)
-
-
-@dataclass
-class Chunk:
-    doc_id: str
-    doc_name: str
-    index: int
-    text: str
-    tokens: list[str] = field(default_factory=list)
 
 
 @dataclass

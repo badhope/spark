@@ -101,7 +101,6 @@ class AgentLoop(
         # approve-plan 模式：计划已产出并经用户批准后才自动执行写/执行工具
         self._plan_approved: bool | None = False
         self.registry.ctx.task_runner = self.spawn_subtask
-        self.registry.ctx.task_runner_parallel = self.spawn_subtasks_parallel
         self.history: list[ChatMessage] = store.load_messages(session_id)
         self._history_source = self.history
         self._history_tokens = self._calculate_history_tokens(self.history)

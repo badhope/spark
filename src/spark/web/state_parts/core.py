@@ -16,6 +16,7 @@ from spark.config import (
     default_home,
 )
 from spark.core.loop import AgentLoop
+from spark.mcp_metrics import DEFAULT_BOOT_SAMPLES
 from spark.memory.service import MemoryService
 from spark.memory.store import MemoryStore
 from spark.sandbox import WorkdirSandbox
@@ -93,7 +94,7 @@ class CoreMixin(StateMixinSurface):
         # 本进程内每次 boot_mcp 的耗时（毫秒），最多保留 50 个样本。
         # 冷启动的“跨进程 p95”由 scripts/mcp_cold_start.py 采样，不把
         # 进程内重启耗时冒充冷启动。
-        self.mcp_boot_samples: deque[float] = deque(maxlen=50)
+        self.mcp_boot_samples: deque[float] = deque(maxlen=DEFAULT_BOOT_SAMPLES)
         self.control_token = secrets.token_urlsafe(32)
         from spark.web.remote import DevicePairing, RemoteAuditLog
 

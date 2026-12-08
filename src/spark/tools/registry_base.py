@@ -55,7 +55,6 @@ class ToolContext:
     mcp_bridge: McpGateway | None = None
     patch_applier: Any = None
     task_runner: Any = None
-    task_runner_parallel: Any = None
     #: Awaitable(question, options) -> answer. None when the surface cannot ask
     #: (CLI exec / ACP), in which case the tool reports that instead of hanging.
     question_asker: Any = None

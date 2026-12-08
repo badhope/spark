@@ -98,8 +98,6 @@ SKIP_DIRS = {
     "vendor",
 }
 
-DEFAULT_SKIP_PATTERN = ""
-
 # Hard scan budgets. Without these a repository with no match (or a very large
 # one) makes a single tool call walk the whole tree and can block for minutes.
 MAX_GREP_FILES = 5000

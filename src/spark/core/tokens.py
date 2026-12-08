@@ -123,12 +123,6 @@ def estimate_message_tokens(msg: ChatMessage, model: str | None = None) -> int:
     return estimate_tokens(_message_chars(msg), model) + 4
 
 
-def estimate_history_tokens(
-    messages: list[ChatMessage], model: str | None = None
-) -> int:
-    return sum(estimate_message_tokens(msg, model) for msg in messages)
-
-
 def estimate_tool_overhead(schemas: list[dict], model: str | None = None) -> int:
     if not schemas:
         return 0

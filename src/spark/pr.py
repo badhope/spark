@@ -23,7 +23,7 @@ from spark.proc import run_bounded
 
 GITHUB_API = "https://api.github.com"
 FORGE_CONFIG = {
-    "github": ("https://api.github.com", "github"),
+    "github": (GITHUB_API, "github"),
     "gitcode": ("https://api.gitcode.com/api/v5", "gitcode"),
     "gitee": ("https://gitee.com/api/v5", "gitee"),
 }

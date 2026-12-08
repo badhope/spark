@@ -26,7 +26,6 @@ OUT = ROOT / "web" / "src" / "api-types.ts"
 
 HEADER = """// 本文件由 scripts/gen_api_types.py 生成，请勿手改。
 // 事实来源：src/spark/web/api_spec.py → GET /api/openapi.json
-/* eslint-disable */
 
 
 """

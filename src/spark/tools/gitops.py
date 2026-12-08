@@ -25,22 +25,6 @@ _ALLOWED = {
 }  # Mutating commands exposed as explicit tools below.
 _ALLOWED_MUTATING = {"add", "commit"}
 
-# Commands the model must never run through these tools.
-BLOCKED = {
-    "push",
-    "pull",
-    "fetch",
-    "rebase",
-    "merge",
-    "reset",
-    "checkout",
-    "clean",
-    "cherry-pick",
-    "revert",
-    "tag",
-    "stash",
-}
-
 
 class GitStatusArgs(BaseModel):
     path: str = "."

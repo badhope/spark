@@ -175,10 +175,32 @@ def require_admin(handler: HandlerBase) -> bool:
 def handle_auth_me(handler: HandlerBase) -> None:
     state = _route_state(handler)
     principal = _principal(handler)
-    if principal is None and not getattr(state, "auth_enabled", False):
-        # Legacy single-user mode: loopback control is the implicit admin.
+    if principal is None:
         role = getattr(handler, "_auth_role", lambda: None)()
-        if role == "control":
+        if role in {"device", "device_admin"}:
+            # A paired device token is a valid Web credential even when accounts
+            # are enabled. It never becomes an account principal: the backend
+            # still keeps device-token write restrictions, while the UI only
+            # needs a member-level shell to run chat, approvals and file reads.
+            handler._json(
+                200,
+                {
+                    "authenticated": True,
+                    "auth_enabled": bool(getattr(state, "auth_enabled", False)),
+                    "user": {
+                        "id": 0,
+                        "username": "remote-device",
+                        "role": "member",
+                        "disabled": False,
+                    },
+                    "role": "member",
+                    "csrf": "",
+                    "source": "device",
+                },
+            )
+            return
+        if role == "control" and not getattr(state, "auth_enabled", False):
+            # Legacy single-user mode: loopback control is the implicit admin.
             principal = {
                 "user": {"id": 0, "username": "local", "role": "admin", "disabled": False},
                 "role": "admin",

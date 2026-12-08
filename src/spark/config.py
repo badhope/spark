@@ -1,8 +1,9 @@
 """Configuration — built on pydantic-settings.
 
 Public API stays importable from :mod:`spark.config`; implementation lives in
-``config_models`` (schemas), ``config_loader`` (TOML/env loading) and
-``config_writer`` (rendering + persistence).
+``spark.platform.config`` (schemas, loading and persistence).  The old
+``config_models`` / ``config_loader`` / ``config_writer`` module paths remain
+as thin compatibility re-exports for downstream imports.
 """
 
 from __future__ import annotations

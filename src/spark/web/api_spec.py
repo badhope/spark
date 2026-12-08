@@ -81,6 +81,10 @@ class SessionsResponse(BaseModel):
 
 
 class CheckpointRow(BaseModel):
+    id: int
+    label: str
+    message_id: int
+    created_at: int
     model_config = {"extra": "allow"}
 
 

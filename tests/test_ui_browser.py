@@ -254,12 +254,22 @@ def test_settings_controls_are_clickable(page) -> None:
     assert clicked > 25, (clicked, skipped)
 
 
+def test_remote_pairing_hash_renders_unlock_surface(page) -> None:
+    page, base = page
+    page.goto(f"{base}/#pair=000000", wait_until="domcontentloaded")
+    page.wait_for_timeout(500)
+    assert "连接到工作区" in page.inner_text("body")
+
+
 def test_send_message_and_tool_call(page) -> None:
     page, _base = page
     composer = page.get_by_placeholder("给 Spark 发送任务，Enter 发送 / Shift+Enter 换行（/test 跑测试）")
     composer.fill("请 list 当前工作区文件")
     page.get_by_title("发送").click()
-    page.wait_for_timeout(2500)
+    page.wait_for_function(
+        "() => document.body.innerText.includes('list_dir') && document.body.innerText.includes('完成')",
+        timeout=20000,
+    )
     body = page.inner_text("body")
     assert "list_dir" in body
     assert "完成" in body

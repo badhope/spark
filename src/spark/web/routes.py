@@ -39,6 +39,7 @@ def resolve_workdir_image(workdir: Any, rel: str) -> Path | None:
 
 
 from spark.web.session_stream import serve_session_events
+from spark.web.accounts import CSRF_HEADER
 from spark.web.git_api import git_changes
 from spark.web.device_admin import admin_write_paths, explicitly_denied_path
 from spark.web.remote_api import (
@@ -502,9 +503,6 @@ def build_handler_class(html: str):
                 return role if role in {"device", "device_admin"} else None
             return role
 
-        def _authorized(self) -> bool:
-            return self._auth_role() is not None
-
         def _device_may_write(self, path: str) -> bool:
             """Device tokens are for remote operation, not administrative control.
 
@@ -681,7 +679,7 @@ def build_handler_class(html: str):
             principal = auth_principal(self)
             if path != "/api/auth/login" and principal and principal.get("source") == "cookie":
                 expected = str(principal.get("csrf") or "")
-                supplied = str(self.headers.get("X-Spark-CSRF") or "")
+                supplied = str(self.headers.get(CSRF_HEADER) or "")
                 if not expected or not supplied or not _secrets_compare(supplied, expected):
                     self._json(
                         403,

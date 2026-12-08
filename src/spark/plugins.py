@@ -45,7 +45,6 @@ from spark.proc import run_bounded
 MANIFEST_NAME = "spark-plugin.json"
 LEGACY_MANIFEST_NAME = "plugin.json"
 PLUGIN_ROOT = Path(".spark") / "plugins"
-MAX_NAME = 64
 NAME_RE = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
 TOOL_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 COMMAND_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
