@@ -4,7 +4,7 @@
 
 1.5.14 是当前代码与验证口径：账号/远程配对、图片生成与编辑、密钥托管、18 个 provider 预设、LangGraph 控制流收口，以及 `spark.app` 退役。当前架构定位是“浏览器原生、模块化单体、端口隔离”：`core/graph` 是唯一控制流真相源，`domain` / `ports` 保留边界，不再保留第二套未接线的应用服务层。
 
-验收：非 UI 全量、UI 分文件回归、ruff、mypy、bandit、import-linter、arch map、OpenAPI 类型合同与前端 i18n 门禁见 [`docs/mvp/VERIFICATION-1.5.14.md`](../mvp/VERIFICATION-1.5.14.md)。产品能力总览见 [`docs/FEATURES.md`](../FEATURES.md)。
+验收：非 UI 全量、UI 全量（6 个 `test_ui_*` 文件）、ruff、mypy、bandit、import-linter、arch map、OpenAPI 类型合同与前端 i18n 门禁见 [`docs/mvp/VERIFICATION-1.5.14.md`](../mvp/VERIFICATION-1.5.14.md)。产品能力总览见 [`docs/FEATURES.md`](../FEATURES.md)。
 
 ## 0.1 历史发布线：1.4.0 MVP
 
