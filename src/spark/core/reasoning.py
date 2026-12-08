@@ -13,7 +13,7 @@ from typing import Any, Literal
 from spark.capabilities import ReasoningLevel
 
 _ORDER: tuple[ReasoningLevel, ...] = ("low", "medium", "high")
-_RANK = {level: rank for rank, level in enumerate(_ORDER)}
+_RANK: dict[str, int] = {level: rank for rank, level in enumerate(_ORDER)}
 
 _SIMPLE = re.compile(
     r"^(?:hi|hello|hey|thanks|thank you|你好|您好|嗨|谢谢|多谢|在吗|ok|好的|"
@@ -113,9 +113,9 @@ def initial_effort_with_reason(
     # Only odd capability tables (e.g. high+low without medium) reach this.
     above = [level for level in levels if _RANK[level] > _RANK[target]]
     if above:
-        return min(above, key=_RANK.get), reason
+        return min(above, key=lambda level: _RANK[level]), reason
     below = [level for level in levels if _RANK[level] <= _RANK[target]]
-    return (max(below, key=_RANK.get) if below else levels[0]), reason
+    return (max(below, key=lambda level: _RANK[level]) if below else levels[0]), reason
 
 
 def initial_effort(
@@ -137,7 +137,7 @@ def escalate(effort: str | None, caps: Any) -> str | None:
     if effort not in levels:
         return levels[0]
     higher = [level for level in levels if _RANK[level] > _RANK[effort]]
-    return min(higher, key=_RANK.get) if higher else effort
+    return min(higher, key=lambda level: _RANK[level]) if higher else effort
 
 
 __all__ = [

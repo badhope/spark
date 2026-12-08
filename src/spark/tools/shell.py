@@ -18,8 +18,9 @@ from pydantic import BaseModel
 from spark.errors import PathEscapeError
 from spark.models import ToolResult
 from spark.platform_compat import kill_process_tree, popen_kwargs
+from spark.ports.exec import ExecSandbox
 from spark.proc import run_bounded
-from spark.sandbox import SandboxPolicyError, WorkdirSandbox
+from spark.sandbox import SandboxPolicyError
 from spark.tools._common import clip_text
 
 MAX_SHELL_OUTPUT_BYTES = 4 * 1024 * 1024
@@ -160,7 +161,7 @@ class _ShellOutcome:
 
 
 def _prepare_shell_cwd(
-    sandbox: WorkdirSandbox, args: RunShellArgs
+    sandbox: ExecSandbox, args: RunShellArgs
 ) -> tuple[Path | None, ToolResult | None]:
     if not sandbox.shell_allowed:
         return None, ToolResult(
@@ -182,7 +183,7 @@ def _prepare_shell_cwd(
 
 
 def _build_shell_plan(
-    sandbox: WorkdirSandbox,
+    sandbox: ExecSandbox,
     cwd: Path,
     args: RunShellArgs,
     max_output_chars: int,
@@ -361,7 +362,7 @@ def _format_shell_result(
 
 
 def run_shell(
-    sandbox: WorkdirSandbox, args: RunShellArgs, timeout_sec: int, max_output_chars: int
+    sandbox: ExecSandbox, args: RunShellArgs, timeout_sec: int, max_output_chars: int
 ) -> ToolResult:
     cwd, error = _prepare_shell_cwd(sandbox, args)
     if error is not None:

@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class GoalsMixin:
+
+class GoalsMixin(StoreMixinSurface):
     """Methods extracted from SessionStore; relies on the store connection/lock."""
 
     def upsert_bg_job(

@@ -308,7 +308,7 @@ async def _run_scenario_async(
     loop = AgentLoop(
         workdir=workdir,
         cfg=cfg,
-        provider=create_provider(cfg) if real else _build_provider(scenario.script),
+        provider=create_provider(cfg) if real else _build_provider(scenario.script or []),
         registry=registry,
         store=store,
         session_id=sid,
@@ -372,6 +372,7 @@ def load_scenario_file(path: Path) -> list[Scenario]:
     against the configured real provider.
     """
     text = path.read_text(encoding="utf-8")
+    rows: Any
     if path.suffix.lower() == ".jsonl":
         rows = [json.loads(line) for line in text.splitlines() if line.strip()]
     else:

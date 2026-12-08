@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from spark.models import ToolResult
-from spark.sandbox import WorkdirSandbox
+from spark.ports.exec import ExecSandbox
 from spark.tools.gitops import RunTestsArgs, run_tests
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 KNOWN_COMMANDS = {"test", "plan", "build", "side", "goal", "editor", "vim", "compact"}
 
 #: 测试运行器可替换（单测用 mock runner 先失败后成功来验证回灌）。
-TestRunner = Callable[[WorkdirSandbox, str], ToolResult]
+TestRunner = Callable[[ExecSandbox, str], ToolResult]
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ class SlashTestResult:
     feedback: str | None = None
 
 
-def _default_runner(sandbox: WorkdirSandbox, path: str) -> ToolResult:
+def _default_runner(sandbox: ExecSandbox, path: str) -> ToolResult:
     return run_tests(sandbox, RunTestsArgs(path=path))
 
 
@@ -137,7 +137,7 @@ def build_test_result(tool_result: ToolResult) -> SlashTestResult:
 
 
 def handle_test(
-    sandbox: WorkdirSandbox,
+    sandbox: ExecSandbox,
     raw_args: str = "",
     *,
     runner: TestRunner | None = None,

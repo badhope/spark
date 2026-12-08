@@ -90,3 +90,18 @@ def _close_web_states():
         SparkWebState.close_all()
     except Exception:  # pragma: no cover - teardown must not mask test failures
         pass
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _secret_store_file_for_tests():
+    """测试默认不碰真实系统钥匙串：写坏开发机 keyring 或让 CI 依赖后端都不合适。
+
+    需要验证钥匙串行为的用例自行 monkeypatch ``SPARK_SECRET_STORE`` 并注入假后端。
+    """
+    saved = os.environ.get("SPARK_SECRET_STORE")
+    os.environ["SPARK_SECRET_STORE"] = "file"
+    yield
+    if saved is None:
+        os.environ.pop("SPARK_SECRET_STORE", None)
+    else:
+        os.environ["SPARK_SECRET_STORE"] = saved

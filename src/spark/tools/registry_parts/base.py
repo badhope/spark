@@ -16,6 +16,8 @@ from spark.tools.validation import argument_size_error, validate_arguments
 
 
 class CoreMixin:
+    # 由 ToolRegistry 在 __init__ 注入；声明给 mypy 看。
+    schemas: Any
     """Registry registration, preset and validation methods."""
 
     def __init__(self, ctx: ToolContext) -> None:

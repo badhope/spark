@@ -6,9 +6,10 @@ from spark.web.state_base import (
     WebApprover,
     logger,
 )
+from spark.web.state_parts._surface import StateMixinSurface
 
 
-class AutomationsMixin:
+class AutomationsMixin(StateMixinSurface):
     """Extracted methods; behaviour unchanged."""
 
     def run_due_automations(self) -> list[dict]:

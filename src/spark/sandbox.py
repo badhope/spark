@@ -341,6 +341,44 @@ def _powershell_alias_expand(command: str) -> str:
     return expanded
 
 
+_REDIRECT_RE = re.compile(r"(?:^|[\s;|&])(?:\d*>>?|&>)\s*(\"[^\"]*\"|'[^']*'|[^\s;&|]+)")
+_WRITE_COMMAND_TARGETS = {
+    "tee": 1,
+    "out-file": 1,
+    "set-content": 1,
+    "add-content": 1,
+    "copy": 1,
+    "xcopy": 1,
+    "robocopy": 1,
+}
+
+
+def shell_write_targets(command: str) -> list[str]:
+    """从一条 shell 命令里抽出显式写目标（重定向 + 常见写文件命令）。
+
+    只做"看得见的目标"分析：管道另一端的脚本、程序内部打开的文件不在其中。
+    用途是 Windows 上的兜底白名单——Linux/macOS 有 OS 级写限制，Windows
+    的 Job Object 只管进程生命周期，这一层至少挡住 ``echo x > ../outside``。
+    """
+    targets: list[str] = []
+    for match in _REDIRECT_RE.finditer(command):
+        raw = match.group(1).strip().strip("\"'")
+        if raw:
+            targets.append(raw)
+    try:
+        tokens = shlex.split(command, posix=not IS_WINDOWS)
+    except ValueError:
+        tokens = command.split()
+    for index, token in enumerate(tokens):
+        name = token.lower().lstrip("/").split(".")[0]
+        take = _WRITE_COMMAND_TARGETS.get(name)
+        if take and index + take < len(tokens):
+            candidate = tokens[index + take].strip("\"'")
+            if candidate and not candidate.startswith("-"):
+                targets.append(candidate)
+    return targets
+
+
 # Absolute-looking path fragments: POSIX (/a/b) and Windows (C:\a\b, C:/a/b,
 # \\server\share). Quoted and space-containing forms are covered by the quote
 # characters the pattern accepts around each fragment.
@@ -746,6 +784,25 @@ class WorkdirSandbox:
         hit = self._command_hits_protected(normalised, cwd=cwd)
         if hit:
             return f"command blocked: references protected path {hit}"
+        if IS_WINDOWS:
+            # Windows 没有 bwrap 等价物：Job Object 只负责杀进程树/限内存，
+            # 不做文件系统隔离。这里对显式写目标做应用层白名单兜底，
+            # 越界（含 ../ 与绝对路径）一律拒绝；程序内部写文件仍拦不住，
+            # 能力边界保持在 os_sandbox 文档里的诚实描述。
+            base = cwd or self.root
+            for raw in shell_write_targets(command):
+                if raw.lower() in {"/dev/null", "nul", "$null"}:
+                    continue
+                lexical = Path(os.path.expandvars(raw))
+                if not lexical.is_absolute():
+                    lexical = base / lexical
+                try:
+                    resolved = lexical.resolve()
+                except OSError:
+                    continue
+                reason = self.check_write_path(resolved)
+                if reason:
+                    return reason
         return None
 
     def check_write_path(self, path: Path) -> str | None:

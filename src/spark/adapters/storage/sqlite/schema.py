@@ -5,8 +5,10 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class SchemaMixin:
+
+class SchemaMixin(StoreMixinSurface):
     """Schema and migration methods."""
 
     SCHEMA_VERSION = 14

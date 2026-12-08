@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from spark.models import ToolResult
-from spark.sandbox import WorkdirSandbox
+from spark.ports.exec import ExecSandbox
 
 try:  # optional: keep the in-tree matcher for minimal installs
     from wcmatch import glob as _wc_glob
@@ -190,7 +190,7 @@ def _grep_file(
     file: Path,
     *,
     root: Path,
-    sandbox: WorkdirSandbox,
+    sandbox: ExecSandbox,
     regex: re.Pattern[str],
     remaining: int,
 ) -> tuple[list[str], bool, int]:
@@ -219,7 +219,7 @@ def _grep_file(
     return matches, False, size
 
 
-def grep_tool(sandbox: WorkdirSandbox, args: GrepArgs) -> ToolResult:
+def grep_tool(sandbox: ExecSandbox, args: GrepArgs) -> ToolResult:
     try:
         base = sandbox.resolve(args.path)
     except Exception as exc:
@@ -278,7 +278,7 @@ def grep_tool(sandbox: WorkdirSandbox, args: GrepArgs) -> ToolResult:
     return ToolResult(ok=True, payload=payload)
 
 
-def glob_tool(sandbox: WorkdirSandbox, args: GlobArgs) -> ToolResult:
+def glob_tool(sandbox: ExecSandbox, args: GlobArgs) -> ToolResult:
     try:
         base = sandbox.resolve(args.path)
     except Exception as exc:

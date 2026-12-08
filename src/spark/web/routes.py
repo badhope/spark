@@ -20,6 +20,24 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import parse_qs, unquote, urlparse
 
+_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def resolve_workdir_image(workdir: Any, rel: str) -> Path | None:
+    """只允许 <workdir>/.spark/images 下的图片；越界或非图片一律 None。"""
+    if not rel:
+        return None
+    root = (Path(workdir) / ".spark" / "images").resolve()
+    try:
+        target = (Path(workdir) / rel).resolve()
+        target.relative_to(root)
+    except ValueError:
+        return None
+    if not target.is_file() or target.suffix.lower() not in _IMAGE_SUFFIXES:
+        return None
+    return target
+
+
 from spark.web.session_stream import serve_session_events
 from spark.web.git_api import git_changes
 from spark.web.device_admin import admin_write_paths, explicitly_denied_path
@@ -765,6 +783,28 @@ def build_handler_class(html: str):
             from spark.web.utils import _CTYPES, _cache_control
 
             state = _route_state(self)
+            if path == "/api/files":
+                # 会话内图片：只允许读 <workdir>/.spark/images 下的图片文件。
+                query = parse_qs(urlparse(self.path).query)
+                target = resolve_workdir_image(
+                    state.workdir, (query.get("path") or [""])[0]
+                )
+                if target is None:
+                    self._json(404, {"error": "not found"})
+                    return
+                data = target.read_bytes()
+                suffix = target.suffix.lower()
+                ctype = "image/webp" if suffix == ".webp" else _CTYPES.get(suffix, "application/octet-stream")
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "private, no-store")
+                self.end_headers()
+                try:
+                    self.wfile.write(data)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
             ui_dir = getattr(self.server, "ui_dir", None)
             if path in {"/", "/index.html"}:
                 self._html(path)

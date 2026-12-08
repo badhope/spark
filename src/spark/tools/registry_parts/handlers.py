@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from spark.models import ToolCall, ToolResult
+from spark.tools.registry_parts._surface import RegistryMixinSurface
 
 
-class HandlersMixin:
+class HandlersMixin(RegistryMixinSurface):
     """Special-case handlers for interaction and background tools."""
 
     async def _handle_ask_user(self, arguments: dict[str, Any]) -> ToolResult:

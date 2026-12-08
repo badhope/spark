@@ -16,6 +16,10 @@ from http.server import BaseHTTPRequestHandler
 class HandlerBase(BaseHTTPRequestHandler):
     """``BaseHTTPRequestHandler`` plus the response helpers every route uses."""
 
+    # 由 routes.build_handler_class 里的实例初始化；这里声明给类型检查看。
+    _extra_headers: dict[str, str]
+    _account_principal: object
+
     def _json(self, code: int, body: dict | list) -> None:
         raise NotImplementedError
 

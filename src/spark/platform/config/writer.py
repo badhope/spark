@@ -11,6 +11,7 @@ import tomlkit
 
 from spark.capabilities import ModelCapabilities
 from spark.platform_compat import CREATE_NO_WINDOW
+from spark.secrets import protect
 
 from .models import (
     SparkConfig,
@@ -37,11 +38,14 @@ def _provider_table(cfg: SparkConfig) -> tomlkit.items.Table:
     provider.add("model", cfg.provider.model or "")
     provider.add("api_key_env", cfg.provider.api_key_env or "")
     if cfg.provider.api_key:
-        provider.add("api_key", cfg.provider.api_key)
+        provider.add("api_key", protect(cfg.provider.api_key, "provider:default"))
     # 供应商韧性：漏写这三项会让「设置」保存后在下次启动静默丢失
     # （凭据池 / 回退链 / 小模型分工）。
     if cfg.provider.api_keys:
-        provider.add("api_keys", list(cfg.provider.api_keys))
+        provider.add(
+            "api_keys",
+            [protect(key, f"provider:pool:{index}") for index, key in enumerate(cfg.provider.api_keys)],
+        )
     if cfg.provider.fallback_models:
         provider.add("fallback_models", list(cfg.provider.fallback_models))
     if cfg.provider.small_model:
@@ -131,7 +135,10 @@ def _memory_table(cfg: SparkConfig) -> tomlkit.items.Table:
     memory.add("embedding_enabled", cfg.memory.embedding_enabled)
     memory.add("embedding_base_url", cfg.memory.embedding_base_url or "")
     if cfg.memory.embedding_api_key:
-        memory.add("embedding_api_key", cfg.memory.embedding_api_key)
+        memory.add(
+            "embedding_api_key",
+            protect(cfg.memory.embedding_api_key, "memory:embedding"),
+        )
     memory.add("rerank_model", cfg.memory.rerank_model or "")
     return memory
 
@@ -178,13 +185,19 @@ def _model_profiles_aot(cfg: SparkConfig) -> tomlkit.items.AoT | None:
         pt.add("provider", prof.provider)
         pt.add("base_url", prof.base_url or "")
         pt.add("model", prof.model or "")
-        pt.add("api_key", prof.api_key or "")
+        pt.add("api_key", protect(prof.api_key or "", f"profile:{prof.id}"))
         if "api_key_env" in prof.model_fields_set:
             pt.add("api_key_env", prof.api_key_env)
         # 档案级韧性字段：``spark profile use`` 会把它们同步到 provider，
         # 不持久化等于切换档案后凭据池/回退链凭空消失。
         if prof.api_keys:
-            pt.add("api_keys", list(prof.api_keys))
+            pt.add(
+                "api_keys",
+                [
+                    protect(key, f"profile:{prof.id}:pool:{index}")
+                    for index, key in enumerate(prof.api_keys)
+                ],
+            )
         if prof.fallback_models:
             pt.add("fallback_models", list(prof.fallback_models))
         if prof.small_model:

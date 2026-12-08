@@ -33,7 +33,7 @@ class ModelCapabilities(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reasoning_levels: list[ReasoningLevel] = Field(
-        default_factory=lambda: ["low", "medium", "high"]
+        default_factory=lambda: list[ReasoningLevel](("low", "medium", "high"))
     )
     default_reasoning: ReasoningLevel = "medium"
     native_tools: bool = True

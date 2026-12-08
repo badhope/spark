@@ -10,8 +10,8 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from spark.models import ToolResult
+from spark.ports.exec import ExecSandbox
 from spark.proc import run_bounded
-from spark.sandbox import WorkdirSandbox
 from spark.tools._common import clip_text
 
 MAX_OUTPUT = 12_000
@@ -147,7 +147,7 @@ def detect_test_command(root: Path) -> str | None:
 
 
 def _run_git(
-    sandbox: WorkdirSandbox, cwd_arg: str, args: list[str], timeout: int = 30
+    sandbox: ExecSandbox, cwd_arg: str, args: list[str], timeout: int = 30
 ) -> ToolResult:
     """Run git inside the sandbox-resolved repo dir and capture output."""
     try:
@@ -184,7 +184,7 @@ def _run_git(
     return ToolResult(ok=ok, payload=payload)
 
 
-def git_status(sandbox: WorkdirSandbox, args: GitStatusArgs) -> ToolResult:
+def git_status(sandbox: ExecSandbox, args: GitStatusArgs) -> ToolResult:
     return _run_git(sandbox, args.path, ["status", "--short", "--branch"])
 
 
@@ -199,7 +199,7 @@ def _validate_ref(ref: str) -> str | None:
     return None
 
 
-def git_diff(sandbox: WorkdirSandbox, args: GitDiffArgs) -> ToolResult:
+def git_diff(sandbox: ExecSandbox, args: GitDiffArgs) -> ToolResult:
     cmd = ["diff"]
     if args.ref:
         err = _validate_ref(args.ref)
@@ -211,7 +211,7 @@ def git_diff(sandbox: WorkdirSandbox, args: GitDiffArgs) -> ToolResult:
     return _run_git(sandbox, args.path, cmd)
 
 
-def git_log(sandbox: WorkdirSandbox, args: GitLogArgs) -> ToolResult:
+def git_log(sandbox: ExecSandbox, args: GitLogArgs) -> ToolResult:
     count = max(1, min(100, args.max_count))
     return _run_git(
         sandbox,
@@ -220,11 +220,11 @@ def git_log(sandbox: WorkdirSandbox, args: GitLogArgs) -> ToolResult:
     )
 
 
-def git_branch(sandbox: WorkdirSandbox, args: GitBranchArgs) -> ToolResult:
+def git_branch(sandbox: ExecSandbox, args: GitBranchArgs) -> ToolResult:
     return _run_git(sandbox, args.path, ["branch", "--show-current"])
 
 
-def git_add(sandbox: WorkdirSandbox, args: GitAddArgs) -> ToolResult:
+def git_add(sandbox: ExecSandbox, args: GitAddArgs) -> ToolResult:
     paths = [p.strip() for p in args.paths if p.strip()]
     if not paths:
         return ToolResult(ok=False, payload={"error": "paths required"})
@@ -238,7 +238,7 @@ def git_add(sandbox: WorkdirSandbox, args: GitAddArgs) -> ToolResult:
     return _run_git(sandbox, args.path, ["add", "--", *paths])
 
 
-def git_commit(sandbox: WorkdirSandbox, args: GitCommitArgs) -> ToolResult:
+def git_commit(sandbox: ExecSandbox, args: GitCommitArgs) -> ToolResult:
     message = args.message.strip()
     if not message:
         return ToolResult(ok=False, payload={"error": "message required"})
@@ -254,11 +254,11 @@ def git_commit(sandbox: WorkdirSandbox, args: GitCommitArgs) -> ToolResult:
     return _run_git(sandbox, args.path, ["commit", "-m", message])
 
 
-def worktree_list(sandbox: WorkdirSandbox, args: WorktreeListArgs) -> ToolResult:
+def worktree_list(sandbox: ExecSandbox, args: WorktreeListArgs) -> ToolResult:
     return _run_git(sandbox, args.path, ["worktree", "list"])
 
 
-def worktree_create(sandbox: WorkdirSandbox, args: WorktreeCreateArgs) -> ToolResult:
+def worktree_create(sandbox: ExecSandbox, args: WorktreeCreateArgs) -> ToolResult:
     branch = args.branch.strip()
     if not _SAFE_BRANCH.match(branch):
         return ToolResult(ok=False, payload={"error": f"invalid branch: {branch!r}"})
@@ -297,7 +297,7 @@ def worktree_create(sandbox: WorkdirSandbox, args: WorktreeCreateArgs) -> ToolRe
     )
 
 
-def worktree_remove(sandbox: WorkdirSandbox, args: WorktreeRemoveArgs) -> ToolResult:
+def worktree_remove(sandbox: ExecSandbox, args: WorktreeRemoveArgs) -> ToolResult:
     target = Path(args.worktree)
     if not target.is_absolute():
         try:
@@ -320,7 +320,7 @@ def worktree_remove(sandbox: WorkdirSandbox, args: WorktreeRemoveArgs) -> ToolRe
     return _run_git(sandbox, ".", git_args)
 
 
-def run_tests(sandbox: WorkdirSandbox, args: RunTestsArgs) -> ToolResult:
+def run_tests(sandbox: ExecSandbox, args: RunTestsArgs) -> ToolResult:
     """Run the repo's detected test command and summarize pass/fail for the agent loop.
 
     The command always comes from repository signals. The model cannot supply an

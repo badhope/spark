@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spark-agent"
-version = "1.5.11"
+version = "1.5.12"
 description = "Browser-native, cross-platform, source-available AI coding application with auditable guardrails"
 readme = "README.md"
 license = { text = "PolyForm-Noncommercial-1.0.0" }
@@ -61,6 +61,11 @@ browser = [
 ]
 local = [
     "llama-cpp-python>=0.3.37,<0.4",
+]
+# 桌面端把 API Key 存进系统钥匙串（macOS Keychain / Windows Credential
+# Manager / Linux Secret Service）。不装则自动回退 0600 配置文件。
+secrets = [
+    "keyring>=25",
 ]
 dev = [
     "pytest>=8.0",
@@ -212,11 +217,19 @@ ignore = []
 "scripts/*.py" = ["E402", "I001"]
 
 [tool.mypy]
-python_version = "3.11"
+# 运行期支持 3.11+；类型检查固定到 3.12，因为本机/CI 安装的 numpy stub
+# 使用了 3.12 的 `type` 语句，3.11 模式连 stub 都解析不了。代码本身仍按
+# 3.11 语法编写（CI 的 ruff/py_compile 步骤兜底）。
+python_version = "3.12"
 ignore_missing_imports = true
 warn_unused_ignores = false
 warn_return_any = false
 check_untyped_defs = false
+
+[[tool.mypy.overrides]]
+# 这两个库没有 stubs；skip 语义是"当作 Any"，不是"跳过类型检查"。
+module = ["croniter", "yaml"]
+follow_imports = "skip"
 
 [[tool.mypy.overrides]]
 module = [

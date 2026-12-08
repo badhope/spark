@@ -17,10 +17,11 @@ function useCopy(text: string) {
 }
 
 /** 工具 → 卡片类型分发（IDE 工件语义） */
-type CardKind = "diff" | "terminal" | "subagent" | "web" | "default"
+type CardKind = "diff" | "terminal" | "subagent" | "web" | "image" | "default"
 
 function toolKind(name: string, resultText: string): CardKind {
   const n = name.toLowerCase()
+  if (n === "generate_image") return "image"
   if (n === "git_diff" || n === "apply_patch" || n === "write_file") return "diff"
   if (n.includes("shell") || n.startsWith("bg_") || n === "run_tests") return "terminal"
   if (n === "task") return "subagent"
@@ -61,6 +62,17 @@ function argSummary(args: unknown): string {
 function looksLikeDiff(text: string): boolean {
   const lines = text.split("\n")
   return lines.some((l) => l.startsWith("@@")) && (lines.some((l) => l.startsWith("+")) || lines.some((l) => l.startsWith("-")))
+}
+
+function imageUrlsOf(tool: ToolCallState): string[] {
+  const result = tool.result as unknown
+  if (!result || typeof result !== "object") return []
+  const payload = (result as { payload?: unknown }).payload ?? result
+  const images = (payload as { images?: unknown }).images
+  if (!Array.isArray(images)) return []
+  return images
+    .map((item) => (typeof item === "string" ? item : (item as { url?: string })?.url))
+    .filter((url): url is string => typeof url === "string" && url.length > 0)
 }
 
 function resultTextOf(tool: ToolCallState): string {
@@ -164,6 +176,7 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
   const waiting = status === "waiting"
   const resultText = resultTextOf(tool)
   const kind = toolKind(name, resultText)
+  const imageUrls = imageUrlsOf(tool)
   const { copied, copy } = useCopy(resultText)
 
   return (
@@ -263,7 +276,15 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
                 </button>
               </div>
 
-              {kind === "diff" ? (
+              {kind === "image" && imageUrls.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {imageUrls.map((url) => (
+                    <a key={url} href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-line">
+                      <img src={url} alt="generated" loading="lazy" className="max-h-72 max-w-full object-contain" />
+                    </a>
+                  ))}
+                </div>
+              ) : kind === "diff" ? (
                 <DiffView diff={resultText} />
               ) : kind === "terminal" ? (
                 <div className="overflow-hidden rounded-lg border border-line bg-code">

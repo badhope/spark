@@ -105,7 +105,7 @@ def _principal(handler: HandlerBase) -> dict[str, Any] | None:
     """
     cached = getattr(handler, "_account_principal", "__missing__")
     if cached != "__missing__":
-        return cached
+        return cached if cached is None or isinstance(cached, dict) else None
     state = _route_state(handler)
     if not getattr(state, "auth_enabled", False) or getattr(state, "accounts", None) is None:
         handler._account_principal = None
@@ -287,7 +287,7 @@ def handle_admin_users(handler: HandlerBase) -> None:
         200,
         {
             "users": [user.public() for user in accounts.list_users()],
-            "me": auth_user(handler).public() if auth_user(handler) else None,
+            "me": me.public() if (me := auth_user(handler)) is not None else None,
         },
     )
 

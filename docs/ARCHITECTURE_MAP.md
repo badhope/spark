@@ -10,7 +10,7 @@
 | `a2a_server` | 1 |
 | `acp_compat` | 1 |
 | `acp_server` | 1 |
-| `adapters` | 21 |
+| `adapters` | 22 |
 | `agents` | 1 |
 | `app` | 11 |
 | `asyncutil` | 1 |
@@ -28,7 +28,7 @@
 | `config_models` | 1 |
 | `config_writer` | 1 |
 | `control` | 21 |
-| `core` | 22 |
+| `core` | 23 |
 | `desktop` | 1 |
 | `desktop_main` | 1 |
 | `domain` | 5 |
@@ -72,6 +72,7 @@
 | `sandbox` | 1 |
 | `sanitize` | 1 |
 | `sbom` | 1 |
+| `secrets` | 1 |
 | `selfheal` | 1 |
 | `semantic_index` | 1 |
 | `skills` | 1 |
@@ -81,11 +82,11 @@
 | `symbol_graph` | 1 |
 | `task_queue` | 1 |
 | `textutil` | 1 |
-| `tools` | 41 |
+| `tools` | 44 |
 | `transport` | 21 |
 | `tui` | 3 |
 | `updater` | 1 |
-| `web` | 44 |
+| `web` | 45 |
 | `wiki` | 1 |
 | `workbench` | 1 |
 | `workflow` | 1 |
@@ -160,6 +161,7 @@ graph LR
   n_sandbox["sandbox"]
   n_sanitize["sanitize"]
   n_sbom["sbom"]
+  n_secrets["secrets"]
   n_selfheal["selfheal"]
   n_semantic_index["semantic_index"]
   n_skills["skills"]
@@ -275,8 +277,8 @@ graph LR
   n_evals -->|1| n_store
   n_evals -->|1| n_tools
   n_git_memory -->|1| n_models
+  n_git_memory -->|1| n_ports
   n_git_memory -->|1| n_proc
-  n_git_memory -->|1| n_sandbox
   n_git_memory -->|1| n_tools
   n_hooks -->|1| n_proc
   n_ide -->|1| n_errors
@@ -312,6 +314,7 @@ graph LR
   n_platform -->|3| n_capabilities
   n_platform -->|2| n_errors
   n_platform -->|1| n_platform_compat
+  n_platform -->|2| n_secrets
   n_plugin_api -->|1| n_domain
   n_plugin_api -->|1| n_ports
   n_plugin_trust -->|1| n_config
@@ -351,7 +354,7 @@ graph LR
   n_slash -->|1| n_models
   n_slash -->|1| n_opencode_compat
   n_slash -->|1| n_plugins
-  n_slash -->|1| n_sandbox
+  n_slash -->|1| n_ports
   n_slash -->|1| n_skills
   n_slash -->|1| n_tools
   n_store -->|9| n_adapters
@@ -363,13 +366,13 @@ graph LR
   n_tools -->|2| n_errors
   n_tools -->|1| n_exec_backend
   n_tools -->|4| n_lsp
-  n_tools -->|19| n_models
+  n_tools -->|20| n_models
   n_tools -->|2| n_platform_compat
   n_tools -->|1| n_policy
-  n_tools -->|2| n_ports
+  n_tools -->|11| n_ports
   n_tools -->|1| n_pr
   n_tools -->|5| n_proc
-  n_tools -->|9| n_sandbox
+  n_tools -->|3| n_sandbox
   n_tools -->|1| n_semantic_index
   n_tools -->|1| n_skills
   n_tools -->|1| n_symbol_graph

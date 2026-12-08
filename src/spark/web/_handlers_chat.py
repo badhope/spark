@@ -845,21 +845,18 @@ def _finalize_stream_turn(
     )
 
 
-def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
-    state = _route_state(handler)
-    request, rejection = _prepare_chat_request(state, handler, body)
-    if rejection is not None:
-        status, payload = rejection
-        handler._json(status, payload)
-        return
-    assert request is not None
-    if not _send_sse_headers(handler):
-        return
+def _open_chat_stream(
+    state, handler: HandlerBase, request: _ChatRequest
+) -> tuple[_SSESession, Any]:
+    """打开 SSE 通道并返回流对象与断线取消回调。
 
+    拆出这一段的唯一理由是它把三个闭包（关连接、脱敏密钥集、断线取消）
+    绑在同一个作用域里；留在主流程里会让主流程变成 170 行的"什么都不做
+    但什么都要看"的函数。
+    """
     runtime = request.runtime
     turn_loop = runtime.loop
     approver = runtime.approver
-    turn_id = f"turn-{uuid.uuid4().hex[:12]}"
 
     def close_stream() -> None:
         handler.close_connection = True
@@ -885,11 +882,9 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
         return tuple(s for s in (token, api_key) if s)
 
     def cancel_turn() -> None:
-        # A browser reload closes the SSE socket, but the approval/question
-        # rendezvous belongs to the session runtime and must survive it. Keep
-        # the turn parked so ``GET /api/sessions/{id}/pending`` can rebuild the
-        # card; the next stream attaches to the same turn instead of losing the
-        # user's decision. Ordinary turns still cancel on disconnect.
+        # 浏览器刷新会关掉 SSE socket，但审批/提问的挂起属于会话运行时，
+        # 必须活过断线：保留回合，让 /api/sessions/{id}/pending 能重建卡片，
+        # 下一次流直接挂到同一回合。普通回合断线照旧取消。
         if (approver is not None and approver.pending) or runtime.question_bridge.pending:
             return
         if turn_loop is not None:
@@ -907,13 +902,16 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
         close_connection=close_stream,
         secrets=_sse_secrets(),
         session_id=request.turn_session_id,
-        turn_id=turn_id,
+        turn_id=f"turn-{uuid.uuid4().hex[:12]}",
         start_seq=runtime.next_seq_start(),
         on_event=runtime.record_event,
     )
     stream.start()
+    return stream, cancel_turn
 
-    memory_collector: dict = {"text": "", "tools": [], "mutated": False, "failed": False}
+
+def _make_event_collector(state, session_id: str, memory_collector: dict):
+    """收集回合事件：文本、工具摘要、错误持久化、审批推送。"""
 
     def collect_event(event) -> None:
         if event.type == "text_delta" and event.text:
@@ -921,14 +919,12 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
         elif event.type == "turn_end":
             if event.text:
                 memory_collector["text"] = event.text
-            _clear_session_error(state, request.turn_session_id)
+            _clear_session_error(state, session_id)
         elif event.type == "turn_error":
             memory_collector["failed"] = True
-            _remember_turn_error(state, request.turn_session_id, event)
+            _remember_turn_error(state, session_id, event)
         elif event.type == "approval_needed" and event.approval is not None:
-            # The phone is usually locked when an approval arrives; the SSE
-            # connection alone cannot wake it. This is best-effort and never
-            # blocks the turn.
+            # 手机多半锁屏，只靠 SSE 唤不醒它；推送是尽力而为，绝不阻塞回合。
             push = getattr(state, "push", None)
             if push is not None:
                 try:
@@ -948,6 +944,11 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
                 f"{event.tool_call.name}: {_json.dumps(event.result.payload if event.result else {}, ensure_ascii=False)[:200]}"
             )
 
+    return collect_event
+
+
+def _run_slash_gate(state, stream, request: _ChatRequest, turn_loop) -> tuple[Any, bool]:
+    """Slash 命令与模型预检。返回 (slash_result, 是否已收尾)。"""
     # P1-3：后端识别原始 "/test ..." 文本（前端最小实现=直接发送原始 slash），
     # 跑仓库测试；失败时把含 traceback 的输出回灌进同一 agent loop 修正。
     slash = parse_slash(request.prompt)
@@ -955,13 +956,12 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
     if slash is not None and slash.name == "test":
         slash_result, fatal = _run_test_slash(state, stream, slash)
         if fatal:
-            return
+            return None, True
     elif slash is not None and _dispatch_slash(state, stream, slash):
-        return
+        return None, True
 
-    # Configuration failures are knowable before any network call. Stop here
-    # with an actionable diagnostic instead of letting a MockProvider answer
-    # (which used to look like a real model reply) or emitting a raw retry.
+    # 配置类失败在任何网络请求之前就可以判定。这里直接给出可执行的诊断，
+    # 而不是让 MockProvider 回答（看起来像真回复）或抛出原始重试。
     if slash is None or slash_result is not None:
         issue = state.model_preflight(turn_loop)
         if issue is not None:
@@ -974,7 +974,30 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
                 }
             )
             stream.finish()
-            return
+            return None, True
+    return slash_result, False
+
+
+def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
+    state = _route_state(handler)
+    request, rejection = _prepare_chat_request(state, handler, body)
+    if rejection is not None:
+        status, payload = rejection
+        handler._json(status, payload)
+        return
+    assert request is not None
+    if not _send_sse_headers(handler):
+        return
+
+    runtime = request.runtime
+    turn_loop = runtime.loop
+    stream, cancel_turn = _open_chat_stream(state, handler, request)
+    memory_collector: dict = {"text": "", "tools": [], "mutated": False, "failed": False}
+    collect_event = _make_event_collector(state, request.turn_session_id, memory_collector)
+
+    slash_result, finished = _run_slash_gate(state, stream, request, turn_loop)
+    if finished:
+        return
 
     turn_prompt = inject_attachments(_expand_turn_prompt(state, request.prompt), request.attachments)
     ledger_since = state.store.latest_tool_event_id(request.turn_session_id)

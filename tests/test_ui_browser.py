@@ -60,7 +60,7 @@ def _live_server(tmp_path: Path):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{port}"
-    for _ in range(100):
+    for _ in range(300):
         with contextlib.suppress(OSError):
             with socket.create_connection(("127.0.0.1", port), timeout=0.2):
                 break

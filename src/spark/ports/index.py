@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 
 @runtime_checkable
 class IndexService(Protocol):
     """A workspace-scoped index; implementations may be Python or Rust."""
+
+    index_path: Path
 
     def refresh(self, *, force: bool = False) -> Any: ...
 

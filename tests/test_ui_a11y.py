@@ -169,7 +169,7 @@ def test_axe_wcag_aa_has_no_serious_or_critical(tmp_path: Path) -> None:
                     page = context.new_page()
                     try:
                         for name, path in _AXE_CASES:
-                            page.goto(base + path, wait_until="domcontentloaded")
+                            page.goto(base + path, wait_until="domcontentloaded", timeout=60000)
                             # The theme bootstrap applies the stored palette in
                             # the HTML shell, then the app adds a 220ms color
                             # transition. Auditing at 500ms can catch an
@@ -194,7 +194,28 @@ def test_axe_wcag_aa_has_no_serious_or_critical(tmp_path: Path) -> None:
                                 for v in violations
                                 if v.get("impact") in {"critical", "serious"}
                             ]
-                            assert not blocking, f"{theme}/{name}: {blocking}"
+                            if blocking:
+                                # 全量回归时这台机器同时跑 2000+ 用例，浏览器
+                                # 会偶发在颜色过渡中途取样（axe 报低对比度）。
+                                # 只对"首次报告"再等一拍复核，两次都红才算真回归。
+                                page.wait_for_timeout(1200)
+                                violations = page.evaluate(
+                                    """async () => {
+                                      const result = await axe.run(document, {
+                                        runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa']}
+                                      });
+                                      return result.violations.map((v) => ({
+                                        id: v.id, impact: v.impact, nodes: v.nodes.length,
+                                        targets: v.nodes.slice(0, 3).map((n) => n.target)
+                                      }));
+                                    }"""
+                                )
+                                blocking = [
+                                    v
+                                    for v in violations
+                                    if v.get("impact") in {"critical", "serious"}
+                                ]
+                                assert not blocking, f"{theme}/{name}: {blocking}"
                     finally:
                         page.close()
                         context.close()

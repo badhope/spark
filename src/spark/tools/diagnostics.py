@@ -19,8 +19,8 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from spark.models import ToolResult
+from spark.ports.exec import ExecSandbox
 from spark.proc import run_bounded
-from spark.sandbox import WorkdirSandbox
 
 MAX_TIMEOUT = 60
 MAX_DIAGNOSTICS = 60
@@ -36,7 +36,7 @@ def _clip_extras(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return items[:MAX_DIAGNOSTICS]
 
 
-def _safe_targets(sandbox: WorkdirSandbox, paths: list[str]) -> list[str] | None:
+def _safe_targets(sandbox: ExecSandbox, paths: list[str]) -> list[str] | None:
     """Resolve tool-supplied paths to workdir-relative targets, or None if unsafe.
 
     ``diagnostics`` is classified as read-only and therefore runs without an
@@ -164,7 +164,7 @@ def _tsc_diagnostics(root: Path) -> list[dict[str, Any]]:
 
 
 def diagnostics_tool(
-    sandbox: WorkdirSandbox, args: DiagnosticsArgs
+    sandbox: ExecSandbox, args: DiagnosticsArgs
 ) -> ToolResult:
     root = sandbox.root
     if args.paths:

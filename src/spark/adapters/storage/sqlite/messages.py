@@ -7,12 +7,13 @@ import sqlite3
 import time
 from typing import Any
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 from spark.adapters.storage.sqlite._util import _history_snippet
 from spark.models import ChatMessage, ToolCall, ToolResult
 from spark.textutil import tokenize
 
 
-class MessagesMixin:
+class MessagesMixin(StoreMixinSurface):
     """Message rows, tool events, FTS-backed recall, and message truncation."""
 
     def append_message(self, session_id: str, message: ChatMessage) -> int:

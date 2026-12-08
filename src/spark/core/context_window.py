@@ -126,7 +126,7 @@ class ContextWindowMixin:
                     role="system", content=system_prompt(self.workdir, self.cfg)
                 )
             )
-            self._system_prompt_cache_key = system_key
+            self._system_prompt_cache_key: tuple[Any, Any] | None = system_key
         agents_key = self._agents_file_key()
         if agents_key != self._agents_cache_key:
             agents = load_agents_md(self.workdir, self.cfg)
@@ -253,7 +253,7 @@ class ContextWindowMixin:
             self._tool_overhead_tokens = estimate_tool_overhead(
                 self._request_schemas(budget)
             )
-            self._tool_schema_cache_key = key
+            self._tool_schema_cache_key: tuple[int, int] | None = key
         return self._tool_overhead_tokens
 
     def _get_compactor(self: Any):

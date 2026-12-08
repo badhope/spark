@@ -687,9 +687,9 @@ def build_plugin_tools(
             def _handler(
                 arguments: dict[str, Any],
                 *,
-                _record: PluginRecord = record,
-                _spec: PluginToolSpec = spec,
-                _command: list[str] = command,
+                _record: PluginRecord = record,  # type: ignore[assignment]  # 捕获外层可选变量，调用前已保证非 None
+                _spec: PluginToolSpec = spec,  # type: ignore[assignment]
+                _command: list[str] = command,  # type: ignore[assignment]
                 _max: int = max_output_chars,
             ) -> ToolResult:
                 return _run_plugin_tool(

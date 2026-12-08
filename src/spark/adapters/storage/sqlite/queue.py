@@ -7,8 +7,10 @@ import sqlite3
 import time
 import uuid
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class QueueMixin:
+
+class QueueMixin(StoreMixinSurface):
     """Methods extracted from SessionStore; relies on the store connection/lock."""
 
     @staticmethod

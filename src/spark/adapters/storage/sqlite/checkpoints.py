@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import time
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class CheckpointsMixin:
+
+class CheckpointsMixin(StoreMixinSurface):
     """Append-only checkpoint rows and nearest-point lookup for undo."""
 
     def add_checkpoint(

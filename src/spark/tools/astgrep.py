@@ -19,7 +19,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from spark.models import ToolResult
-from spark.sandbox import WorkdirSandbox
+from spark.ports.exec import ExecSandbox
 
 _INSTALL_HINT = (
     "ast-grep not found. Install it with `npm install -g @ast-grep/cli`, "
@@ -83,7 +83,7 @@ def _normalize(record: dict, root: Path) -> dict:
     }
 
 
-def ast_grep_tool(sandbox: WorkdirSandbox, args: AstGrepArgs) -> ToolResult:
+def ast_grep_tool(sandbox: ExecSandbox, args: AstGrepArgs) -> ToolResult:
     binary = _binary()
     if binary is None:
         return ToolResult(

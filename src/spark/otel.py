@@ -176,6 +176,7 @@ def init_telemetry(service_name: str | None = None) -> Any | None:
                 sampler=ParentBased(TraceIdRatioBased(_sample_ratio()))
             )
             if not in_memory:
+                metric_exporter: Any
                 if _endpoint_scheme(endpoint) in {"http", "https"}:
                     try:
                         from opentelemetry.exporter.otlp.proto.http.trace_exporter import (

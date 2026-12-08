@@ -8,7 +8,8 @@ from pydantic import BaseModel
 
 from spark.errors import PathEscapeError
 from spark.models import ToolResult
-from spark.sandbox import SandboxPolicyError, WorkdirSandbox
+from spark.ports.exec import ExecSandbox
+from spark.sandbox import SandboxPolicyError
 
 
 class ReadFileArgs(BaseModel):
@@ -61,7 +62,7 @@ def _encode_file(text: str, newline: str, bom: str) -> str:
     return bom + text
 
 
-def read_file(sandbox: WorkdirSandbox, args: ReadFileArgs) -> ToolResult:
+def read_file(sandbox: ExecSandbox, args: ReadFileArgs) -> ToolResult:
     try:
         path = sandbox.resolve(args.path)
     except (PathEscapeError, SandboxPolicyError) as exc:
@@ -118,7 +119,7 @@ def read_file(sandbox: WorkdirSandbox, args: ReadFileArgs) -> ToolResult:
     )
 
 
-def list_dir(sandbox: WorkdirSandbox, args: ListDirArgs) -> ToolResult:
+def list_dir(sandbox: ExecSandbox, args: ListDirArgs) -> ToolResult:
     try:
         path = sandbox.resolve(args.path)
     except (PathEscapeError, SandboxPolicyError) as exc:
@@ -143,7 +144,7 @@ def list_dir(sandbox: WorkdirSandbox, args: ListDirArgs) -> ToolResult:
     return ToolResult(ok=True, payload={"path": args.path, "entries": entries})
 
 
-def write_file(sandbox: WorkdirSandbox, args: WriteFileArgs) -> ToolResult:
+def write_file(sandbox: ExecSandbox, args: WriteFileArgs) -> ToolResult:
     if not sandbox.write_allowed:
         return ToolResult(
             ok=False,
@@ -186,7 +187,7 @@ def write_file(sandbox: WorkdirSandbox, args: WriteFileArgs) -> ToolResult:
     return ToolResult(ok=True, payload=payload)
 
 
-def _maybe_format(sandbox: WorkdirSandbox, path: Path, payload: dict[str, Any]) -> None:
+def _maybe_format(sandbox: ExecSandbox, path: Path, payload: dict[str, Any]) -> None:
     """写后格式化；结果如实写进 payload，失败不影响写入成功。"""
     cfg = getattr(sandbox, "cfg", None)
     enabled = bool(getattr(getattr(cfg, "agent", None), "format_on_write", False))
@@ -202,7 +203,7 @@ def _maybe_format(sandbox: WorkdirSandbox, path: Path, payload: dict[str, Any]) 
         payload["format_skipped"] = outcome["error"]
 
 
-def apply_patch(sandbox: WorkdirSandbox, args: ApplyPatchArgs) -> ToolResult:
+def apply_patch(sandbox: ExecSandbox, args: ApplyPatchArgs) -> ToolResult:
     if not sandbox.write_allowed:
         return ToolResult(
             ok=False,
@@ -266,7 +267,7 @@ def _unified(path_str: str, before: str, after: str) -> str:
     return text[:MAX_DIFF_CHARS] + "\n...diff truncated..." if len(text) > MAX_DIFF_CHARS else text
 
 
-def diff_for_write(sandbox: WorkdirSandbox, path_str: str, content: str) -> str:
+def diff_for_write(sandbox: ExecSandbox, path_str: str, content: str) -> str:
     """Real diff of ``write_file`` against what is on disk right now."""
     try:
         path = sandbox.resolve(path_str)
@@ -276,7 +277,7 @@ def diff_for_write(sandbox: WorkdirSandbox, path_str: str, content: str) -> str:
     return _unified(path_str, before, content)
 
 
-def patch_diff(sandbox: WorkdirSandbox, path: str, old: str, new: str) -> str:
+def patch_diff(sandbox: ExecSandbox, path: str, old: str, new: str) -> str:
     """Real diff of ``apply_patch``: replace *old* once in the file, then diff."""
     try:
         resolved = sandbox.resolve(path)

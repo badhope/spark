@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import time
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class UsageMixin:
+
+class UsageMixin(StoreMixinSurface):
     """Methods extracted from SessionStore; relies on the store connection/lock."""
 
     def append_turn_metric(self, session_id: str, data: dict) -> None:

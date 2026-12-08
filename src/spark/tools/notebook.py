@@ -7,7 +7,7 @@ import nbformat
 from pydantic import BaseModel
 
 from spark.models import ToolResult
-from spark.sandbox import WorkdirSandbox
+from spark.ports.exec import ExecSandbox
 
 
 class ReadNotebookArgs(BaseModel):
@@ -70,7 +70,7 @@ def _output_preview(cell) -> str:
     return "\n".join(parts)[:600]
 
 
-def read_notebook(sandbox: WorkdirSandbox, args: ReadNotebookArgs) -> ToolResult:
+def read_notebook(sandbox: ExecSandbox, args: ReadNotebookArgs) -> ToolResult:
     try:
         path = sandbox.resolve(args.path)
         nb = _load(path)
@@ -95,7 +95,7 @@ def read_notebook(sandbox: WorkdirSandbox, args: ReadNotebookArgs) -> ToolResult
     return ToolResult(ok=True, payload=payload)
 
 
-def notebook_edit(sandbox: WorkdirSandbox, args: NotebookEditArgs) -> ToolResult:
+def notebook_edit(sandbox: ExecSandbox, args: NotebookEditArgs) -> ToolResult:
     if not sandbox.write_allowed:
         return ToolResult(ok=False, payload={"error": "notebook_edit is disabled: sandbox-only access mode"})
     try:

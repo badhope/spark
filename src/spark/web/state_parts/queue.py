@@ -13,9 +13,10 @@ from spark.web.state_base import (
     _QueuedAutopilotSpec,
     logger,
 )
+from spark.web.state_parts._surface import StateMixinSurface
 
 
-class QueueMixin:
+class QueueMixin(StateMixinSurface):
     """Extracted methods; behaviour unchanged."""
 
     def _queue_is_busy(self) -> bool:

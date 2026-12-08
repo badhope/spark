@@ -20,8 +20,9 @@ from typing import Any
 from pydantic import BaseModel
 
 from spark.models import ToolResult
+from spark.ports.exec import ExecSandbox
 from spark.proc import run_bounded
-from spark.sandbox import SandboxPolicyError, WorkdirSandbox
+from spark.sandbox import SandboxPolicyError
 
 
 class RepoContextArgs(BaseModel):
@@ -289,7 +290,7 @@ def _top_level_entries(root: Path) -> list[str]:
     return entries
 
 
-def _scan_repository(root: Path, sandbox: WorkdirSandbox, max_files: int) -> _ScanResult:
+def _scan_repository(root: Path, sandbox: ExecSandbox, max_files: int) -> _ScanResult:
     started = time.monotonic()
     lang_counts: dict[str, int] = {}
     top_level = _top_level_entries(root)
@@ -429,7 +430,7 @@ def _render_repo_context(path_label: str, data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def repo_context(sandbox: WorkdirSandbox, args: RepoContextArgs) -> ToolResult:
+def repo_context(sandbox: ExecSandbox, args: RepoContextArgs) -> ToolResult:
     try:
         root = sandbox.resolve(args.path)
     except (SandboxPolicyError, Exception) as exc:  # noqa: BLE001 - policy errors vary

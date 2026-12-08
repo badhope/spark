@@ -124,9 +124,9 @@ def _discovered_model(item: dict[str, Any]) -> DiscoveredModel | None:
         return None
     # Some gateways put limits under ``meta`` / ``model_info``; read both the
     # flat and nested forms without inventing values.
-    meta = item.get("meta") if isinstance(item.get("meta"), dict) else {}
-    info = item.get("model_info") if isinstance(item.get("model_info"), dict) else {}
-    merged = {**info, **meta, **item}
+    meta: dict[str, Any] = dict(item["meta"]) if isinstance(item.get("meta"), dict) else {}
+    info: dict[str, Any] = dict(item["model_info"]) if isinstance(item.get("model_info"), dict) else {}
+    merged: dict[str, Any] = {**info, **meta, **item}
     return DiscoveredModel(
         id=str(model_id),
         name=str(item.get("display_name") or item.get("name") or model_id),

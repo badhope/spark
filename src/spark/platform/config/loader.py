@@ -404,6 +404,9 @@ def load_config(
     # Surfaced by the CLI/Web so a recovered config never looks like nothing
     # happened (silent self-heal is indistinguishable from silent data loss).
     cfg.recovery_notes = recovery_notes
+    from spark.secrets import resolve_config
+
+    resolve_config(cfg)
 
     # A selected profile is the source of truth. Older configs persisted both
     # ``active_profile_id`` and a copied ``[provider]`` table; resolve the

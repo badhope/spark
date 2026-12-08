@@ -14,14 +14,16 @@ from spark.tools.registry_base import (
     MINIMAL_TOOL_NAMES,
     POST_WRITE_TOOLS,
 )
+from spark.tools.registry_parts._surface import RegistryMixinSurface
 from spark.tools.registry_schemas.browser_tool_schemas import browser_tool_schemas
 from spark.tools.registry_schemas.core_tool_schemas import core_tool_schemas
 from spark.tools.registry_schemas.git_tool_schemas import git_tool_schemas
+from spark.tools.registry_schemas.image_tool_schemas import image_tool_schemas
 from spark.tools.registry_schemas.runtime_tool_schemas import runtime_tool_schemas
 from spark.tools.registry_schemas.search_tool_schemas import search_tool_schemas
 
 
-class SchemaMixin:
+class SchemaMixin(RegistryMixinSurface):
     """Schema assembly and approval helpers."""
 
     def schemas(self) -> list[dict[str, Any]]:
@@ -39,6 +41,7 @@ class SchemaMixin:
             return self._schema_cache
         builtin = [
             *core_tool_schemas(),
+            *image_tool_schemas(),
             *search_tool_schemas(),
             *browser_tool_schemas(),
             *runtime_tool_schemas(),

@@ -10,7 +10,7 @@ from typing import Any
 
 from spark.models import ToolResult
 from spark.platform_compat import kill_process_tree
-from spark.sandbox import WorkdirSandbox
+from spark.ports.exec import ExecSandbox
 from spark.tools._common import clip_text
 
 logger = logging.getLogger(__name__)
@@ -85,7 +85,7 @@ def _kill_all_running() -> None:
 atexit.register(_kill_all_running)
 
 
-def _start_background(sandbox: WorkdirSandbox, command: str, cwd: str | None) -> dict:
+def _start_background(sandbox: ExecSandbox, command: str, cwd: str | None) -> dict:
     cwd_path = sandbox.resolve(cwd or ".")
     with JOBS_LOCK:
         running_n = sum(1 for j in JOBS.values() if j["finished_at"] is None)
@@ -159,7 +159,7 @@ def _start_background(sandbox: WorkdirSandbox, command: str, cwd: str | None) ->
     return job
 
 
-def bg_start_tool(sandbox: WorkdirSandbox, args: dict) -> ToolResult:
+def bg_start_tool(sandbox: ExecSandbox, args: dict) -> ToolResult:
     if not sandbox.shell_allowed:
         return ToolResult(ok=False, payload={"error": "bg_start is disabled: sandbox-only access mode"})
     command = str(args.get("command") or "").strip()

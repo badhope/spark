@@ -16,6 +16,7 @@ from spark.tools import (
     fs,
     gitops,
     goal,
+    image,
     notebook,
     pr_tools,
     repo_context,
@@ -71,6 +72,9 @@ class ToolRegistry(
             "write_file": lambda a: fs.write_file(ctx.sandbox, fs.WriteFileArgs.model_validate(a)),
             "apply_patch": lambda a: fs.apply_patch(ctx.sandbox, fs.ApplyPatchArgs.model_validate(a)),
             "apply_edit": lambda a: ctx.patch_applier.apply(ctx.sandbox, a),
+            "generate_image": lambda a: image.generate_image(
+                ctx, image.GenerateImageArgs.model_validate(a)
+            ),
             # --- shell ---
             "run_shell": lambda a: shell.run_shell(
                 ctx.sandbox, shell.RunShellArgs.model_validate(a),
@@ -284,16 +288,17 @@ def _handle_mcp_resources(ctx: ToolContext, arguments: dict[str, Any]) -> Any:
     if ctx.mcp_bridge is None:
         return ToolResult(ok=False, payload={"error": "MCP 未启用（未连接任何 server）"})
     action = arguments.get("action", "list")
+    bridge = ctx.mcp_bridge
 
     async def run() -> ToolResult:
         if action == "read":
-            result = await ctx.mcp_bridge.read_resource(
+            result = await bridge.read_resource(
                 str(arguments.get("server", "")), str(arguments.get("uri", ""))
             )
             if result.ok and result.payload is not None:
                 result.payload = {"contents": wrap(json.dumps(result.payload["contents"], ensure_ascii=False))}
             return result
-        return ToolResult(ok=True, payload={"servers": await ctx.mcp_bridge.list_resources()})
+        return ToolResult(ok=True, payload={"servers": await bridge.list_resources()})
 
     return run()
 
@@ -302,14 +307,15 @@ def _handle_mcp_prompts(ctx: ToolContext, arguments: dict[str, Any]) -> Any:
     if ctx.mcp_bridge is None:
         return ToolResult(ok=False, payload={"error": "MCP 未启用（未连接任何 server）"})
     action = arguments.get("action", "list")
+    bridge = ctx.mcp_bridge
 
     async def run() -> ToolResult:
         if action == "get":
-            return await ctx.mcp_bridge.get_prompt(
+            return await bridge.get_prompt(
                 str(arguments.get("server", "")),
                 str(arguments.get("name", "")),
                 dict(arguments.get("arguments") or {}),
             )
-        return ToolResult(ok=True, payload={"servers": await ctx.mcp_bridge.list_prompts()})
+        return ToolResult(ok=True, payload={"servers": await bridge.list_prompts()})
 
     return run()

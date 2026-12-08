@@ -7,10 +7,11 @@ import sqlite3
 import time
 import uuid
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 from spark.models import ChatMessage
 
 
-class SearchMixin:
+class SearchMixin(StoreMixinSurface):
     """Methods extracted from SessionStore; relies on the store connection/lock."""
 
     @staticmethod

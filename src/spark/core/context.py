@@ -763,7 +763,7 @@ def history_token_usage(
     """Estimate total request size: system + agents.md + memory slot + history + tool schemas."""
     system = system_prompt(workdir, cfg)
     total = estimate_message_tokens(ChatMessage(role="system", content=system))
-    agents = [] if getattr(cfg.agent, "chat_only", False) else load_agents_md(workdir, cfg)
+    agents: str = "" if getattr(cfg.agent, "chat_only", False) else (load_agents_md(workdir, cfg) or "")
     if agents:
         total += estimate_message_tokens(ChatMessage(role="user", content=agents))
     total += 512  # memory block slot

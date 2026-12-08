@@ -31,9 +31,10 @@ from spark.web.state_base import (
     WebQuestionBridge,
     logger,
 )
+from spark.web.state_parts._surface import StateMixinSurface
 
 
-class CoreMixin:
+class CoreMixin(StateMixinSurface):
     """Extracted methods; behaviour unchanged."""
 
     def __init__(

@@ -145,7 +145,7 @@ def strongest_action(rules: list[SiteRule], host: str) -> SiteAction | None:
     ]
     if not matched:
         return None
-    return max(matched, key=lambda action: _RANK[action])
+    return max(matched, key=lambda action: _RANK[str(action)])
 
 
 def action_kind(tool_name: str, args: dict[str, Any] | None = None) -> ActionKind:

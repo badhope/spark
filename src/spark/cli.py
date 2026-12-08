@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import typer
 
@@ -459,7 +459,7 @@ from spark.transport.cli.commands import web_commands as _web_commands  # noqa: 
 _perm_ok = _admin_commands._perm_ok
 _installed_version = _session_commands._installed_version
 _workflow_run_async = _autopilot_commands._workflow_run_async
-web_cmd = _web_commands.web_cmd
+web_cmd: Any = _web_commands.web_cmd  # type: ignore[has-type]  # 延迟导入的命令注册表
 
 # Slash wiring now lives in exec_commands: parse_slash and handle_test are called
 # from _run_test_mode / _exec_async; kept here as a source-level witness for the

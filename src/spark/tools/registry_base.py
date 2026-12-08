@@ -13,7 +13,7 @@ from spark.ports.exec import ExecSandbox
 from spark.ports.mcp import McpGateway
 
 if TYPE_CHECKING:
-    from spark.ports.patch import PatchApplier
+    pass
 
 MCP_PREFIX = "mcp__"
 POST_WRITE_TOOLS = {"write_file", "apply_patch", "apply_edit"}
@@ -53,7 +53,7 @@ class ToolContext:
     mcp_call: Callable[[str, dict[str, Any]], Awaitable[ToolResult]] | None = None
     # P2：MCP 全能力——bridge 引用（resources/prompts 聚合）
     mcp_bridge: McpGateway | None = None
-    patch_applier: "PatchApplier | None" = None
+    patch_applier: Any = None
     task_runner: Any = None
     task_runner_parallel: Any = None
     #: Awaitable(question, options) -> answer. None when the surface cannot ask

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import logging
 
+from spark.core._surface import LoopMixinSurface
 from spark.core.tokens import estimate_message_tokens
 from spark.models import ChatMessage
 
 logger = logging.getLogger(__name__)
 
 
-class UsageMixin:
+class UsageMixin(LoopMixinSurface):
     """Per-turn token charge, durable usage rows, and budget checks."""
 
     def _charge_tokens(self, text_parts: list[str], reasoning_parts: list[str]) -> int:

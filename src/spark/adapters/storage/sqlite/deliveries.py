@@ -6,8 +6,10 @@ import json
 import time
 import uuid
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class DeliveriesMixin:
+
+class DeliveriesMixin(StoreMixinSurface):
     """Methods extracted from SessionStore; relies on the store connection/lock."""
 
     def save_delivery(self, delivery: dict) -> dict:

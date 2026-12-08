@@ -5,7 +5,9 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import AsyncIterator
+from typing import Any
 
+from spark.core._surface import LoopMixinSurface
 from spark.core.context import build_context
 from spark.core.context_budget import ContextSegment
 from spark.core.reasoning import escalate, initial_effort_with_reason, is_continuation
@@ -16,8 +18,13 @@ from spark.providers.errors import classify_provider_error
 logger = logging.getLogger(__name__)
 
 
-class LLMRoundMixin:
+class LLMRoundMixin(LoopMixinSurface):
     """One provider round: context, streaming, effort, guards, usage handoff."""
+
+    _turn_effort: str | None
+    _turn_effort_set: bool
+    _last_model_call: dict[str, Any] | None
+    _last_round: dict[str, Any]
 
     class _RoundBuffer:
         def __init__(self) -> None:
@@ -341,7 +348,7 @@ class LLMRoundMixin:
             )
         # Keep both the live receipt and the durable row on the same truth:
         # the model that actually answered, not just the configured head.
-        self._last_model_call = {
+        self._last_model_call: dict[str, Any] | None = {
             "profile_id": str(getattr(self.cfg, "active_profile_id", "") or ""),
             "configured_model": str(self.cfg.provider.model or ""),
             "actual_model": str(

@@ -18,10 +18,11 @@ from spark.web.state_base import (
     _facade_attr,
     logger,
 )
+from spark.web.state_parts._surface import StateMixinSurface
 from spark.web.utils import MCP_REDACTED_HEADER, probe_env, redact_mcp_headers
 
 
-class StatusMixin:
+class StatusMixin(StateMixinSurface):
     """Extracted methods; behaviour unchanged."""
 
     def status(self, session_id: str | None = None) -> dict:

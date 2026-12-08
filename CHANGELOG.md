@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.12] - 2026-12-08
+
+### Added
+
+- 会话内图片生成：`generate_image` 工具走 OpenAI 兼容 `/images/generations`，产物存到 `<workdir>/.spark/images`，前端工具卡直接渲染；新增 `GET /api/files` 只读该目录下的图片，路径越界一律 404。默认图片模型 `gpt-image-1`，可用参数或 `SPARK_IMAGE_MODEL` 覆盖。
+- API Key 托管：`spark/secrets.py` 在系统钥匙串可用时把密钥存进去、配置文件只留 `keyring://spark/<slot>` 引用；没有后端（容器/CI）时回退明文 + 0600。`SPARK_SECRET_STORE=file|keyring|auto` 可强制策略。
+- Windows 写路径兜底：Job Object 之上增加应用层白名单，解析重定向与 `tee`/`Copy`/`Out-File` 等显式写目标，越出工作目录直接拒绝；程序内部写文件的边界仍在 `os_sandbox` 文档里如实标注。
+
+### Changed
+
+- 拆分 170 行的 `_handle_chat_stream`：SSE 生命周期、事件收集、slash/预检各自成函数，主流程只保留编排。
+- mypy 全仓零错误：给 `web/state_parts`、`core`、`sqlite`、`tools/registry_parts` 的 mixin 补 `TYPE_CHECKING` 组合面声明，715 条错误清零；CI 增加 `mypy src/spark` 门。工具签名统一用 `ExecSandbox` 协议，不再名义上要求 `WorkdirSandbox`。
+- 无障碍测试抗抖动：全量并行下 axe 首次报告低对比度时等一拍复核，两次都红才算回归；浏览器就绪等待从 10s 放宽到 30s。
+
 ## [1.5.11] - 2026-12-08
 
 ### Fixed

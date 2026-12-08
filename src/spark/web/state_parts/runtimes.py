@@ -20,9 +20,10 @@ from spark.web.state_base import (
     _facade_attr,
     logger,
 )
+from spark.web.state_parts._surface import StateMixinSurface
 
 
-class RuntimesMixin:
+class RuntimesMixin(StateMixinSurface):
     """Extracted methods; behaviour unchanged."""
 
     def new_session_for(self, owner_id: str, title: str = "untitled") -> str:

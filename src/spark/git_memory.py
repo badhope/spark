@@ -23,8 +23,8 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from spark.models import ToolResult
+from spark.ports.exec import ExecSandbox
 from spark.proc import run_bounded
-from spark.sandbox import WorkdirSandbox
 from spark.tools import gitops
 
 # 与 gitops._SAFE_BRANCH 对齐的分支名校验，保持一致的安全约束。
@@ -92,7 +92,7 @@ def _git(cwd: Path, *args: str, timeout: int = 60) -> tuple[int, str, str]:
     return completed.returncode, (completed.stdout or ""), (completed.stderr or "")
 
 
-def _resolve_worktree(sandbox: WorkdirSandbox, raw: str) -> Path:
+def _resolve_worktree(sandbox: ExecSandbox, raw: str) -> Path:
     p = Path(raw)
     if not p.is_absolute():
         p = sandbox.resolve(raw)
@@ -103,7 +103,7 @@ def _resolve_worktree(sandbox: WorkdirSandbox, raw: str) -> Path:
     return p
 
 
-def task_begin(sandbox: WorkdirSandbox, args: TaskBeginArgs) -> ToolResult:
+def task_begin(sandbox: ExecSandbox, args: TaskBeginArgs) -> ToolResult:
     """Create the per-task branch + isolated worktree off the main tree."""
     try:
         branch = slug_branch(args.task)
@@ -129,7 +129,7 @@ def task_begin(sandbox: WorkdirSandbox, args: TaskBeginArgs) -> ToolResult:
     )
 
 
-def task_step_commit(sandbox: WorkdirSandbox, args: TaskStepCommitArgs) -> ToolResult:
+def task_step_commit(sandbox: ExecSandbox, args: TaskStepCommitArgs) -> ToolResult:
     """Detect worktree changes, optionally gate on green tests, then auto-commit.
 
     Policy (aider-style "tests green before commit"):
@@ -213,7 +213,7 @@ def task_step_commit(sandbox: WorkdirSandbox, args: TaskStepCommitArgs) -> ToolR
     )
 
 
-def task_finish(sandbox: WorkdirSandbox, args: TaskFinishArgs) -> ToolResult:
+def task_finish(sandbox: ExecSandbox, args: TaskFinishArgs) -> ToolResult:
     """Close a task.
 
     Success -> keep the worktree and return merge-back guidance (this layer

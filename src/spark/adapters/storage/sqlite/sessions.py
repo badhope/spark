@@ -8,8 +8,10 @@ import time
 import uuid
 from pathlib import Path
 
+from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 
-class SessionsMixin:
+
+class SessionsMixin(StoreMixinSurface):
     """Methods extracted from SessionStore; relies on the store connection/lock."""
 
     def create_session(

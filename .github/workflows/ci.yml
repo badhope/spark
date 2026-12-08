@@ -20,6 +20,8 @@ jobs:
           pip install -e ".[dev]"
       - name: Lint
         run: ruff check src/spark tests
+      - name: Types (mypy)
+        run: mypy src/spark
       - name: Architecture contracts
         run: lint-imports
       - name: Architecture map is current
