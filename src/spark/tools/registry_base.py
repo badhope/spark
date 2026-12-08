@@ -28,7 +28,7 @@ CODING_TOOL_ALLOWLIST = frozenset({
     "load_skill",
 })
 
-# The smallest useful coding surface when the window cannot carry all 79
+# The smallest useful coding surface when the window cannot carry all 81
 # built-in schemas. Ordered by utility, not by registry order: a 4k window
 # must still be able to read, write, search, execute and verify.
 MINIMAL_TOOL_NAMES = (

@@ -27,7 +27,7 @@ _MIN_OUTPUT_RESERVE = 512
 
 #: Tool schemas may use at most this share of the usable window. Above it the
 #: registry exposes a smaller coding-first surface, so history/summary/current
-#: turn are never starved by 79 built-in schemas on an 8k model.
+#: turn are never starved by 81 built-in schemas on an 8k model.
 _TOOL_BUDGET_SHARE = 0.55
 
 
