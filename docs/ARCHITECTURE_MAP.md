@@ -12,7 +12,6 @@
 | `acp_server` | 1 |
 | `adapters` | 22 |
 | `agents` | 1 |
-| `app` | 11 |
 | `asyncutil` | 1 |
 | `audit` | 1 |
 | `automations` | 1 |
@@ -101,7 +100,6 @@ graph LR
   n_acp_server["acp_server"]
   n_adapters["adapters"]
   n_agents["agents"]
-  n_app["app"]
   n_asyncutil["asyncutil"]
   n_audit["audit"]
   n_automations["automations"]
@@ -205,8 +203,6 @@ graph LR
   n_adapters -->|1| n_textutil
   n_adapters -->|5| n_tools
   n_agents -->|1| n_skills
-  n_app -->|10| n_domain
-  n_app -->|1| n_ports
   n_audit -->|1| n_config
   n_audit -->|1| n_sanitize
   n_autopilot -->|1| n_proc

@@ -24,19 +24,19 @@ layers:
     status: keep
     language: [python]
     current: [src/spark/core, src/spark/providers, src/spark/agents.py, src/spark/workflow.py, src/spark/autopilot.py]
-    target: [src/spark/app/agent, src/spark/ports/llm]
+    target: [src/spark/core/graph, src/spark/ports/llm]
   L4_execution:
     name: 工具与执行
     status: split
     language: [python, rust, go]
     current: [src/spark/tools, src/spark/sandbox.py, src/spark/pty, src/spark/edit, src/spark/lsp, src/spark/symbol_graph.py, src/spark/semantic_index.py, src/spark/mcp_registry.py]
-    target: [src/spark/app/tools, crates/spark-exec, crates/spark-index, services/mcpd]
+    target: [src/spark/tools, crates/spark-exec, crates/spark-index, services/mcpd]
   L5_extensions:
     name: 扩展与知识
     status: split
     language: [python]
     current: [src/spark/skills.py, src/spark/plugins.py, src/spark/slash.py, src/spark/prompts, src/spark/hooks.py, src/spark/knowledge.py]
-    target: [src/spark/app/skills, src/spark/app/plugins, src/spark/prompts]
+    target: [src/spark/skills, src/spark/plugins, src/spark/prompts]
   L6_transport:
     name: 运输层
     status: migrate

@@ -57,3 +57,13 @@ def test_cli_reports_source_version_not_stale_metadata(monkeypatch) -> None:
     monkeypatch.setattr("importlib.metadata.version", fake_version)
     expected = _pyproject_version()
     assert shared.installed_version() == expected
+
+
+def test_readmes_advertise_the_current_version_and_verification_record() -> None:
+    """对外 README 的版本徽标和验收链接不能落后于 pyproject。"""
+    version = _pyproject_version()
+    for name in ("README.md", "README_zh.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert f"badge/version-{version}-" in text, f"{name} version badge is stale"
+        assert f"VERIFICATION-{version}.md" in text, f"{name} links to a stale verification record"
+    assert (ROOT / "docs" / "mvp" / f"VERIFICATION-{version}.md").exists()

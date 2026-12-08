@@ -1,4 +1,3 @@
-// i18n-exempt: 登录入口中文首发；F2 拆 i18n 命名空间时统一迁移
 import { useEffect, useRef, useState } from "react"
 import { claimPairing, isAuthError, setRemoteToken } from "../api"
 import { Button, Spinner } from "./ui"
@@ -128,20 +127,20 @@ export function RemoteUnlock() {
         </div>
 
         <div className="relative max-w-[440px]">
-          <p className="text-[10.5px] uppercase tracking-[0.18em] text-white/45">自托管 · 私有部署</p>
+          <p className="text-[10.5px] uppercase tracking-[0.18em] text-white/45">{t("remote.asideEyebrow", lang)}</p>
           <h1 className="mt-3 text-[30px] font-semibold leading-[1.25] tracking-[-0.025em]">
-            把 AI 编程智能体，
+            {t("remote.asideTitle1", lang)}
             <br />
-            部署在你自己的服务器上。
+            {t("remote.asideTitle2", lang)}
           </h1>
           <p className="mt-4 text-[13px] leading-relaxed text-white/60">
-            项目、会话、工具调用与代码改动都留在你的机器上。手机和电脑只是接入同一工作区的终端。
+            {t("remote.asideBody", lang)}
           </p>
           <ul className="mt-7 space-y-2.5 text-[12.5px] text-white/70">
             {[
-              "按工作目录组织的项目与会话",
-              "智能体、技能、MCP 与模型路由统一管理",
-              "设备独立令牌，随时吊销",
+              t("remote.asideBullet1", lang),
+              t("remote.asideBullet2", lang),
+              t("remote.asideBullet3", lang),
             ].map((item) => (
               <li key={item} className="flex items-center gap-2">
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent/15 text-accent">
@@ -154,9 +153,9 @@ export function RemoteUnlock() {
         </div>
 
         <div className="relative flex items-center gap-4 text-[10.5px] text-white/35">
-          <span className="flex items-center gap-1"><IconLayers size={12} /> 自托管</span>
-          <span className="flex items-center gap-1"><IconKey size={12} /> 设备令牌</span>
-          <span className="flex items-center gap-1"><IconSmartphone size={12} /> 手机接入</span>
+          <span className="flex items-center gap-1"><IconLayers size={12} /> {t("remote.asideFooterSelfHosted", lang)}</span>
+          <span className="flex items-center gap-1"><IconKey size={12} /> {t("remote.asideFooterToken", lang)}</span>
+          <span className="flex items-center gap-1"><IconSmartphone size={12} /> {t("remote.asideFooterPhone", lang)}</span>
         </div>
       </aside>
 
@@ -172,24 +171,24 @@ export function RemoteUnlock() {
 
           <div className="flex items-center gap-2">
             <IconSpark size={18} className="text-accent" />
-            <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">连接到工作区</h2>
+            <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("remote.title", lang)}</h2>
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-ink3">
-            这台设备还没有访问权限。使用服务器上生成的一次性配对码接入。
+            {t("remote.subtitle", lang)}
           </p>
 
           {autoCode && busy ? (
             <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-line bg-panel px-5 py-8 text-center">
               <Spinner size={22} />
-              <p className="text-[12.5px] font-medium text-ink2">正在配对这台设备…</p>
+              <p className="text-[12.5px] font-medium text-ink2">{t("remote.pairing", lang)}</p>
               <p className="font-mono text-[12px] tracking-[0.22em] text-ink3">{autoCode}</p>
             </div>
           ) : (
             <>
               <div className="mt-6 grid grid-cols-2 rounded-lg border border-line bg-panel p-1">
                 {[
-                  { key: false, label: "配对码" },
-                  { key: true, label: "设备令牌" },
+                  { key: false, label: t("remote.tabCode", lang) },
+                  { key: true, label: t("remote.tabToken", lang) },
                 ].map((tab) => (
                   <button
                     key={tab.label}
@@ -206,7 +205,7 @@ export function RemoteUnlock() {
 
               {!manual ? (
                 <div className="mt-4">
-                  <label className="block text-[11px] font-medium text-ink2">六位配对码</label>
+                  <label className="block text-[11px] font-medium text-ink2">{t("remote.codeLabel", lang)}</label>
                   <input
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -220,15 +219,15 @@ export function RemoteUnlock() {
                   />
                   <Button className="mt-3 w-full" variant="primary" onClick={() => void pair()} disabled={busy || code.length !== 6}>
                     {busy ? <Spinner size={12} /> : null}
-                    配对并进入
+                    {t("remote.pairButton", lang)}
                   </Button>
                   <p className="mt-2 text-center text-[10.5px] text-ink3">
-                    配对码在服务器上生成：设备与访问 → 生成配对码
+                    {t("remote.codeHint", lang)}
                   </p>
                 </div>
               ) : (
                 <div className="mt-4">
-                  <label className="block text-[11px] font-medium text-ink2">设备令牌</label>
+                  <label className="block text-[11px] font-medium text-ink2">{t("remote.tokenLabel", lang)}</label>
                   <input
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
@@ -239,9 +238,9 @@ export function RemoteUnlock() {
                     className="mt-1.5 h-11 w-full rounded-xl border border-line bg-panel px-3 font-mono text-[12px] text-ink outline-none placeholder:text-ink3 focus:border-accent"
                   />
                   <Button className="mt-3 w-full" variant="primary" onClick={saveManualToken} disabled={!token.trim()}>
-                    保存令牌并进入
+                    {t("remote.tokenButton", lang)}
                   </Button>
-                  <p className="mt-2 text-center text-[10.5px] text-ink3">用于应急访问；日常接入请优先使用配对码。</p>
+                  <p className="mt-2 text-center text-[10.5px] text-ink3">{t("remote.tokenHint", lang)}</p>
                 </div>
               )}
             </>
@@ -250,12 +249,12 @@ export function RemoteUnlock() {
           {err && (
             <div className="mt-4 rounded-lg border border-err/30 bg-err/5 px-3 py-2 text-[11px] text-err">
               <p className="break-words">{err}</p>
-              {isAuthError(err) && <p className="mt-1 text-[10px] text-ink3">配对码或令牌可能已过期，请重新生成。</p>}
+              {isAuthError(err) && <p className="mt-1 text-[10px] text-ink3">{t("remote.expired", lang)}</p>}
             </div>
           )}
 
           <p className="mt-6 border-t border-line pt-4 text-[10.5px] leading-relaxed text-ink3">
-            令牌只保存在当前浏览器，不会写入地址栏，也不会发送给第三方。你可以在「我的 → 设备与访问」中随时吊销。
+            {t("remote.privacy", lang)}
           </p>
         </div>
       </main>

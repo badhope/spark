@@ -1,18 +1,20 @@
 > **English** | [中文](README_zh.md)
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.4.0"><img src="brand/hero-en.webp" alt="Spark — a local agent you can stop, roll back and let run" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases"><img src="brand/hero-en.webp" alt="Spark — a browser-native, self-hostable AI coding application" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.5.14-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>Conversation first. Global auto-approve by default, with the guardrails still on.</strong></p>
 
-Spark 1.4 is a deliberately small, complete local agent MVP: talk to it, let it read and write code, let tool calls run without a prompt, inspect the diff, roll back a turn, connect MCP servers, and continue on phone or desktop. Everything runs against the workspace you choose; answers are honest about which model is answering.
+Spark 1.5 is a browser-native, self-hostable AI coding application: the same agent runs in the Web workbench, CLI/TUI, desktop shell, IDE bridges and ACP/A2A endpoints. It can read and write code, run commands and tests, inspect diffs, roll a turn back, connect MCP servers, load Skills and prompts, use project memory and knowledge, generate or edit images, and continue from a phone through a paired device token.
+
+Model access stays OpenAI-compatible: use a hosted endpoint, a domestic provider, a local model or the explicit Mock demo. Answers are honest about which model is answering.
 
 Auto-approve is not a free pass: deny rules, protected paths and the sandbox still block dangerous actions. Turn the global switch off when you want per-action approval.
 
@@ -33,6 +35,12 @@ Set `SPARK_AUTH_ENABLED=1` and bootstrap the first administrator with `SPARK_ADM
 `admin` keeps the full workbench (files, shell, browser, settings, queue, MCP, Skills, accounts). `member` gets a chat-only surface: the backend denies every admin endpoint by default, exposes no tool schemas, strips the server workdir from status/history and never attaches project instructions, MCP servers or long-term memory. Sessions are owner-scoped; a member cannot list, open, stream, fork or delete an administrator's session.
 
 See [docs/mvp/VERIFICATION-ACCOUNTS.md](docs/mvp/VERIFICATION-ACCOUNTS.md) for the role matrix, threat checks and deployment evidence.
+
+## Remote access without sharing the admin password
+
+From **Settings → System → Remote access**, generate a one-time link and QR code. Opening the link on a phone lands on `#pair=<6-digit code>`; the code is exchanged for a 7-day device token and removed from the URL. A device token can chat, approve, cancel, switch sessions and read files; settings, plugins, PTY and pairing management stay local by default. Revoke a device or stop all remote access at any time. See [docs/REMOTE.md](docs/REMOTE.md) for the lease, audit and `device_admin` boundaries.
+
+Self-hosted deployment is supported; see [docs/DEPLOY_OPS.md](docs/DEPLOY_OPS.md). Account mode is optional: a loopback-only single-user setup does not require an account.
 
 No key yet? Use the explicit Mock demo, which never pretends to be a real model:
 
@@ -81,7 +89,7 @@ The workbench has a real shell tab, not a command log. The browser streams PTY b
 
 ## Built-in browser, one page shared with the agent
 
-The fourth workbench tab is a live Playwright viewport, not a static screenshot. Agent tools and the panel drive the same page: the omnibox opens a URL or turns a bare phrase into a search; back, forward, reload, click-by-screenshot-coordinate, typed text into the focused page and Enter all go through the backend. Frames are polled by revision, so an unchanged page is not downloaded twice.
+One workbench tab is a live Playwright viewport, not a static screenshot. Agent tools and the panel drive the same page: the omnibox opens a URL or turns a bare phrase into a search; back, forward, reload, click-by-screenshot-coordinate, typed text into the focused page and Enter all go through the backend. Frames are polled by revision, so an unchanged page is not downloaded twice.
 
 If the browser fails to start (Playwright missing or a bad CDP setting), the panel shows an install hint and Retry; `/api/browser/close` closes the old worker first, so a config fix does not require restarting Spark. Desktop, the mobile header, the tools menu and the command palette all open it.
 
@@ -107,15 +115,18 @@ Tool allowlists use space-separated globs. Empty keeps the compatible "expose ev
   <img src="docs/mvp/screenshots/mobile-mcp-1.4.0.png" alt="Mobile: MCP servers page at 390x844" width="30%">
 </p>
 
-## What 1.4 does
+## What 1.5 does
 
-- **Conversation is the first interface.** Sessions are created, switched and restored after refresh.
-- **Files, changes, a real terminal and a live browser share one workbench.** Browse the workspace, preview a file, read the diff, run a command in the PTY, or operate a Playwright page.
-- **Global auto-approve is the default.** Writes and commands run immediately; deny rules, protected paths and the sandbox still apply. One switch in Settings brings per-action approval back.
-- **Every turn can be rolled back.** Checkpoints restore files and conversation together.
-- **Phone and desktop share one loop.** 390×844 and 1440×900 are both first-class layouts.
-- **One model endpoint.** Provider preset, Base URL, model, API key or env var, reasoning effort, test connection.
-- **Context is tunable.** Auto-compact threshold, context budget, kept messages, history and fragment limits.
+- **Browser-native workbench.** Sessions, files, diffs, a real terminal and a live browser share one interface; 390×844 and 1440×900 are both first-class layouts.
+- **One agent, several entry points.** The same backend serves Web, CLI/TUI, desktop shell, IDE bridges and ACP/A2A; tools and approvals are not forked per frontend.
+- **Global auto-approve by default.** Writes and commands run immediately; deny rules, protected paths and the sandbox still apply. One switch brings per-action approval back.
+- **Every turn can be rolled back.** Checkpoints restore files and conversation together; interrupted turns can be recovered after a restart.
+- **Accounts and devices.** `admin` keeps the full workbench; `member` gets a chat-only surface. Remote devices use one-time pairing codes and scoped device tokens instead of the admin password.
+- **MCP + Skills + prompts + plugins.** Extend the agent without forking the core; MCP tools use `mcp__server__tool`, plugin tools use a validated manifest and subprocess boundary.
+- **Project memory and knowledge.** Long-term memory, a per-project knowledge base, full-text session search and budgeted context compaction.
+- **Images in the conversation.** `generate_image` and `edit_image` use the OpenAI-compatible image APIs; outputs land under `.spark/images` and render in the tool card.
+- **Model choice is a configuration, not a code path.** 18 provider presets plus any OpenAI-compatible endpoint; model profiles, reasoning effort, fallback and a local model catalog share one loop.
+- **Observable and bounded.** Approval/sandbox/checkpoint/OTel trace and metrics, cost ledger, queue, replay, turn budgets and loop guards are first-class parts of the runtime.
 
 <p align="center">
   <img src="docs/mvp/screenshots/desktop-cleanup-1.0.8.png" alt="Global auto-approve: write_file completes without a prompt" width="76%">
@@ -137,26 +148,27 @@ The real boundaries remain: deny rules, protected paths, and the sandbox. Auto-a
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="Mobile session with an auto-executed tool result" width="30%">
 </p>
 
-## What 1.4 is not yet
+## Current boundaries
 
-1.0 removed the old 0.x surface instead of carrying it half-working. Execution graph, MCP marketplace, Skills, Prompts, plugins, memory, knowledge base, Wiki, automations, queue/cost panels, turn replay, multi-model profiles and remote pairing are **not in this release**. They will come back as complete slices in later minor versions, behind their own tests and acceptance.
+Spark 1.5 is broader than the 1.4 MVP, but it does not claim every integration is finished:
 
-Current gaps:
-
-- The real provider path is verified against a public keyless OpenAI-compatible endpoint: streaming, tool call and final answer. A commercial account with quota, billing and regional network is still a separate acceptance run.
-- The built-in terminal and browser are verified on desktop and a 390×844 viewport, not on physical phones. Terminal commands run without per-action approval by design; the shell cwd is still confined to the workspace.
-- The browser panel is a single-page viewport only; tabs, download management, DevTools and record/replay are out of scope here.
-- No server deployment in this release.
+- The real provider path is verified end to end against an OpenAI-compatible endpoint: streaming, tool call and final answer. Commercial accounts with quota, billing and regional networking still need a separate acceptance run.
+- UI regression is currently Chromium/Edge first. Firefox/Safari gates and physical-phone testing remain open.
+- The browser panel is a single-page viewport; multi-tab management, download management, DevTools and record/replay are not part of this release.
+- Remote devices are scoped credentials, not full account SSO. `device_admin` is a time-boxed grant; shell, PTY and pairing management stay local.
+- The project keeps a modular-monolith runtime (`core/graph` as the single control-flow source, `domain`/`ports` for boundaries). It does not carry a second, unwired application-service layer.
+- Desktop/mobile native wrappers and multi-tenant cloud isolation are product tracks, not completed claims.
 
 ## Versioning
 
-- `1.0.x` — patch: remove dead surfaces, tighten MVP, fix behavior.
+- `1.0.x` — patch: remove dead surfaces, tighten the MVP, fix behavior.
 - `1.2.0` — minor: the built-in terminal returns as a complete slice.
 - `1.3.0` — minor: the built-in browser returns as a complete slice.
 - `1.4.0` — minor: MCP server management and registry add return as a complete slice.
+- `1.5.x` — minor: accounts, remote pairing, image generation/editing, keyring-managed keys, model presets and the LangGraph control-flow consolidation.
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md). Verification: [`docs/mvp/VERIFICATION-1.4.0.md`](docs/mvp/VERIFICATION-1.4.0.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/FEATURES.md`](docs/FEATURES.md). Verification: [`docs/mvp/VERIFICATION-1.5.14.md`](docs/mvp/VERIFICATION-1.5.14.md).
 
 ## Safety and license
 

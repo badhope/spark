@@ -1,18 +1,20 @@
 > [English](README.md) | **中文**
 
 <p align="center">
-  <a href="https://github.com/badhope/spark/releases/tag/v1.4.0"><img src="brand/hero-zh.webp" alt="Spark — 一个可停止、可回滚、默认自动执行的本地智能体" width="100%"></a>
+  <a href="https://github.com/badhope/spark/releases"><img src="brand/hero-zh.webp" alt="Spark — 浏览器原生、可自托管的 AI 编程应用" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.0-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.5.14-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
 
 <p align="center"><strong>对话为第一界面。默认全局自动通过，安全边界仍然生效。</strong></p>
 
-Spark 1.4 是一个刻意做小、但完整能用的本地 Agent MVP：能对话、能读写代码、默认让工具调用直接执行、能看到 diff、能回滚一轮、能接 MCP server，手机和桌面都能继续。所有操作都落在你选择的工作目录；它不会把 Mock 伪装成真实模型。
+Spark 1.5 是一个浏览器原生、可自托管的 AI 编程应用：同一套 Agent 运行在 Web 工作台、CLI/TUI、桌面壳、IDE 桥接与 ACP/A2A 端点中。它能读写代码、执行命令和测试、查看 diff、回滚一轮、连接 MCP server、加载 Skills 与提示词、使用项目记忆与知识库、生成或编辑图片，也能让手机通过配对设备令牌继续同一工作区。
+
+模型仍走 OpenAI 兼容路径：可以用云端端点、国产模型、本地模型，或显式选择 Mock 演示；它不会把 Mock 伪装成真实模型。
 
 “自动通过”不等于没有边界：deny 规则、保护路径和沙箱仍会拦截危险动作；需要人工确认时，关掉“全局自动通过”即可回到逐项审批。
 
@@ -42,6 +44,12 @@ uv run spark web --provider mock --model mock --workdir ~/SparkProjects
 `admin` 保留完整工作台（文件、终端、浏览器、设置、队列、MCP、Skills、账号管理）。`member` 只有纯对话面：后端默认拒绝全部后台端点，模型看不到任何工具 schema，状态与历史里没有服务器工作目录，也不附加项目指令、MCP 或长期记忆。会话按 owner 隔离，普通账号不能列出、打开、订阅、fork 或删除管理员会话。
 
 角色矩阵、威胁检查和部署证据见 [docs/mvp/VERIFICATION-ACCOUNTS.md](docs/mvp/VERIFICATION-ACCOUNTS.md)。
+
+## 远程接入，不共享管理员密码
+
+在**设置 → 系统 → 远程访问**生成一次性链接与二维码。手机打开 `#pair=<6 位码>` 后，配对码会换成 7 天有效的设备令牌，并从地址栏移除。设备令牌可以对话、审批、取消、切换会话和读取文件；设置、插件、PTY 与配对管理默认仍限本机。可以随时吊销单台设备或停止全部远程访问。租约、审计与 `device_admin` 边界见 [docs/REMOTE.md](docs/REMOTE.md)。
+
+支持自托管部署，见 [docs/DEPLOY_OPS.md](docs/DEPLOY_OPS.md)。账号模式是可选项：只监听回环的单用户部署不需要账号。
 
 ## 开发与测试
 
@@ -81,7 +89,7 @@ uv run pytest -q
 
 ## 内置浏览器，和 Agent 共用同一页
 
-工作台第四页签是实时 Playwright 视口，不是静态截图。Agent 工具和面板操作同一个 page：地址栏可打开网址或直接输入搜索词；后退、前进、刷新、点击截图坐标、向页面焦点输入文本和回车都经后端转发。页面截图按 revision 轮询，重复的帧不会重复下载。
+工作台里的网页页签是实时 Playwright 视口，不是静态截图。Agent 工具和面板操作同一个 page：地址栏可打开网址或直接输入搜索词；后退、前进、刷新、点击截图坐标、向页面焦点输入文本和回车都经后端转发。页面截图按 revision 轮询，重复的帧不会重复下载。
 
 浏览器启动失败（Playwright 未安装或 CDP 配置错误）时，面板给出安装提示与「重试」；`/api/browser/close` 会先关闭旧 worker，改完配置后不必重启 Spark。桌面、手机头部入口、工具菜单与命令面板都能打开它。
 
@@ -107,15 +115,18 @@ uv run pytest -q
   <img src="docs/mvp/screenshots/mobile-mcp-1.4.0.png" alt="手机：390×844 MCP 服务器页" width="30%">
 </p>
 
-## 1.4 能做什么
+## 1.5 能做什么
 
-- **对话是唯一的第一界面。** 新建、切换、刷新恢复会话。
-- **文件、变更、真实终端与实时浏览器共用一个工作台。** 浏览工作区、预览文件、读 diff，执行命令，或直接操作一个 Playwright 页面。
+- **浏览器原生工作台。** 会话、文件、diff、真实终端与实时浏览器共用一个界面；390×844 与 1440×900 都是正式布局。
+- **同一套 Agent，多个入口。** Web、CLI/TUI、桌面壳、IDE 桥接与 ACP/A2A 共用后端；工具与审批不为每个前端各写一套。
 - **默认全局自动通过。** 写文件、跑命令直接执行；deny 规则、保护路径与沙箱仍然生效。设置里一个开关就能切回逐项审批。
-- **每轮都能回滚。** 检查点同时恢复文件与对话。
-- **手机和桌面共享一个 loop。** 390×844 与 1440×900 都是正式布局。
-- **单端点模型配置。** Provider 预设、Base URL、模型、API Key / 环境变量、推理强度、测试连接。
-- **上下文可调。** 自动压缩阈值、上下文预算、保留消息、历史与片段上限。
+- **每轮都能回滚。** 检查点同时恢复文件与对话；中断的回合重启后仍可恢复。
+- **账号与设备。** `admin` 保留完整工作台，`member` 只有对话面；远程设备用一次性配对码和受限设备令牌接入，不再共享管理员密码。
+- **MCP + Skills + 提示词 + 插件。** 不用改核心就能扩展；MCP 工具走 `mcp__server__tool`，插件走 manifest 校验与独立子进程边界。
+- **项目记忆与知识库。** 长期记忆、按项目隔离的知识库、会话全文检索与有预算的上下文压缩。
+- **会话内图片。** `generate_image` 与 `edit_image` 走 OpenAI 兼容图片接口，产物落在 `.spark/images` 并在工具卡直接渲染。
+- **模型选择是配置，不是代码分支。** 18 个 provider 预设加任意 OpenAI 兼容端点；模型档案、推理强度、fallback 与本地模型目录共用一条 loop。
+- **可观测、有边界。** 审批、沙箱、检查点、OTel trace/metric、成本账本、队列、回放、回合预算与循环护栏都是运行时的一部分。
 
 <p align="center">
   <img src="docs/mvp/screenshots/desktop-cleanup-1.0.8.png" alt="默认全局自动通过：write_file 直接完成" width="76%">
@@ -137,16 +148,16 @@ uv run pytest -q
   <img src="docs/mvp/screenshots/mobile-cleanup-1.0.8.png" alt="手机会话：自动执行后的工具结果" width="30%">
 </p>
 
-## 1.4 暂不包含
+## 当前边界
 
-1.0 把旧的 0.x 界面撤掉，而不是留着一半能用。执行图、MCP 市场、Skills、Prompts、插件、记忆、知识库、Wiki、自动化、队列/成本面板、Turn 回放、多模型档案、远程配对都**不在本版本**。后续 minor 会以完整切片接回，每块都有自己的测试与验收。
+Spark 1.5 比 1.4 MVP 覆盖更多能力，但不把未完成的集成写成既成事实：
 
-当前空白：
-
-- 外部真实 Provider 已用公开匿名 OpenAI 兼容端点跑通：流式回复、工具调用与最终回答都走真实模型。带配额、计费与区域网络的商业账号仍是另一项验收。
-- 内置终端与内置浏览器在桌面与 390×844 视口验证，未上真机。终端命令按设计不走逐项审批；shell cwd 仍限制在工作区内。
-- 浏览器面板只做单页视口；多标签、下载管理、DevTools 与录制回放不进入本版本。
-- 本版本不部署服务器。
+- 外部真实 Provider 已用 OpenAI 兼容端点跑通：流式回复、工具调用与最终回答。带配额、计费与区域网络的商业账号仍需单独验收。
+- UI 回归目前以 Chromium/Edge 为主，Firefox/Safari 门禁与真机手机验证仍未完成。
+- 浏览器面板只做单页视口；多标签、下载管理、DevTools 与录制回放不在本版本。
+- 远程设备是受限凭据，不是完整账号 SSO；`device_admin` 是限时授权，shell、PTY 与配对管理仍限本机。
+- 运行时保持模块化单体：`core/graph` 是唯一控制流真相源，`domain` / `ports` 负责边界；不再保留第二套未接线的应用服务层。
+- 桌面/手机原生壳与多租户云隔离属于产品路线，不是已完成的声明。
 
 ## 版本节奏
 
@@ -154,9 +165,10 @@ uv run pytest -q
 - `1.2.0` — minor：接回内置终端这一完整切片。
 - `1.3.0` — minor：接回内置浏览器这一完整切片。
 - `1.4.0` — minor：接回 MCP 服务器管理与 Registry 一键加入。
+- `1.5.x` — minor：账号、远程配对、图片生成/编辑、钥匙串托管密钥、模型预设与 LangGraph 控制流收口。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/mvp/SCOPE.md`](docs/mvp/SCOPE.md)。验收见 [`docs/mvp/VERIFICATION-1.4.0.md`](docs/mvp/VERIFICATION-1.4.0.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/FEATURES.md`](docs/FEATURES.md)。验收见 [`docs/mvp/VERIFICATION-1.5.14.md`](docs/mvp/VERIFICATION-1.5.14.md)。
 
 ## 安全与许可证
 

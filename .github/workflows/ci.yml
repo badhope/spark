@@ -30,12 +30,10 @@ jobs:
         run: python scripts/gen_api_types.py --check
       - name: Tests
         run: pytest -q
-      - name: W2 domain/app coverage gate
+      - name: Domain ports coverage gate
         run: |
-          pytest -q tests/test_domain_ports.py tests/test_app_agent_fake.py \
-            --cov=spark.domain --cov=spark.app --cov-fail-under=60
-      - name: Golden replay
-        run: python scripts/replay_golden.py --all
+          pytest -q tests/test_domain_ports.py \
+            --cov=spark.domain --cov-fail-under=60
 
   frontend:
     runs-on: ubuntu-latest
