@@ -94,7 +94,7 @@ export function LoginPage() {
         </div>
 
         <p className="mt-5 text-center text-[10.5px] text-ink3">
-          Spark · 私有部署 · 账号由管理员创建
+          Spark · 私有部署 · v{__APP_VERSION__} · 账号由管理员创建
         </p>
       </div>
     </main>

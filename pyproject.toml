@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spark-agent"
-version = "1.5.12"
+version = "1.5.13"
 description = "Browser-native, cross-platform, source-available AI coding application with auditable guardrails"
 readme = "README.md"
 license = { text = "PolyForm-Noncommercial-1.0.0" }

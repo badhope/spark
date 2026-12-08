@@ -5,7 +5,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/spark/Dockerfile
-    image: spark:1.5.12-accounts
+    image: spark:1.5.13-accounts
     container_name: spark
     restart: unless-stopped
     env_file:
