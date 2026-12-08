@@ -363,7 +363,7 @@ graph LR
   n_tools -->|3| n_config
   n_tools -->|1| n_core
   n_tools -->|1| n_edit
-  n_tools -->|2| n_errors
+  n_tools -->|3| n_errors
   n_tools -->|1| n_exec_backend
   n_tools -->|4| n_lsp
   n_tools -->|20| n_models

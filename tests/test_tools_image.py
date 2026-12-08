@@ -36,9 +36,11 @@ def _ctx(tmp_path: Path):
         api_key="sk-test",
         api_key_env="",
     )
-    return SimpleNamespace(
-        config=SimpleNamespace(provider=provider), sandbox=SimpleNamespace(root=tmp_path)
+    sandbox = SimpleNamespace(
+        root=tmp_path,
+        resolve=lambda rel: (tmp_path / rel).resolve(),
     )
+    return SimpleNamespace(config=SimpleNamespace(provider=provider), sandbox=sandbox)
 
 
 def test_generate_image_saves_b64(tmp_path, monkeypatch):
@@ -79,6 +81,58 @@ def test_generate_image_downloads_url(tmp_path, monkeypatch):
     path = tmp_path / result.payload["images"][0]["path"]
     assert path.suffix == ".jpg"
     assert path.is_file()
+
+
+def test_edit_image_uploads_source_and_saves(tmp_path, monkeypatch):
+    (tmp_path / "input.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"source")
+
+    def fake_post(url, **kwargs):
+        assert url == "https://images.example/v1/images/edits"
+        assert kwargs["data"]["prompt"] == "把背景换成海边"
+        assert kwargs["data"]["model"] == "gpt-image-1"
+        name, raw, mime = kwargs["files"]["image"]
+        assert name == "input.png"
+        assert raw.startswith(b"\x89PNG")
+        assert mime == "image/png"
+        assert "mask" not in kwargs["files"]
+        assert kwargs["headers"]["Authorization"] == "Bearer sk-test"
+        return _Resp(200, {"data": [{"b64_json": PNG, "revised_prompt": "seaside"}]})
+
+    monkeypatch.setattr(image.httpx, "post", fake_post)
+    result = image.edit_image(
+        _ctx(tmp_path),
+        image.EditImageArgs(prompt="把背景换成海边", image_path="input.png"),
+    )
+
+    assert result.ok
+    assert result.payload["source"] == "input.png"
+    assert result.payload["images"][0]["url"].startswith("/api/files?path=")
+    saved = tmp_path / result.payload["images"][0]["path"]
+    assert saved.is_file()
+
+
+def test_edit_image_requires_workspace_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(image.httpx, "post", lambda *a, **k: _Resp(200, {"data": [{"b64_json": PNG}]}))
+    result = image.edit_image(
+        _ctx(tmp_path),
+        image.EditImageArgs(prompt="x", image_path="missing.png"),
+    )
+    assert not result.ok
+    assert "不存在" in result.payload["error"]
+
+
+def test_edit_image_mask_must_be_png(tmp_path, monkeypatch):
+    (tmp_path / "input.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (tmp_path / "mask.jpg").write_bytes(b"\xff\xd8\xff")
+    monkeypatch.setattr(image.httpx, "post", lambda *a, **k: _Resp(200, {"data": [{"b64_json": PNG}]}))
+    result = image.edit_image(
+        _ctx(tmp_path),
+        image.EditImageArgs(
+            prompt="x", image_path="input.png", mask_path="mask.jpg"
+        ),
+    )
+    assert not result.ok
+    assert "PNG" in result.payload["error"]
 
 
 def test_resolve_workdir_image_blocks_traversal(tmp_path):

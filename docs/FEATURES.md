@@ -17,7 +17,7 @@
 | 成本与缓存面板 | `store.token_usage` + `GET /api/cost` + 设置→模型 | 每会话 token、cache hit、按模型成本、预算上限；未知价格显示 — |
 | 让模型读写文件 | `tools/fs.py`、`edit/` | 模型自行调用；写入受沙箱与审批约束 |
 | 让模型执行命令 | `tools/shell.py` | 命令先过 `sandbox.check_shell`，再按审批档放行 |
-| 会话内生成图片 | `tools/image.py` + `GET /api/files` + `ToolBlock.tsx` | 模型调用 `generate_image`（OpenAI 兼容 `/images/generations`）；产物落在 `.spark/images`，只读端点做目录约束，工具卡直接出图；图片模型默认 `gpt-image-1`，可参数或 `SPARK_IMAGE_MODEL` 覆盖 |
+| 会话内生成/编辑图片 | `tools/image.py` + `GET /api/files` + `ToolBlock.tsx` | 模型调用 `generate_image`（OpenAI 兼容 `/images/generations`）或 `edit_image`（`/images/edits`，multipart 上传工作区源图 + 可选 PNG 遮罩）；产物落在 `.spark/images`，只读端点做目录约束，工具卡直接出图；图片模型默认 `gpt-image-1`，可参数或 `SPARK_IMAGE_MODEL` 覆盖；输入图只允许工作区/额外目录内的 PNG/JPEG/WebP，单文件 ≤20MB |
 | API Key 托管 | `secrets.py` + 系统钥匙串 | 有钥匙串时配置只存 `keyring://` 引用，容器/CI 无后端回退明文（0600）；`SPARK_SECRET_STORE` 可强制 auto/keyring/file |
 | 让模型跑测试并自我修正 | `tools/gitops.run_tests` + `core/loop.py` | 模型调用 `run_tests`，失败输出自动回灌 |
 | 无人值守编程闭环 | `autopilot.py` + `spark autopilot` | build→repair→audit→done；独立 verifier 跑仓库测试；失败输出回灌；每轮状态落盘、`--resume`；最大轮次/单轮超时/总时限/成本/连续错误/连续无进展熔断；每轮开始前写 `turn_in_progress`/`active_prompt`/`pid`，恢复时重试中断轮而不是跳过；`--heartbeat-interval` 更新状态文件 mtime；无进展按 diff + 测试输出 + 工具调用三路指纹判断。默认 workspace + 无网络 + full-auto，`unrestricted` 需显式确认。真实 MiniCPM5-2B 小仓库 4 轮通过；合成压力矩阵 120/120；边界见 `docs/AUTOPILOT.md` |

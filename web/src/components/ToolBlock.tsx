@@ -21,7 +21,7 @@ type CardKind = "diff" | "terminal" | "subagent" | "web" | "image" | "default"
 
 function toolKind(name: string, resultText: string): CardKind {
   const n = name.toLowerCase()
-  if (n === "generate_image") return "image"
+  if (n === "generate_image" || n === "edit_image") return "image"
   if (n === "git_diff" || n === "apply_patch" || n === "write_file") return "diff"
   if (n.includes("shell") || n.startsWith("bg_") || n === "run_tests") return "terminal"
   if (n === "task") return "subagent"

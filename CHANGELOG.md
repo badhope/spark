@@ -3,6 +3,12 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.14] - 2026-12-08
+
+### Added
+
+- 会话内图片编辑：新增 `edit_image` 工具，走 OpenAI 兼容 `/images/edits`，以 multipart 上传工作区源图与可选 PNG 遮罩；输入只允许工作区/额外目录内的 PNG/JPEG/WebP，单文件上限 20MB，输出仍落 `.spark/images` 并在前端工具卡直接渲染。`generate_image` 与 `edit_image` 共享响应解码与落盘路径。
+
 ## [1.5.13] - 2026-12-08
 
 ### Added

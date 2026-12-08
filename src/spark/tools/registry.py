@@ -75,6 +75,9 @@ class ToolRegistry(
             "generate_image": lambda a: image.generate_image(
                 ctx, image.GenerateImageArgs.model_validate(a)
             ),
+            "edit_image": lambda a: image.edit_image(
+                ctx, image.EditImageArgs.model_validate(a)
+            ),
             # --- shell ---
             "run_shell": lambda a: shell.run_shell(
                 ctx.sandbox, shell.RunShellArgs.model_validate(a),
