@@ -111,6 +111,30 @@ def test_edit_image_uploads_source_and_saves(tmp_path, monkeypatch):
     assert saved.is_file()
 
 
+def test_edit_image_uploads_png_mask(tmp_path, monkeypatch):
+    (tmp_path / "input.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"source")
+    (tmp_path / "mask.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"mask")
+
+    def fake_post(url, **kwargs):
+        assert url == "https://images.example/v1/images/edits"
+        name, raw, mime = kwargs["files"]["mask"]
+        assert name == "mask.png"
+        assert raw.startswith(b"\x89PNG")
+        assert mime == "image/png"
+        return _Resp(200, {"data": [{"b64_json": PNG}]})
+
+    monkeypatch.setattr(image.httpx, "post", fake_post)
+    result = image.edit_image(
+        _ctx(tmp_path),
+        image.EditImageArgs(
+            prompt="局部重绘", image_path="input.png", mask_path="mask.png"
+        ),
+    )
+
+    assert result.ok
+    assert result.payload["mask"] == "mask.png"
+
+
 def test_edit_image_requires_workspace_file(tmp_path, monkeypatch):
     monkeypatch.setattr(image.httpx, "post", lambda *a, **k: _Resp(200, {"data": [{"b64_json": PNG}]}))
     result = image.edit_image(
