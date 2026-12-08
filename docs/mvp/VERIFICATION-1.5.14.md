@@ -47,4 +47,5 @@
 - UI 回归仍以 Chromium/Edge 为主；Firefox/Safari 与真机手机未纳入本次门禁。
 - 远程设备是受限凭据，不是完整账号 SSO；`device_admin` 为限时授权，shell、PTY、配对管理仍限本机。
 - 非 UI 与 UI 套件分两次 pytest 进程执行；没有把两者混在同一个完整套件单进程里跑。
+- `api-types.ts` 已消费 `CheckpointRow`；`ModelProfile` / `SessionRow` 等手写运行时类型比 OpenAPI 合同更完整，暂不强行替换为可选字段，避免用生成契约弱化 UI 类型。
 - 生产域名、DNSPod 主账号与生产管理员密码仍是单独的运维任务，不在本版本代码验收内。
