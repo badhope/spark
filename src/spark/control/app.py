@@ -31,10 +31,10 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from spark.adapters.legacy import LocalArtifactStore
 from spark.config import SparkConfig, load_config
 from spark.control.agent_runner import ControlAgentRunner
 from spark.control.ai import OfficeAssistant
+from spark.control.artifacts import LocalArtifactStore
 from spark.control.audio import MAX_AUDIO_BYTES, AudioTranscriber
 from spark.control.auth import AuthContext, get_auth
 from spark.control.authz import CasbinAuthorizer

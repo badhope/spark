@@ -10,7 +10,7 @@
 | `a2a_server` | 1 |
 | `acp_compat` | 1 |
 | `acp_server` | 1 |
-| `adapters` | 22 |
+| `adapters` | 21 |
 | `agents` | 1 |
 | `asyncutil` | 1 |
 | `audit` | 1 |
@@ -26,7 +26,7 @@
 | `config_loader` | 1 |
 | `config_models` | 1 |
 | `config_writer` | 1 |
-| `control` | 21 |
+| `control` | 22 |
 | `core` | 23 |
 | `desktop` | 1 |
 | `desktop_main` | 1 |
@@ -196,12 +196,10 @@ graph LR
   n_acp_server -->|2| n_tools
   n_adapters -->|3| n_browser_policy
   n_adapters -->|1| n_config
-  n_adapters -->|1| n_knowledge
   n_adapters -->|1| n_model_catalog
-  n_adapters -->|7| n_models
-  n_adapters -->|1| n_policy
+  n_adapters -->|5| n_models
   n_adapters -->|1| n_textutil
-  n_adapters -->|5| n_tools
+  n_adapters -->|4| n_tools
   n_agents -->|1| n_skills
   n_audit -->|1| n_config
   n_audit -->|1| n_sanitize
@@ -228,7 +226,6 @@ graph LR
   n_config_loader -->|1| n_platform
   n_config_models -->|1| n_platform
   n_config_writer -->|1| n_platform
-  n_control -->|1| n_adapters
   n_control -->|4| n_config
   n_control -->|2| n_core
   n_control -->|2| n_providers
