@@ -367,6 +367,27 @@ def test_workbench_seven_tabs_render(page) -> None:
             assert workbench.get_by_test_id("delivery-panel").is_visible()
 
 
+def test_mobile_delivery_ledger_opens(page) -> None:
+    """Phone shell exposes the delivery ledger as a full-screen surface."""
+    page, _base = page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    button = page.get_by_role("button", name="交付账本").first
+    assert button.count() == 1
+    button.click()
+    page.wait_for_timeout(500)
+    panel = page.get_by_test_id("delivery-panel")
+    assert panel.is_visible()
+    assert "没有交付记录" in panel.inner_text() or "还没有交付记录" in panel.inner_text()
+    assert page.evaluate(
+        "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+    )
+    page.get_by_role("button", name="关闭交付账本").click()
+    page.wait_for_timeout(250)
+    assert panel.count() == 0
+
+
 def test_composer_vim_keys_are_real(page) -> None:
     """Vim 开关必须真正接管 textarea 键位，而不是只改一个角标。"""
     page, _base = page

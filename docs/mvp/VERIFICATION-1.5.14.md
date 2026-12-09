@@ -22,8 +22,9 @@
 
 - **钩子配置页**：设置→系统→钩子读取 `GET /api/hooks`，新增/编辑/删除与静态干跑走 `POST /api/hooks`；写操作仅本机，`device_admin` 拒绝，agent 忙返回 `409`；权限页旧的双写编辑器已移除，仅保留跳转入口。
 - **安全审计**：`GET /api/audit` 返回脱敏记录，默认 200、最大 1000，未开启审计时明确返回 `enabled=false`；高级页可刷新、展开到 200 条并导出 JSONL，不暴露日志路径。顶栏显示当前审批模式徽章，失败工具块自动展开并在消息头保留工具/失败摘要。
-- **交付账本**：工作台增至第 7 个 tab“交付”，读取当前工作区最近 50 条 `GET /api/deliveries`，展示变更文件、验证证据、审批、成本、隐私回执与检查点；支持导出 Markdown，以及接受/拒绝时调用 `POST /api/deliveries/update` 并保留证据。只读展示，不重跑测试，不自动提交 Git。
-- **验证**：全量 `pytest -q` **2212 passed / 17 skipped / 3 warnings / 822.76s**；前端 `tsc`、ESLint、i18n 970 keys / 895 `t()`、`npm run build`；`mypy src` 304 files、`ruff check src tests scripts`、`PYTHONPATH=src lint-imports` 9 kept、`arch_map.py --check`、`gen_api_types.py --check`、`check_file_sizes.py` 通过。
+- **交付账本**：桌面工作台增至第 7 个 tab“交付”，手机壳顶部新增「交付账本」入口并打开全屏页，两端复用同一面板；读取当前工作区最近 50 条 `GET /api/deliveries`，展示变更文件、验证证据、审批、成本、隐私回执与检查点；支持导出 Markdown，以及接受/拒绝时调用 `POST /api/deliveries/update` 并保留证据。只读展示，不重跑测试，不自动提交 Git。
+- **移动端补口**：390×844 下顶部入口不溢出，交付全屏页可打开、刷新、导出、接受/拒绝并关闭；移动端专用紧凑标题条，避免与全屏页标题重复。
+- **验证**：桌面切片全量 `pytest -q` **2212 passed / 17 skipped / 3 warnings / 822.76s**；移动端补口后 `test_ui_browser.py` + `test_ui_a11y.py` **23 passed**（含 390×844 无横向溢出检查）。前端 `tsc`、ESLint、i18n 970 keys、`npm run build`；`mypy src` 304 files、`ruff check src tests scripts`、`PYTHONPATH=src lint-imports` 9 kept、`arch_map.py --check`、`gen_api_types.py --check`、`check_file_sizes.py` 通过。
 - **部署**：2026-12-09 job `1796823248402` 部署成功，生产前端为 `assets/index-CLaxLqM1.js` / `assets/index-ZuOx7lgp.css`，容器 `spark` `healthy`，镜像 `spark:1.5.14-accounts`；未登录访问 `/api/audit` 与 `/api/deliveries` 均为 `401`。
 
 ## 自动化验证

@@ -13,8 +13,9 @@ import { ContextMeter } from "../components/ContextMeter"
 import { ModelStatusBanner } from "../components/ModelStatusBanner"
 import { ModelReceiptBar } from "../components/ModelReceiptBar"
 import { RightPanel } from "../components/RightPanel"
+import DeliveryPanel from "../components/DeliveryPanel"
 import { Spinner } from "../components/ui"
-import { IconChevronDown, IconGlobe, IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
+import { IconArchive, IconChevronDown, IconGlobe, IconMenu, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
 import { ProfilePage } from "./ProfilePage"
 import { ConversationSidebar } from "./ConversationSidebar"
 
@@ -175,6 +176,14 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
                   >
                     <IconTerminal size={16} />
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => openWorkbench("delivery")}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink2"
+                    aria-label="交付账本"
+                  >
+                    <IconArchive size={16} />
+                  </button>
                 </>
               )}
               {streaming ? (
@@ -279,6 +288,25 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
               <Suspense fallback={<div className="p-4 text-[11px] text-ink3">加载终端…</div>}>
                 <TerminalPanel sessionId={status?.session_id || "current"} />
               </Suspense>
+            </div>
+          </div>
+        )}
+
+        {!isMember && rightPanelOpen && workbenchTab === "delivery" && (
+          <div className="fixed inset-0 z-50 flex flex-col bg-panel">
+            <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
+              <button
+                type="button"
+                onClick={() => setRightPanelOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-ink2"
+                aria-label="关闭交付账本"
+              >
+                <IconX size={17} />
+              </button>
+              <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">交付账本</p>
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <DeliveryPanel active compact />
             </div>
           </div>
         )}

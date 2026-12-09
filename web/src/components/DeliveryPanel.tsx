@@ -36,7 +36,7 @@ function safeFileName(row: DeliveryRow): string {
 }
 
 /** 交付账本：本工作区最近 50 条任务回执，只读展示并提供 Markdown 导出。 */
-export default function DeliveryPanel({ active = true }: { active?: boolean }) {
+export default function DeliveryPanel({ active = true, compact = false }: { active?: boolean; compact?: boolean }) {
   const lang = useUiStore((s) => s.lang)
   const requestConfirm = useUiStore((s) => s.requestConfirm)
   const [rows, setRows] = useState<DeliveryRow[] | null>(null)
@@ -115,10 +115,14 @@ export default function DeliveryPanel({ active = true }: { active?: boolean }) {
     <div className="flex min-h-0 flex-1 flex-col" data-testid="delivery-panel">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <IconArchive size={13} className="text-accent" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[12.5px] font-semibold text-ink">{t("delivery.title", lang)}</p>
-          <p className="truncate text-[10px] text-ink3">{t("delivery.desc", lang)}</p>
-        </div>
+        {compact ? (
+          <p className="min-w-0 flex-1 truncate text-[10px] text-ink3">{t("delivery.desc", lang)}</p>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[12.5px] font-semibold text-ink">{t("delivery.title", lang)}</p>
+            <p className="truncate text-[10px] text-ink3">{t("delivery.desc", lang)}</p>
+          </div>
+        )}
         {rows !== null && <span className="shrink-0 text-[10px] text-ink3">{rows.length}</span>}
         <button
           type="button"
