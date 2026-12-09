@@ -26,7 +26,6 @@ dependencies = [
     "instructor>=1.4,<2.0",
     "litellm>=1.110.1,<2.0",
     "llama-index-core>=0.14.26,<1.0",
-    "llama-index-llms-openai-like>=0.9.0,<1.0",
     "httpx>=0.27,<1.0",
     "langgraph>=1.2.22,<2.0",
     "langgraph-checkpoint-sqlite>=3.1.1,<4.0",

@@ -23,7 +23,6 @@
 | instructor | >=1.4,<2.0 | MIT | OK | 结构化输出 |
 | litellm | >=1.110.1,<2.0 | MIT | OK | 模型路由 |
 | llama-index-core | >=0.14.26,<1.0 | MIT | OK | RAG/索引 |
-| llama-index-llms-openai-like | >=0.9,<1.0 | MIT | OK | 兼容端点 |
 | httpx | >=0.27,<1.0 | BSD-3-Clause | OK | HTTP 客户端 |
 | langgraph | >=1.2.22,<2.0 | MIT | OK | Agent 图 |
 | langgraph-checkpoint-sqlite | >=3.1.1,<4.0 | MIT | OK | 检查点 |
