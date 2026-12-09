@@ -27,6 +27,15 @@
 - **验证**：桌面切片全量 `pytest -q` **2212 passed / 17 skipped / 3 warnings / 822.76s**；移动端补口后 `test_ui_browser.py` + `test_ui_a11y.py` **23 passed**（含 390×844 无横向溢出检查）。前端 `tsc`、ESLint、i18n 970 keys、`npm run build`；`mypy src` 304 files、`ruff check src tests scripts`、`PYTHONPATH=src lint-imports` 9 kept、`arch_map.py --check`、`gen_api_types.py --check`、`check_file_sizes.py` 通过。
 - **部署**：2026-12-09 交付账本桌面切片 job `1796823248402`、移动端补口 job `1796826693300` 先后部署成功，生产前端最终为 `assets/index-DRNGA6GQ.js` / `assets/index-ZuOx7lgp.css`，容器 `spark` `healthy`，镜像 `spark:1.5.14-accounts`；未登录访问 `/api/audit` 与 `/api/deliveries` 均为 `401`。
 
+## 2026-12-09 增量：任务队列总览
+
+- **入口与数据**：交付页同时读取 `GET /api/queue` 与 `GET /api/deliveries`；队列状态走已有的轻量 `queue.status()`，展示暂停状态、queued/running/ok/failed 计数和最近 5 条任务（含状态、重试次数、时间），不额外触发工作台快照的 git/隐私扫描。队列接口失败只牺牲队列区块，不影响交付账本列表，避免一个接口失败拖垮整页。
+- **产品语义**：交付账本不再只是“完成后的回执”，而是任务队列和待审交付的统一入口；待审数量显示在标题栏，任务行保留与交付记录关联的入口标记。没有队列任务时明确提示去设置→队列入队，不显示假数据。
+- **移动端**：390×844 打开交付全屏页可见队列区块、三条排队任务和待审交付，`scrollWidth=clientWidth=390`，无横向溢出；关闭按钮和工具栏不被队列区块挤出。
+- **手工核验**：本地 1920×993 与 390×843 实际打开交付页；桌面与移动端均显示 `任务队列 / 已暂停 / 排队 3 · 运行 0 · 完成 0 · 失败 0`、三条排队任务和一条待审交付，未出现横向溢出。
+- **测试**：`tests/test_workbench.py` 新增队列任务到交付记录的关联断言；`tests/test_ui_browser.py::test_delivery_panel_shows_queue_tasks` 先暂停队列、创建 `UI 队列任务`，再从工作台打开交付页，断言任务队列区块显示“排队”“已暂停”和任务标题。定向回归 **9 passed / 15.83s**（含七页签与移动端交付用例）；UI + a11y + 完整交互全量 **28 passed / 140.06s**；全量 `pytest -q` **2215 passed / 17 skipped / 3 warnings / 738.54s**。
+- **构建**：`npm run build` 通过，i18n **985 keys / 906 `t()`**；生产资源待本轮部署后更新。
+
 ## 自动化验证
 
 | 检查 | 结果 |

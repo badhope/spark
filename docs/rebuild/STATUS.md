@@ -168,7 +168,7 @@ Turn metrics 增加 `interventions`，`approval_needed` 在 `_run_tool` 包装�
 
 1. **商业 Provider 账号/原生协议**：用真实配额与计费账号验收；原生 Anthropic/OpenAI/Gemini/Azure/Bedrock 预设尚未做 E2E。
 2. **完整高级切片（1.2.0 minor）**：按 `VERSIONING.md` 一次接回一块，带入口、失败态、回退和测试，不恢复半成品隐藏页。
-3. **镜像同步**：GitHub `badhope` 已可用；Gitee、GitCode 仍需写入凭据。服务器保持下线。
+3. **镜像同步**：GitHub `badhope` 已可用；Gitee、GitCode 仍需写入凭据。生产已部署在 `https://spark.badhope.top/`（见 `docs/mvp/VERIFICATION-1.5.14.md`）；旧“服务器保持下线”的结论已过期。
 
 ## 6. 关键文件
 

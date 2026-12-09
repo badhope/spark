@@ -62,6 +62,37 @@ def test_delivery_ledger_and_privacy_receipt(tmp_path: Path) -> None:
     assert snap["review"][0]["id"] == delivery["id"]
 
 
+def test_workbench_snapshot_links_queued_task_to_delivery(tmp_path: Path) -> None:
+    store = SessionStore(tmp_path / "workbench.db")
+    sid = store.create_session(tmp_path, "mock", title="queued task")
+    cfg = SparkConfig()
+    delivery = build_delivery(store, sid, cfg, title="Queued delivery", workdir=str(tmp_path))
+
+    class FakeQueue:
+        paused = True
+
+        def list_tasks(self, limit: int = 30) -> list[dict]:
+            assert limit == 30
+            return [
+                {
+                    "id": "task-queued",
+                    "title": "Queue me",
+                    "prompt": "queue me",
+                    "status": "queued",
+                    "priority": 1,
+                    "attempts": 0,
+                    "session_id": sid,
+                    "created_at": 1.0,
+                }
+            ]
+
+    snap = workbench_snapshot(store, FakeQueue(), session_id=sid, workdir=str(tmp_path), cfg=cfg)
+    assert snap["queue"]["paused"] is True
+    assert snap["tasks"][0]["id"] == "task-queued"
+    assert snap["tasks"][0]["delivery_id"] == delivery["id"]
+    assert snap["tasks"][0]["delivery_status"] == "review"
+
+
 def test_delivery_status_update_keeps_evidence(tmp_path: Path) -> None:
     store = SessionStore(tmp_path / "workbench.db")
     sid = store.create_session(tmp_path, "mock", title="task")

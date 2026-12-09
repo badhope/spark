@@ -6,9 +6,10 @@ import {
   type DeliveryRow,
   type DeliveryStatus,
 } from "../deliveriesApi"
+import { fetchQueueSnapshot, type QueueTask } from "../queueApi"
 import { t, type TranslationKey } from "../i18n"
 import { useUiStore } from "../store/uiStore"
-import { IconArchive, IconCheck, IconChevronRight, IconDownload, IconRefresh, IconX } from "./icons"
+import { IconArchive, IconCheck, IconChevronRight, IconClock, IconDownload, IconRefresh, IconX } from "./icons"
 import { Badge, Button, Spinner, cls } from "./ui"
 
 const STATUS_KEY: Record<string, TranslationKey> = {
@@ -23,6 +24,22 @@ const STATUS_TONE: Record<string, "neutral" | "ok" | "err" | "warn"> = {
   accepted: "ok",
   rejected: "err",
   rolled_back: "neutral",
+}
+
+const TASK_STATUS_KEY: Record<string, TranslationKey> = {
+  queued: "delivery.task.queued",
+  running: "delivery.task.running",
+  ok: "delivery.task.ok",
+  failed: "delivery.task.failed",
+  cancelled: "delivery.task.cancelled",
+}
+
+const TASK_STATUS_TONE: Record<string, "neutral" | "ok" | "err" | "warn" | "accent"> = {
+  queued: "neutral",
+  running: "accent",
+  ok: "ok",
+  failed: "err",
+  cancelled: "neutral",
 }
 
 function formatTime(ts?: number): string {
@@ -40,6 +57,10 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
   const lang = useUiStore((s) => s.lang)
   const requestConfirm = useUiStore((s) => s.requestConfirm)
   const [rows, setRows] = useState<DeliveryRow[] | null>(null)
+  const [tasks, setTasks] = useState<QueueTask[] | null>(null)
+  const [queuePaused, setQueuePaused] = useState(false)
+  const [queueCounts, setQueueCounts] = useState<Record<string, number>>({})
+  const [queueError, setQueueError] = useState("")
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
@@ -51,8 +72,23 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
     setBusy(true)
     setError("")
     setNotice("")
+    setQueueError("")
     try {
-      setRows(await fetchDeliveries())
+      const snapshotPromise = fetchQueueSnapshot().catch((e) => {
+        setQueueError(e instanceof Error ? e.message : String(e))
+        return null
+      })
+      const [deliveryRows, snapshot] = await Promise.all([fetchDeliveries(), snapshotPromise])
+      setRows(deliveryRows)
+      if (snapshot) {
+        setTasks(snapshot.tasks ?? [])
+        setQueuePaused(Boolean(snapshot.paused))
+        setQueueCounts(snapshot.counts ?? {})
+      } else {
+        setTasks(null)
+        setQueuePaused(false)
+        setQueueCounts({})
+      }
     } catch (e) {
       setError(t("delivery.loadFailed", lang, { msg: e instanceof Error ? e.message : String(e) }))
       setRows(null)
@@ -111,6 +147,19 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
     })
   }
 
+  const reviewCount = (rows ?? []).filter((row) => row.status === "review").length
+  const deliveryBySession = new Map<string, DeliveryRow>()
+  for (const row of rows ?? []) {
+    if (row.session_id && !deliveryBySession.has(row.session_id)) deliveryBySession.set(row.session_id, row)
+  }
+  const countOf = (status: string) =>
+    queueCounts[status] ?? (tasks ?? []).filter((task) => task.status === status).length
+  const queuedCount = countOf("queued")
+  const runningCount = countOf("running")
+  const doneCount = countOf("ok")
+  const failedCount = countOf("failed")
+  const taskRows = (tasks ?? []).slice(0, 5)
+
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="delivery-panel">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
@@ -123,7 +172,11 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
             <p className="truncate text-[10px] text-ink3">{t("delivery.desc", lang)}</p>
           </div>
         )}
-        {rows !== null && <span className="shrink-0 text-[10px] text-ink3">{rows.length}</span>}
+        {rows !== null && (
+          <span className="shrink-0 text-[10px] text-ink3">
+            {t("delivery.reviewSummary", lang, { n: reviewCount, total: rows.length })}
+          </span>
+        )}
         <button
           type="button"
           onClick={() => void load()}
@@ -138,6 +191,64 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
 
       {error && <p className="border-b border-err/20 bg-err/5 px-3 py-2 text-[11px] text-err">{error}</p>}
       {notice && <p className="border-b border-ok/20 bg-ok/5 px-3 py-2 text-[11px] text-ok">{notice}</p>}
+
+      <div className="border-b border-line px-3 py-2" data-testid="delivery-task-queue">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <IconClock size={11} className="shrink-0 text-ink3" />
+          <p className="shrink-0 text-[10.5px] font-semibold text-ink2">{t("delivery.queue", lang)}</p>
+          {queuePaused && <Badge tone="warn">{t("delivery.queuePaused", lang)}</Badge>}
+          <span className="ml-auto truncate font-mono text-[9.5px] text-ink3">
+            {t("delivery.queueCounts", lang, {
+              queued: queuedCount,
+              running: runningCount,
+              ok: doneCount,
+              failed: failedCount,
+            })}
+          </span>
+        </div>
+        {tasks === null ? (
+          <p className={cls("mt-1 text-[10.5px]", queueError ? "text-warn" : "text-ink3")} title={queueError}>
+            {queueError ? t("delivery.queueUnavailable", lang) : t("delivery.queueLoading", lang)}
+          </p>
+        ) : tasks.length === 0 ? (
+          <div className="mt-1">
+            <p className="text-[10.5px] text-ink3">{t("delivery.queueEmpty", lang)}</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-ink3">{t("delivery.queueHint", lang)}</p>
+          </div>
+        ) : (
+          <ul className="mt-1.5 flex flex-col gap-1">
+            {taskRows.map((task) => {
+              const title = task.title || (task.prompt ?? "").slice(0, 80) || task.id
+              const linkedDelivery = task.session_id ? deliveryBySession.get(task.session_id) : undefined
+              return (
+                <li
+                  key={task.id}
+                  data-testid="delivery-task-row"
+                  className="flex min-w-0 items-center gap-1.5 rounded-md bg-panel3/50 px-2 py-1.5"
+                >
+                  <Badge tone={TASK_STATUS_TONE[task.status] ?? "neutral"}>
+                    {t(TASK_STATUS_KEY[task.status] ?? "delivery.task.unknown", lang)}
+                  </Badge>
+                  <span className="min-w-0 flex-1 truncate text-[11px] text-ink2" title={title}>
+                    {title}
+                  </span>
+                  {(task.attempts ?? 0) > 1 && (
+                    <span className="shrink-0 text-[9.5px] text-warn">
+                      {t("delivery.taskAttempts", lang, { n: task.attempts ?? 1 })}
+                    </span>
+                  )}
+                  {linkedDelivery && (
+                    <span className="shrink-0 text-[9.5px] text-accent" title={linkedDelivery.title}>
+                      {t("workbench.delivery", lang)}
+                    </span>
+                  )}
+                  <span className="shrink-0 font-mono text-[9.5px] text-ink3">{formatTime(task.created_at)}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-2">
         {rows === null && busy ? (

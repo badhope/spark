@@ -21,7 +21,7 @@
 - [x] W1：definition/references/hover/symbols/diagnostics/rename/code action + 影响面（`src/spark/lsp/`，`tests/test_lsp_tools.py` 12 项）
 - [x] W2：Anthropic/OpenAI/Gemini 原生预设；routing 有调用方；成本面板
 - [x] 前端首屏 gzip ≤220KB（当前主包 76.8 KB gzip）
-- [x] Workbench 5 tab：文件 / 变更 / 终端 / 网页 / 追踪（`web/src/components/RightPanel.tsx`；`tests/test_ui_browser.py::test_workbench_five_tabs_render`；`GET /api/git/changes` 提供只读变更视图）
+- [x] Workbench 7 tab：文件 / 代码 / 变更 / 终端 / 网页 / 运行 / 交付（`web/src/components/RightPanel.tsx`；`tests/test_ui_browser.py::test_workbench_seven_tabs_render`；`GET /api/git/changes` 提供只读变更视图，交付页消费 `GET /api/deliveries` 与 `GET /api/queue`）
 - [x] 设置 5 页：模型 / 外观 / 工作区 / 扩展 / 系统（`SettingsModal` 一级页 + 页内细分页签；`tests/test_ui_browser.py::test_settings_all_tabs_render_without_errors`、`test_settings_controls_are_clickable`）
 - [x] SSE 契约漂移 CI 阻断（`tests/test_sse_contract.py`）
 

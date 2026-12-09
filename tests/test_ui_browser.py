@@ -367,6 +367,32 @@ def test_workbench_seven_tabs_render(page) -> None:
             assert workbench.get_by_test_id("delivery-panel").is_visible()
 
 
+def test_delivery_panel_shows_queue_tasks(page) -> None:
+    """Delivery panel is also the visible top of the task queue, not a dead ledger."""
+    page, base = page
+    paused = page.request.post(f"{base}/api/queue", data={"action": "pause"})
+    assert paused.ok, paused.text()
+    created = page.request.post(
+        f"{base}/api/queue",
+        data={"action": "create", "title": "UI 队列任务", "prompt": "只排队，不执行"},
+    )
+    assert created.ok, created.text()
+
+    _open_tool(page, "文件查看器")
+    workbench = page.get_by_test_id("workbench")
+    workbench.get_by_title("交付", exact=True).first.click()
+    panel = workbench.get_by_test_id("delivery-panel")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid=\"delivery-panel\"]')?.innerText.includes('UI 队列任务')",
+        timeout=8000,
+    )
+    queue = panel.get_by_test_id("delivery-task-queue")
+    assert queue.is_visible()
+    assert "任务队列" in queue.inner_text()
+    assert "排队" in queue.inner_text()
+    assert "已暂停" in queue.inner_text()
+
+
 def test_mobile_delivery_ledger_opens(page) -> None:
     """Phone shell exposes the delivery ledger as a full-screen surface."""
     page, _base = page
