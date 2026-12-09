@@ -1,4 +1,4 @@
-> **状态提示：** 发布/Release/EXE 流水线已于 2026-12-03 删除，本文保留为历史安装说明。当前只支持源码运行：`uv sync` 后 `python -m spark web`。服务器已下线，不要按本文的 Release 链接安装。
+> **状态提示：** 发布/Release/EXE 流水线已于 2026-12-03 删除，本文保留为源码安装说明。当前生产服务由宿主机 `/_ops` 网关发布（见 `docs/DEPLOY_OPS.md`），不要再使用文中的 Release 链接。源码运行：`uv sync` 后 `python -m spark web`。
 
 # 安装与打包（Windows EXE / macOS / Linux）
 

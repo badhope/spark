@@ -10,9 +10,9 @@
 ## 当前环境
 
 - 仓库根目录就是工作目录；所有命令在仓库根目录执行，不再依赖 `/root/spark-dev` 或 `/root/spark-src`。
-- **服务器已下线，Spark 不再对外服务。** 不要连接服务器、不要部署、不要重启 `spark-web`。
+- **生产已上线：`https://spark.badhope.top/`。** 发布只走宿主机 `/_ops` 网关（见 `docs/DEPLOY_OPS.md`），不要直接 SSH 进容器改代码或重启 `spark`。
 - 服务器和密钥不属于本仓库；不要读取、写入、打印或提交任何密钥。
-- 当前可用环境：Python 3.11+、Node 22、Go 1.23。Rust 工具链尚未安装，Rust 迁移只写契约与计划，不假装已验证。
+- 当前可用环境：Python 3.11+、Node 22、Go 1.23。Rust 工具链尚未安装；`crates/` 已有代码主干，但本机不能跑 `cargo test`，不要声称已验证。
 
 ## 命令
 
@@ -26,7 +26,7 @@ python -m mypy src/spark --ignore-missing-imports
 cd web && npm run build        # check:i18n + tsc + vite
 cd web && npm run lint
 
-# Go 边缘（手动验证，不自动触发）
+# Go 边缘（CI 已跑；未进生产）
 cd services/gateway && go test ./...
 ```
 

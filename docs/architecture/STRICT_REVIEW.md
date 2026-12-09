@@ -87,7 +87,7 @@
 - Python 66k 行里，Agent 内核、Provider、工具语义、提示词、CLI/TUI 都是生态密集型，搬走会让迭代速度下降；
 - Go 的优势是连接/并发/状态面，不是写 Agent；
 - Rust 的优势是 CPU/安全边界，不是写业务；
-- 当前 Rust 0 行、无 Cargo；不能把计划写成已迁移；
+- 当前 Rust 已有 `crates/exec`、`crates/index` 代码主干，但工具链未装、默认 `exec_backend=python`；不能把代码主干写成已迁移；
 - `tiktoken`、`tree-sitter` 已经是 Rust/C 底层，自己再写一层是重复造轮子。
 
 **严格结论：** 先 Go 边缘，再 Postgres 状态面，再 Rust 执行/索引影子；每一步用基准证明 ≥30% 收益，否则留 Python。

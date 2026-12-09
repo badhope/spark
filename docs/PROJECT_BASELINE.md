@@ -1,6 +1,6 @@
 # Spark 项目基线（2026-11-24 历史快照，2026-12-03 已变更）
 
-> **状态提示：** 本文保留 2026-11-24 的历史基线，不代表当前仓库。当前许可证为 PolyForm Noncommercial 1.0.0；VS Code 扩展已删除；服务器已下线；当前分层见 `docs/architecture/LAYERS.md`，重建顺序见 `docs/rebuild/BUILD_ORDER.md`。
+> **状态提示：** 本文保留 2026-11-24 的历史基线，不代表当前仓库。当前许可证为 PolyForm Noncommercial 1.0.0；VS Code 扩展已删除；当时服务器已下线。当前生产状态与部署入口见 `docs/DEPLOY_OPS.md` 和 `docs/mvp/VERIFICATION-1.5.14.md`，当前分层见 `docs/architecture/LAYERS.md`，重建顺序见 `docs/rebuild/BUILD_ORDER.md`。
 
 
 > 本文是 Spark 的**项目基线单一来源**：当前核心状态、已交付功能、待开发任务池、迭代路线图都在这里对齐。

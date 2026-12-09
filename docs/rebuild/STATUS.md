@@ -136,11 +136,11 @@ Turn metrics 增加 `interventions`，`approval_needed` 在 `_run_tool` 包装�
 | Go 网关 | `spike/gateway` → `services/gateway`；`go test ./...` 通过 | commit `d2ee830` |
 | 分层文档 | L0-L9、逐模块映射、语言矩阵、积木重建顺序、严格评审 | commit `c51599c` |
 
-## 2. 没有做、也不假装做
+## 2. 已做与未做
 
-- **没有部署**。服务器已下线，不存在“线上验证通过”。
+- **2026-12-09 已部署**：生产 `https://spark.badhope.top/`，HTTPS、管理员登录、模型端到端聊天通过；证据见 `docs/mvp/VERIFICATION-1.5.14.md`。
 - **没有切 nginx**。Go 网关只是代码候选；没有 `X-Spark-Token` 透传验证前不能切。
-- **没有写 Rust**。当前无 `cargo`、无 `Cargo.toml`、Rust 0 行；先装工具链、先做影子对比。
+- **Rust 代码主干已存在**（`crates/exec`、`crates/index`），但当前开发机无 `cargo`，`cargo test --workspace` 13 passed 是 2026-12-04 的历史记录，未复验；默认 `exec_backend=python`。
 - **没有硬拆巨型文件**。`SettingsModal.tsx` 与 `cli.py`/`store.py` 仍大；先冻结契约再拆。
 - **没有恢复自动部署/自动合并/镜像**。
 

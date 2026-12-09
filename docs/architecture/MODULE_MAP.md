@@ -97,7 +97,7 @@
 | 当前落点 | 行数 | 职责 | 重建动作 |
 |---|---:|---|---|
 | `src/spark/control/app.py` | 中等 | FastAPI 控制面 | 保留 FastAPI；复用 `domain`/`ports` |
-| `src/spark/control/` | 4,802 | 多租户、OIDC、授权、文档、会议、表格 | 拆 `control/{auth,tenancy,office,audit}.py`；不复制本地会话模型 |
+| `src/spark/control/` | 5,580 | 多租户、OIDC、授权、文档、会议、表格 | 拆 `control/{auth,tenancy,office,audit}.py`；不复制本地会话模型 |
 | `migrations/versions/` | 迁移 | Alembic | 统一 schema；禁止再写 raw v1-v8 |
 
 ## L9 交付与运维
@@ -105,7 +105,7 @@
 | 当前落点 | 规模 | 现状 | 重建动作 |
 |---|---:|---|---|
 | `scripts/` | 5,241 行（30 文件） | 安装、基准、截图、发布、评测混杂 | 只留 `check_complexity.py`、`check_perf_budget.py`、`baseline_report.py`、`install.sh/ps1`；删除一次性截图/发布/评测脚本 |
-| `deploy/` | compose + keycloak | 旧部署参考 | 服务器下线期间不维护；等平台层稳定再重建 |
+| `deploy/` | compose + keycloak | 生产部署 + 企业面参考 | 生产使用 `deploy/spark` 与 `deploy/ops`，以 `docs/DEPLOY_OPS.md` 为准；`deploy/keycloak` 仅企业面参考 |
 | `perf/` | 预算 JSON | 性能基线 | 保留，手动跑 |
 | `docs/` | 94 个 Markdown | 大量历史评审 | 当前文档加“历史”标记；不再复制旧结论 |
 | `brand/` | 品牌资产 | 可保留 | 不再自动生成扩展图标 |
