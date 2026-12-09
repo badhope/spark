@@ -418,9 +418,19 @@ def test_queued_task_creates_delivery_and_accepts(page) -> None:
     workbench = page.get_by_test_id("workbench")
     workbench.get_by_title("交付", exact=True).first.click()
     panel = workbench.get_by_test_id("delivery-panel")
+    task_row = panel.get_by_test_id("delivery-task-row").filter(has_text="队列 UI 验收").first
+    task_row.wait_for()
+    task_row.get_by_test_id("delivery-task-summary").click()
+    detail = panel.get_by_test_id("delivery-task-detail")
+    detail.wait_for()
+    detail_text = detail.inner_text()
+    assert "请 write 队列验收文件" in detail_text
+    assert "工作目录" in detail_text
+    assert "会话" in detail_text
+
+    detail.get_by_role("button", name="查看交付", exact=True).click()
     row = panel.get_by_test_id("delivery-row").filter(has_text="队列 UI 验收").first
     row.wait_for()
-    row.get_by_role("button").first.click()
     page.wait_for_timeout(300)
     assert "界面渲染出错" not in page.inner_text("body")
     assert "#" in row.inner_text()  # numeric checkpoint must render, not throw
@@ -454,6 +464,44 @@ def test_mobile_delivery_ledger_opens(page) -> None:
     page.get_by_role("button", name="关闭交付账本").click()
     page.wait_for_timeout(250)
     assert panel.count() == 0
+
+
+def test_mobile_task_detail_keeps_layout(page) -> None:
+    """Phone ledger must expose queue details without horizontal spill."""
+    page, base = page
+    page.set_viewport_size({"width": 390, "height": 844})
+    created = page.request.post(
+        f"{base}/api/queue",
+        data={"action": "create", "title": "移动端任务详情", "prompt": "请 write 移动端验收文件"},
+    )
+    assert created.ok, created.text()
+    task_id = created.json()["task"]["id"]
+    deadline = time.monotonic() + 30
+    status = ""
+    while time.monotonic() < deadline:
+        tasks = page.request.get(f"{base}/api/queue").json()["tasks"]
+        task = next((item for item in tasks if item.get("id") == task_id), None)
+        status = (task or {}).get("status", "")
+        if status in {"ok", "failed", "cancelled"}:
+            break
+        page.wait_for_timeout(500)
+    assert status == "ok", status
+
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    page.get_by_role("button", name="交付账本").first.click()
+    page.wait_for_timeout(400)
+    panel = page.get_by_test_id("delivery-panel")
+    task_row = panel.get_by_test_id("delivery-task-row").filter(has_text="移动端任务详情").first
+    task_row.wait_for()
+    task_row.get_by_test_id("delivery-task-summary").click()
+    detail = panel.get_by_test_id("delivery-task-detail")
+    detail.wait_for()
+    assert "请 write 移动端验收文件" in detail.inner_text()
+    assert page.evaluate(
+        "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+    )
+    page.get_by_role("button", name="关闭交付账本").click()
 
 
 def test_composer_vim_keys_are_real(page) -> None:

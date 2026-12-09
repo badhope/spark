@@ -43,7 +43,15 @@
 - **实际 UI 验收**：工作台交付页显示 `排队 0 · 运行 0 · 完成 1` 与“交付”关联标记；展开交付详情不再报错，显示 `#1` 检查点、变更文件与审批；点击“接受”并在确认框确认后，标题栏变为 `已接受`，API 回读状态为 `accepted`，证据保留。
 - **发现的真实缺陷**：队列交付的 `checkpoint_id` 来自 SQLite 检查点表，是整数 `1`；前端 `DeliveryRow` 只声明 `string | null`，展开详情调用 `slice()` 触发错误边界。已把类型改为 `string | number | null`，渲染统一 `String(checkpoint_id)`，并给交付卡片增加稳定 `data-testid`。
 - **回归**：`tests/test_deliveries_api.py` 新增数字检查点保存/读取断言（4 passed / 3.12s）；`test_ui_browser.py::test_queued_task_creates_delivery_and_accepts` 真跑队列任务、打开详情、确认无错误边界并接受交付（1 passed / 14.56s）。
-- **构建**：`npm run build` 通过，最新入口 `assets/index-CGISgxV1.js` / `assets/index-Cu_Fu7Kn.css`；生产部署见下方记录。
+- **构建**：`npm run build` 通过，该轮入口 `assets/index-CGISgxV1.js` / `assets/index-Cu_Fu7Kn.css`；生产部署见下方记录。
+
+## 2026-12-10 增量：任务详情与交付联动
+
+- 交付页任务行改为可展开详情：直接展示任务指令、执行结果或失败原因、工作目录、会话 ID、完成时间与任务成本；不再只有一行状态。
+- 关联交付从静态标记变为“查看交付”动作：点击后定位并展开同一会话的交付记录，可继续导出、接受或拒绝，队列到账本形成一条可点击的链路。
+- 移动端 390×844 同步验证：任务详情在交付全屏页展开后无横向溢出；空态、关闭与既有交付操作未回归。
+- 新增 UI 断言：桌面队列任务展开后可见 prompt/工作目录/会话，并通过“查看交付”打开待审交付；新增移动端任务详情布局测试。API + UI 定向回归 **34 passed / 246.25s**。
+- **构建**：`npm run build` 通过，本轮入口 `assets/index-DFkmYiSs.js` / `assets/index-B0bMSPOH.css`；待部署。
 
 ## 自动化验证
 

@@ -9,7 +9,11 @@ export interface QueueTask {
   session_id?: string
   error?: string
   result?: string
+  cost_usd?: number
+  workdir?: string
+  kind?: string
   created_at?: number
+  started_at?: number
   finished_at?: number
 }
 

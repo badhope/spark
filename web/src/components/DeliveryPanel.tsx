@@ -63,6 +63,7 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
   const [queueError, setQueueError] = useState("")
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [expandedTask, setExpandedTask] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
   const [updating, setUpdating] = useState<string | null>(null)
   const [error, setError] = useState("")
@@ -147,6 +148,13 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
     })
   }
 
+  function openLinkedDelivery(id: string) {
+    setExpanded(id)
+    requestAnimationFrame(() => {
+      document.getElementById(`delivery-${id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    })
+  }
+
   const reviewCount = (rows ?? []).filter((row) => row.status === "review").length
   const deliveryBySession = new Map<string, DeliveryRow>()
   for (const row of rows ?? []) {
@@ -220,29 +228,107 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
             {taskRows.map((task) => {
               const title = task.title || (task.prompt ?? "").slice(0, 80) || task.id
               const linkedDelivery = task.session_id ? deliveryBySession.get(task.session_id) : undefined
+              const openTask = expandedTask === task.id
+              const taskCost = typeof task.cost_usd === "number" && task.cost_usd > 0 ? task.cost_usd.toFixed(4) : ""
               return (
                 <li
                   key={task.id}
                   data-testid="delivery-task-row"
-                  className="flex min-w-0 items-center gap-1.5 rounded-md bg-panel3/50 px-2 py-1.5"
+                  className="overflow-hidden rounded-md bg-panel3/50"
                 >
-                  <Badge tone={TASK_STATUS_TONE[task.status] ?? "neutral"}>
-                    {t(TASK_STATUS_KEY[task.status] ?? "delivery.task.unknown", lang)}
-                  </Badge>
-                  <span className="min-w-0 flex-1 truncate text-[11px] text-ink2" title={title}>
-                    {title}
-                  </span>
-                  {(task.attempts ?? 0) > 1 && (
-                    <span className="shrink-0 text-[9.5px] text-warn">
-                      {t("delivery.taskAttempts", lang, { n: task.attempts ?? 1 })}
+                  <button
+                    type="button"
+                    data-testid="delivery-task-summary"
+                    onClick={() => setExpandedTask(openTask ? null : task.id)}
+                    aria-expanded={openTask}
+                    className="flex w-full min-w-0 items-center gap-1.5 px-2 py-1.5 text-left transition-colors hover:bg-hover"
+                  >
+                    <span className={cls("shrink-0 text-ink3 transition-transform", openTask && "rotate-90")}>
+                      <IconChevronRight size={10} />
                     </span>
-                  )}
-                  {linkedDelivery && (
-                    <span className="shrink-0 text-[9.5px] text-accent" title={linkedDelivery.title}>
-                      {t("workbench.delivery", lang)}
+                    <Badge tone={TASK_STATUS_TONE[task.status] ?? "neutral"}>
+                      {t(TASK_STATUS_KEY[task.status] ?? "delivery.task.unknown", lang)}
+                    </Badge>
+                    <span className="min-w-0 flex-1 truncate text-[11px] text-ink2" title={title}>
+                      {title}
                     </span>
+                    {(task.attempts ?? 0) > 1 && (
+                      <span className="shrink-0 text-[9.5px] text-warn">
+                        {t("delivery.taskAttempts", lang, { n: task.attempts ?? 1 })}
+                      </span>
+                    )}
+                    {linkedDelivery && (
+                      <span className="shrink-0 text-[9.5px] text-accent" title={linkedDelivery.title}>
+                        {t("workbench.delivery", lang)}
+                      </span>
+                    )}
+                    <span className="shrink-0 font-mono text-[9.5px] text-ink3">{formatTime(task.created_at)}</span>
+                  </button>
+                  {openTask && (
+                    <div data-testid="delivery-task-detail" className="anim-fade border-t border-line px-2.5 py-2">
+                      {task.prompt && (
+                        <div>
+                          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-ink3">
+                            {t("delivery.taskPrompt", lang)}
+                          </p>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-ink2">
+                            {task.prompt}
+                          </p>
+                        </div>
+                      )}
+                      {task.error && (
+                        <div className="mt-2">
+                          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-err">
+                            {t("delivery.taskError", lang)}
+                          </p>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-err/90">
+                            {task.error}
+                          </p>
+                        </div>
+                      )}
+                      {task.result && (
+                        <div className="mt-2">
+                          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-ink3">
+                            {t("delivery.taskResult", lang)}
+                          </p>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-ink2">
+                            {task.result}
+                          </p>
+                        </div>
+                      )}
+                      <div className="mt-2 flex flex-col gap-0.5 text-[9.5px] text-ink3">
+                        {task.workdir && (
+                          <p className="min-w-0 truncate" title={task.workdir}>
+                            <span className="text-ink3">{t("delivery.taskWorkdir", lang)} </span>
+                            <span className="font-mono text-ink2">{task.workdir}</span>
+                          </p>
+                        )}
+                        {task.session_id && (
+                          <p className="font-mono" title={task.session_id}>
+                            <span className="font-sans text-ink3">{t("delivery.taskSession", lang)} </span>
+                            {task.session_id.slice(0, 12)}
+                          </p>
+                        )}
+                        {(taskCost || task.finished_at) && (
+                          <p>
+                            {taskCost && <span>{t("delivery.taskCost", lang, { cost: `$${taskCost}` })}</span>}
+                            {taskCost && task.finished_at && <span className="mx-1.5 text-ink3">·</span>}
+                            {task.finished_at && <span className="font-mono">{formatTime(task.finished_at)}</span>}
+                          </p>
+                        )}
+                      </div>
+                      {linkedDelivery && (
+                        <button
+                          type="button"
+                          onClick={() => openLinkedDelivery(linkedDelivery.id)}
+                          className="mt-2 flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] text-accent transition-colors hover:bg-accent-soft"
+                        >
+                          {t("delivery.taskOpenDelivery", lang)}
+                          <IconChevronRight size={10} />
+                        </button>
+                      )}
+                    </div>
                   )}
-                  <span className="shrink-0 font-mono text-[9.5px] text-ink3">{formatTime(task.created_at)}</span>
                 </li>
               )
             })}
@@ -273,6 +359,7 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
               return (
                 <div
                   key={row.id}
+                  id={`delivery-${row.id}`}
                   data-testid="delivery-row"
                   className="overflow-hidden rounded-lg border border-line bg-panel2/40"
                 >
