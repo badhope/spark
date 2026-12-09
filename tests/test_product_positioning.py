@@ -65,6 +65,7 @@ def test_mvp_settings_surface_stays_core_only() -> None:
     assert 'tab === "mcp"' in text
     assert 'tab === "memory"' in text
     assert 'tab === "knowledge"' in text
+    assert 'tab === "hooks"' in text
     for tab in ("skills", "prompts", "plugins", "wiki", "project", "automations", "remote", "queue", "debug"):
         assert f'tab === "{tab}"' not in text
     for field in ("queue_daily_limit", "queue_workers", "goal_auto_turns"):

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { FullConfig, HookEntry, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
+import type { FullConfig, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
 import { discoverModels, fetchConfig, fetchProviderPresets, saveSettings, testConnection, savePermissionRules, deletePermissionRule, setDemoMode, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
 import ModelProfilesSection from "./ModelProfilesSection"
@@ -7,28 +7,19 @@ import ModelRuntimeCard from "./ModelRuntimeCard"
 import { McpRegistryModal } from "./McpRegistryModal"
 import KnowledgeSettings from "./KnowledgeSettings"
 import MemorySettings from "./MemorySettings"
+import HooksSettings from "./HooksSettings"
 import HealthSection from "./HealthSection"
 import CapabilitiesSection from "./CapabilitiesSection"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
-import { IconBrain, IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconX } from "./icons"
+import { IconBrain, IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconWrench, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore, type SettingsTab } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
 import { notificationsEnabled, notificationPermission, requestNotificationPermission, setNotificationsEnabled } from "../notify"
-
-// Mirrors spark.hooks.HookRegistry.EVENTS (backend validates against it).
-/** Split a hook argument line, honouring "double" and 'single' quotes. */
-function splitArgs(raw: string): string[] {
-  const out: string[] = []
-  const re = /"([^"]*)"|'([^']*)'|(\S+)/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(raw)) !== null) out.push(m[1] ?? m[2] ?? m[3])
-  return out
-}
 
 /** 色块取样用静态色：CSS 变量要到 applyPalette 之后才变，静态表更直观 */
 const PALETTE_SWATCH: Record<Palette, string> = {
@@ -38,14 +29,6 @@ const PALETTE_SWATCH: Record<Palette, string> = {
   violet: "#a07dff",
   mono: "#b9b9c4",
 }
-
-const HOOK_EVENTS = [
-  "turn_start", "pre_tool", "post_tool", "turn_end",
-  "app_start", "app_stop", "session_create", "session_load", "session_switch",
-  "compaction", "memory_extract", "context_threshold",
-  "approval_needed", "tool_error", "plan_update",
-  "turn_error", "provider_error",
-]
 
 type Tab = SettingsTab
 
@@ -81,6 +64,7 @@ const TAB_GROUPS: {
     icon: <IconSettings size={15} />,
     tabs: [
       { key: "security", labelKey: "tab.security", icon: <IconKey size={14} /> },
+      { key: "hooks", labelKey: "tab.hooks", icon: <IconWrench size={14} /> },
       { key: "mcp", labelKey: "tab.mcp", icon: <IconGlobe size={14} /> },
       { key: "advanced", labelKey: "tab.advanced", icon: <IconStethoscope size={14} /> },
     ],
@@ -170,16 +154,12 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [protectedText, setProtectedText] = useState("")
   const [memoryApiKey, setMemoryApiKey] = useState("")
-  const [hookRows, setHookRows] = useState<HookEntry[]>([])
   const [mcpRows, setMcpRows] = useState<McpServer[]>([])
   const [mcpErrors, setMcpErrors] = useState<string[]>([])
   const [mcpStatus, setMcpStatus] = useState<{ name: string; connected: boolean; tools: number }[]>([])
   const [mcpBoot, setMcpBoot] = useState<FullConfig["mcp_boot"]>()
   const [mcpBusy, setMcpBusy] = useState(false)
   const [showRegistry, setShowRegistry] = useState(false)
-  // Raw argument text per row, so quotes survive typing; rows are re-split on
-  // every change but the input keeps what the user actually typed.
-  const [argsText, setArgsText] = useState<Record<number, string>>({})
   // Raw HTTP header text per MCP server (keyed by name), so a half-typed
   // "Authorization:" line is not parsed away mid-keystroke.
   const [headerText, setHeaderText] = useState<Record<string, string>>({})
@@ -228,11 +208,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   function patchMemory(patch: Partial<NonNullable<FullConfig["memory"]>>) {
     dirtyRef.current.cfg = true
     setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? DEFAULT_MEMORY), ...patch } } : c))
-  }
-
-  function patchHook(i: number, patch: Partial<HookEntry>) {
-    dirtyRef.current.cfg = true
-    setHookRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
   }
 
   function headersToText(headers: Record<string, string> | undefined): string {
@@ -329,7 +304,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           setMcpBoot(data.mcp_boot)
         }
         setProtectedText(data.agent.protected_paths?.join("\n") ?? "")
-        setHookRows((data.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
         apiKeyEnvRef.current = data.provider.api_key_env ?? ""
       })
       .catch((e) => setNotice(t("settings.loadFailed", lang, { msg: e instanceof Error ? e.message : String(e) })))
@@ -408,7 +382,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           rerank_model: (cfg.memory ?? DEFAULT_MEMORY).rerank_model ?? "",
           ...(memoryApiKey.trim() ? { embedding_api_key: memoryApiKey.trim() } : {}),
         },
-        hooks: hookRows,
         mcp_servers: mcpRows.map((row) => ({
           ...row,
           env_replace: true,
@@ -424,7 +397,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setMemoryApiKey("")
       savedBaseUrlRef.current = data.config.provider.base_url
       setProtectedText(data.config.agent.protected_paths?.join("\n") ?? "")
-      setHookRows((data.config.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
       setMcpRows(data.config.mcp_servers.map((s) => ({
         ...s,
         args: [...s.args],
@@ -435,9 +407,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       setMcpErrors(data.mcp_errors ?? [])
       setMcpStatus(data.config.mcp_status ?? [])
       setMcpBoot(data.config.mcp_boot)
-      // Saved settings are authoritative: drop per-row raw buffers so a
-      // re-saved row cannot resurrect stale text.
-      setArgsText({})
       apiKeyEnvRef.current = data.config.provider.api_key_env ?? ""
       if (data.mcp_errors && data.mcp_errors.length > 0) {
         setNotice(t("settings.savedWithMcpErrors", lang, { errors: data.mcp_errors.join("; ") }))
@@ -1154,87 +1123,12 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 <TextArea rows={4} value={protectedText} onChange={(e) => { dirtyRef.current.cfg = true; setProtectedText(e.target.value) }} placeholder={"/etc\n/root/.spark"} />
               </section>
 
-              <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+              <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
                 <h3 className="text-sm font-semibold text-ink">{t("security.hooks", lang)}</h3>
-                <p className="text-xs leading-relaxed text-ink3">{t("security.hooksDesc", lang)}</p>
-                <div className="flex flex-col gap-3">
-                  {hookRows.length === 0 && (
-                    <p className="text-xs text-ink3">{t("security.noHooks", lang)}</p>
-                  )}
-                  {hookRows.map((h, i) => (
-                    <div key={i} className="flex flex-col gap-2 rounded-lg border border-line bg-panel2 px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <Select
-                          value={h.event}
-                          onChange={(e) => { dirtyRef.current.cfg = true; setHookRows((rows) => rows.map((r, idx) => idx === i ? { ...r, event: e.target.value } : r)) }}
-                          aria-label={t("security.hookEvent", lang)}
-                        >
-                          {HOOK_EVENTS.map((ev) => <option key={ev} value={ev}>{ev}</option>)}
-                        </Select>
-                        <IconButton title={t("security.deleteHook", lang)} onClick={() => { dirtyRef.current.cfg = true; setHookRows((rows) => rows.filter((_, idx) => idx !== i)) }} className="h-7 w-7 shrink-0 text-ink3 hover:text-err">
-                          <IconTrash size={12} />
-                        </IconButton>
-                      </div>
-                      <TextInput
-                        value={h.command}
-                        onChange={(e) => { dirtyRef.current.cfg = true; setHookRows((rows) => rows.map((r, idx) => idx === i ? { ...r, command: e.target.value } : r)) }}
-                        placeholder={t("security.hookCommandPh", lang)}
-                        className="font-mono"
-                      />
-                      <TextInput
-                        value={argsText[i] ?? h.args.join(" ")}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          // Keep the raw text while typing so grouped quotes stay
-                          // intact; split only on save (splitting per keystroke
-                          // made "hello world" impossible to enter).
-                          dirtyRef.current.cfg = true
-                          setArgsText((m) => ({ ...m, [i]: raw }))
-                          setHookRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, args: splitArgs(raw) } : r)))
-                        }}
-                        placeholder={t("security.hookArgsPh", lang)}
-                        className="font-mono"
-                      />
-                      <div className="grid grid-cols-2 gap-2">
-                        <Field label={t("security.hookName", lang)}>
-                          <TextInput
-                            value={h.name}
-                            onChange={(e) => patchHook(i, { name: e.target.value })}
-                            placeholder={t("security.hookNamePh", lang)}
-                          />
-                        </Field>
-                        <Field label={t("security.hookTimeout", lang)}>
-                          <TextInput
-                            type="number"
-                            min={1}
-                            max={3600}
-                            value={h.timeout_sec}
-                            onChange={(e) => {
-                              const raw = e.target.value
-                              if (raw === "") return
-                              patchHook(i, { timeout_sec: Math.min(3600, Math.max(1, Number(raw))) })
-                            }}
-                          />
-                        </Field>
-                      </div>
-                      {/* Optional on newer backends: rows loaded without it keep
-                          the key undefined and it is omitted from the payload,
-                          so an older API never receives a field it drops. */}
-                      <Field label={t("security.hookOnDeny", lang)}>
-                        <Select
-                          value={h.on_deny ?? "block"}
-                          onChange={(e) => patchHook(i, { on_deny: e.target.value as "warn" | "block" })}
-                        >
-                          <option value="warn">{t("security.hookOnDenyWarn", lang)}</option>
-                          <option value="block">{t("security.hookOnDenyBlock", lang)}</option>
-                        </Select>
-                      </Field>
-                    </div>
-                  ))}
-                  <Button size="sm" variant="soft" onClick={() => { dirtyRef.current.cfg = true; setHookRows((rows) => [...rows, { event: "pre_tool", command: "", args: [], name: "", timeout_sec: 10, on_deny: "block" }]) }}>
-                    <IconPlus size={12} /> {t("security.addHook", lang)}
-                  </Button>
-                </div>
+                <p className="text-xs leading-relaxed text-ink3">{t("security.hooksMoved", lang)}</p>
+                <Button size="sm" variant="soft" onClick={() => setTab("hooks")} className="w-fit">
+                  <IconWrench size={12} /> {t("security.openHooks", lang)}
+                </Button>
               </section>
 
               <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
@@ -1583,6 +1477,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           )}
 
           {tab === "knowledge" && <KnowledgeSettings lang={lang} />}
+
+          {tab === "hooks" && <HooksSettings lang={lang} />}
 
           {tab === "advanced" && (
             <div className="flex flex-col gap-4">

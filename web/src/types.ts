@@ -220,7 +220,8 @@ export interface FullConfig {
   mcp_errors: string[]
   mcp_status?: { name: string; connected: boolean; tools: number }[]
   mcp_boot?: { last_ms: number | null; p50_ms: number | null; p95_ms: number | null; samples: number }
-  hooks: HookEntry[]
+  /** 钩子改由 /api/hooks 独立保存；这里保留可选键兼容旧调用方。 */
+  hooks?: HookEntry[]
   memory?: {
     enabled: boolean
     top_k: number

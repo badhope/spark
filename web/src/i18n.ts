@@ -2,9 +2,10 @@ import { knowledgeEn, knowledgeZh } from "./i18nKnowledge"
 import { memoryEn, memoryZh } from "./i18nMemory"
 import { workbenchEn, workbenchZh } from "./i18nWorkbench"
 import { capabilitiesEn, capabilitiesZh } from "./i18nCapabilities"
+import { hooksEn, hooksZh } from "./i18nHooks"
 export type Lang = "zh" | "en"
 const dict = {
-  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...capabilitiesZh,
+  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...capabilitiesZh, ...hooksZh,
     "tab.model": "模型",
     "tab.agent": "Agent",
     "tab.security": "权限",
@@ -350,18 +351,8 @@ const dict = {
     "security.envProbeDesc": "启动时自动探测的默认工具链，模型被告知同样的信息。",
     "security.noProbeData": "暂无探测数据。",
     "security.hooks": "生命周期钩子",
-    "security.hooksDesc": "在关键节点执行外部命令。pre_tool 在每次工具调用前运行，退出码非 0 即拦截该工具并把 stderr 作为原因回传给模型。",
-    "security.addHook": "添加钩子",
-    "security.noHooks": "还没有钩子。添加一个后会在这里编辑事件、命令与参数。",
-    "security.hookEvent": "触发事件",
-    "security.hookCommandPh": "可执行文件，例如 python 或 /usr/local/bin/notify",
-    "security.hookArgsPh": "参数，空格分隔（可选）",
-    "security.hookName": "钩子名称",
-    "security.hookNamePh": "可选，便于识别",
-    "security.hookOnDeny": "拦截后行为",
-    "security.hookOnDenyWarn": "warn（仅告警，继续执行）",
-    "security.hookOnDenyBlock": "block（阻断该工具）",
-    "security.hookTimeout": "超时（秒）",
+    "security.hooksMoved": "钩子已经搬到独立页面：可以按事件筛选、逐条干跑校验，测试不会执行命令。",
+    "security.openHooks": "打开钩子设置",
 
     "display.theme": "主题颜色",
     "display.palette": "配色主题",
@@ -770,7 +761,6 @@ const dict = {
     "settings.systemPromptPh": "You are Spark, a capable local coding agent...\n\n（留空 = 使用默认）",
     "agent.execParams": "执行参数",
     "agent.guardrailsHint": "防止死循环与费用失控。0 表示关闭对应护栏。",
-    "security.deleteHook": "删除钩子",
     "security.unrestrictedDanger": "无限制（危险）",
     "display.system": "跟随系统",
     "subtask.done": "已完成",
@@ -784,7 +774,7 @@ const dict = {
     "tool.truncated": "（截断 {n} 字符）",
   },
 
-  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...capabilitiesEn,
+  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...capabilitiesEn, ...hooksEn,
     "tab.model": "Model",
     "tab.agent": "Agent",
     "tab.security": "Security",
@@ -1132,18 +1122,8 @@ const dict = {
     "security.envProbeDesc": "Default toolchain auto-detected at startup; the model is told the same information.",
     "security.noProbeData": "No detection data.",
     "security.hooks": "Lifecycle Hooks",
-    "security.hooksDesc": "Execute external commands at key points. pre_tool runs before each tool call; non-zero exit code blocks the tool and passes stderr back to the model as the reason.",
-    "security.addHook": "Add Hook",
-    "security.noHooks": "No hooks yet. Add one, then edit its event, command and arguments here.",
-    "security.hookEvent": "Event",
-    "security.hookCommandPh": "Executable, e.g. python or /usr/local/bin/notify",
-    "security.hookArgsPh": "Arguments, space separated (optional)",
-    "security.hookName": "Hook name",
-    "security.hookNamePh": "Optional, for identification",
-    "security.hookOnDeny": "On denial",
-    "security.hookOnDenyWarn": "warn (alert only, keep going)",
-    "security.hookOnDenyBlock": "block (deny the tool call)",
-    "security.hookTimeout": "Timeout (sec)",
+    "security.hooksMoved": "Hooks now have their own page: test each entry without executing it, and inspect validation issues before saving.",
+    "security.openHooks": "Open hook settings",
 
     "display.theme": "Theme",
     "display.palette": "Color palette",
@@ -1552,7 +1532,6 @@ const dict = {
     "settings.systemPromptPh": "You are Spark, a capable local coding agent...\n\n(Leave empty to use the default)",
     "agent.execParams": "Execution Parameters",
     "agent.guardrailsHint": "Prevent infinite loops and cost overruns. 0 disables the corresponding guardrail.",
-    "security.deleteHook": "Delete hook",
     "security.unrestrictedDanger": "Unrestricted (danger)",
     "display.system": "System",
     "subtask.done": "done",

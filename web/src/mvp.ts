@@ -5,5 +5,5 @@
  * complete slice with explicit failure state and tests. Other removed panels
  * still must not return as hidden tabs.
  */
-export const MVP_SETTINGS_TABS = ["model", "agent", "memory", "knowledge", "display", "shortcuts", "security", "mcp", "advanced"] as const
+export const MVP_SETTINGS_TABS = ["model", "agent", "memory", "knowledge", "display", "shortcuts", "security", "hooks", "mcp", "advanced"] as const
 export const MVP_WORKBENCH_TABS = ["files", "code", "changes", "terminal", "browser", "run"] as const

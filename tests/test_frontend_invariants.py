@@ -73,6 +73,24 @@ def test_mvp_settings_save_does_not_resend_removed_surfaces() -> None:
         assert key not in save
 
 
+def test_settings_hooks_have_one_owner() -> None:
+    """The independent /api/hooks page is the only hook editor.
+
+    Security used to carry a second editor that saved the whole hooks array
+    through /api/settings. Keeping both would let two pages write the same
+    surface with different validation rules.
+    """
+    modal = _read("components/SettingsModal.tsx")
+    hooks = _read("components/HooksSettings.tsx")
+    hooks_api = _read("hooksApi.ts")
+    assert "HooksSettings" in modal
+    assert 'tab === "hooks"' in modal
+    assert "hooks: hookRows" not in modal
+    assert "HOOK_EVENTS" not in modal
+    assert 'from "../hooksApi"' in hooks
+    assert '"/api/hooks"' in hooks_api
+
+
 def test_dev_proxy_keeps_backend_origin_for_csrf_guard() -> None:
     src = (ROOT / "web" / "vite.config.ts").read_text(encoding="utf-8")
     assert "const backendOrigin = new URL(backendTarget).origin" in src

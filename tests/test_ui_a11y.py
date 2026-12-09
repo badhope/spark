@@ -82,6 +82,7 @@ _CASES = [
     ("settings-queue", "/?panel=settings&tab=queue&onboarding=skip"),
     ("settings-remote", "/?panel=settings&tab=remote&onboarding=skip"),
     ("settings-security", "/?panel=settings&tab=security&onboarding=skip"),
+    ("settings-hooks", "/?panel=settings&tab=hooks&onboarding=skip"),
     ("workbench-files", "/?panel=files&onboarding=skip"),
 ]
 
@@ -109,6 +110,7 @@ _LAYOUT_CASES = [
     ("settings-queue", "/?panel=settings&tab=queue&onboarding=skip"),
     ("settings-remote", "/?panel=settings&tab=remote&onboarding=skip"),
     ("settings-security", "/?panel=settings&tab=security&onboarding=skip"),
+    ("settings-hooks", "/?panel=settings&tab=hooks&onboarding=skip"),
     ("workbench-files", "/?panel=files&onboarding=skip"),
     ("palette", "/?panel=palette&onboarding=skip"),
 ]

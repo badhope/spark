@@ -35,7 +35,7 @@
 | CLI / TUI | `cli.py`、`tui/` | 1,344 行 | **Python 保留** | 不迁 | Typer/Textual 生态；Go 重写只省启动时间，不省维护 |
 | ACP / A2A | `acp_server.py`、`a2a_server.py` | 1,167 行 | **Python 保留** | 不迁 | 协议语义与 Agent 紧耦合；没有性能瓶颈 |
 | 企业控制面 | `control/` | 5,580 行 | **Python 保留** | 不迁 | FastAPI 生态；多租户是业务复杂度，不是语言问题 |
-| 前端 | `web/src/` | 20,170 行 TS/TSX | **TypeScript 保留** | 不迁 | React/Vite 生态；换语言只会换一套 UI 问题 |
+| 前端 | `web/src/` | 20,603 行 TS/TSX | **TypeScript 保留** | 不迁 | React/Vite 生态；换语言只会换一套 UI 问题 |
 | 数据库引擎 | SQLite / Postgres | — | **不换“语言”** | 统一访问层 | 本地 SQLite、平台 Postgres；用 SQLAlchemy/Alembic 统一，不重写 SQL |
 
 ## 3. Go 边缘的切流条件
