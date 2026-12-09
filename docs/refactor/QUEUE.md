@@ -13,6 +13,8 @@
 | W5 | 企业控制面 + Postgres | 进行中（代码主干） | — | 2026-12-04 | — | Python 控制面 + Postgres：AgentSession/Quota/Lease API、镜像/对账、双租户 50 会话、429、租约接管；72h/7d 观察与 worker 队列接入未完成 |
 | W6 | Rust 执行原语 | 进行中（代码主干） | — | 2026-12-04 | — | `spark-exec`（PTY/原子写/diff/Landlock+seccomp/JSON-RPC）+ `spark-index`（6 语言 + SHA 增量缓存）；2026-12-04 记录 `cargo test --workspace` 13 passed；当前开发机无 cargo，未复验；默认 `exec_backend=python` |
 
+> 文件体量门禁：`scripts/file-size-baseline.json` 记录 41 个存量超限文件；新增超限直接失败，存量只能缩小，不能继续增长。
+
 ## 途中发现（不在当前任务卡范围内的问题，先记不修）
 
 | 日期 | 发现 | 影响 | 建议归入 |
