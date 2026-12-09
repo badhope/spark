@@ -36,6 +36,7 @@
 | `GET` | `/api/push/status` | Web Push 状态：`available` / `public_key` / `subscriptions` / `devices` |
 | `GET` | `/api/queue` | 空闲任务队列：`paused` / 各状态计数 / 最近 50 条任务 |
 | `GET` | `/api/memory` | 长期记忆：`items` 全量、`search?q=关键词` 检索（带 score）、`stats` 统计 |
+| `GET` | `/api/capabilities` | 只读能力注册表：`tools` / `skills` / `mcp` 的名称、用途、启用状态、来源与安全参数摘要；不返回 MCP env/header、技能正文、绝对路径或密钥 |
 | `GET` | `/api/sessions` | 当前工作目录的会话列表（最近 50 条）+ `current` 会话 id |
 | `GET` | `/api/session/lease` | 当前会话的租约：`caller` / `lease.owner` / `expires_in`；设备可读 |
 | `GET` | `/api/checkpoints` | 当前会话的检查点列表 |

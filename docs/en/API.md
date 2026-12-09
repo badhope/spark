@@ -29,6 +29,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `GET` | `/api/models` | Model profiles with `active`, `testable`, `api_key_env`, `api_keys_count`, `fallback_models` and `small_model`; never returns key plaintext; demo backup profile is hidden |
 | `GET` | `/api/agents_md` | Reads the AGENTS.md inside the workdir |
 | `GET` | `/api/memory` | Long-term memory: `items`, `search?q=` hits with score, `stats` |
+| `GET` | `/api/capabilities` | Read-only capability registry: name, summary, enabled/status, source and safe parameter summary for tools, skills and MCP servers. No MCP env/headers, skill bodies, absolute paths or keys |
 | `GET` | `/api/sessions` | Sessions for the current workdir (latest 50) + `current` id |
 | `GET` | `/api/session/lease` | Current session lease: `caller` / `lease.owner` / `expires_in`; readable by devices |
 | `GET` | `/api/checkpoints` | Checkpoint list for the current session |

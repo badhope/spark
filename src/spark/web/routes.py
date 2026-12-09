@@ -20,24 +20,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import parse_qs, unquote, urlparse
 
-_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
-
-
-def resolve_workdir_image(workdir: Any, rel: str) -> Path | None:
-    """只允许 <workdir>/.spark/images 下的图片；越界或非图片一律 None。"""
-    if not rel:
-        return None
-    root = (Path(workdir) / ".spark" / "images").resolve()
-    try:
-        target = (Path(workdir) / rel).resolve()
-        target.relative_to(root)
-    except ValueError:
-        return None
-    if not target.is_file() or target.suffix.lower() not in _IMAGE_SUFFIXES:
-        return None
-    return target
-
-
 from spark.web.session_stream import serve_session_events
 from spark.web.accounts import CSRF_HEADER
 from spark.web.git_api import git_changes
@@ -134,7 +116,7 @@ from spark.web._handlers_auth import (
     handle_auth_logout,
     handle_auth_me,
 )
-from spark.web._routing import _route_state  # noqa: E402
+from spark.web._routing import _route_state, resolve_workdir_image  # noqa: E402
 from spark.web.browser_api import (
     handle_browser_action,
     handle_browser_close,
@@ -1202,6 +1184,12 @@ def build_handler_class(html: str):
                         "messages": messages,
                     },
                 )
+                return
+            # 只读能力注册表：工具/技能/MCP 的统一索引，不新建执行层。
+            if path == "/api/capabilities":
+                from spark.web._handlers_capabilities import handle_capabilities
+
+                handle_capabilities(self)
                 return
             # H5：自定义命令目录（供命令面板补全）
             if path == "/api/commands":
