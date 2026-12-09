@@ -69,6 +69,7 @@
 - 用超长标题和 60+ 字长指令重跑 `test_mobile_task_detail_keeps_layout`，展开详情后 `scrollWidth` 仍不超过 390 视口；另跑空态测试 `test_mobile_delivery_ledger_opens`，两条均通过（2 passed / 17.31s）。
 - 截图：`/tmp/spark-task-detail-mobile-long.png`（真实 390×844 渲染，任务详情展开、队列计数两行、长指令换行、无横向溢出）。
 - **构建**：`npm run build` 通过，本轮入口 `assets/index-6-hSbScl.js` / `assets/index-CiaQtC5b.css`。
+- **生产**：部署 job `1796860218129` 成功；生产入口已切到同一对资源，容器 `spark healthy`；未登录 `/api/queue`、`/api/workbench` 均为 401。
 
 ## 自动化验证
 
