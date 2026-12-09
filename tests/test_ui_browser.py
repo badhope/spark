@@ -470,9 +470,11 @@ def test_mobile_task_detail_keeps_layout(page) -> None:
     """Phone ledger must expose queue details without horizontal spill."""
     page, base = page
     page.set_viewport_size({"width": 390, "height": 844})
+    long_title = "移动端任务详情 " + "超长标题" * 5
+    long_prompt = "请 write 移动端验收文件；这是一段用于检查手机换行和横向溢出的长指令：" + "检查布局边界。" * 8
     created = page.request.post(
         f"{base}/api/queue",
-        data={"action": "create", "title": "移动端任务详情", "prompt": "请 write 移动端验收文件"},
+        data={"action": "create", "title": long_title, "prompt": long_prompt},
     )
     assert created.ok, created.text()
     task_id = created.json()["task"]["id"]
@@ -492,12 +494,12 @@ def test_mobile_task_detail_keeps_layout(page) -> None:
     page.get_by_role("button", name="交付账本").first.click()
     page.wait_for_timeout(400)
     panel = page.get_by_test_id("delivery-panel")
-    task_row = panel.get_by_test_id("delivery-task-row").filter(has_text="移动端任务详情").first
+    task_row = panel.get_by_test_id("delivery-task-row").filter(has_text=long_title).first
     task_row.wait_for()
     task_row.get_by_test_id("delivery-task-summary").click()
     detail = panel.get_by_test_id("delivery-task-detail")
     detail.wait_for()
-    assert "请 write 移动端验收文件" in detail.inner_text()
+    assert long_prompt in detail.inner_text()
     assert page.evaluate(
         "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
     )

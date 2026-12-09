@@ -61,6 +61,15 @@
 - 真实队列任务 `f450a35f9f5c`：写入 `production-queue-check-1796859658.txt`，任务状态 `ok`；自动生成交付，`checkpoint_id` 为整数 `1`，1 条审批，导出接口 200；调用接受接口后最终状态 `accepted`。
 - 生产上数字检查点与“队列→交付→接受”链路已有真实数据闭合；交付页 UI 由同构建的本地 1920 与 390×844 截图和浏览器 E2E 覆盖。
 
+
+## 2026-12-10 增量：移动端任务详情可读性
+
+- 390×844 手机上把任务详情正文从 10.5px 提到 12px，元信息从 9.5px 提到 10.5px，任务标题提到 12px；桌面端保持原字号。
+- 队列计数在手机端改为独立一行右对齐，避免“完成 N / 失败 N”被右侧裁掉；长时间戳和超长标题仍按单行截断，不产生横向滚动。
+- 用超长标题和 60+ 字长指令重跑 `test_mobile_task_detail_keeps_layout`，展开详情后 `scrollWidth` 仍不超过 390 视口；另跑空态测试 `test_mobile_delivery_ledger_opens`，两条均通过（2 passed / 17.31s）。
+- 截图：`/tmp/spark-task-detail-mobile-long.png`（真实 390×844 渲染，任务详情展开、队列计数两行、长指令换行、无横向溢出）。
+- **构建**：`npm run build` 通过，本轮入口 `assets/index-6-hSbScl.js` / `assets/index-CiaQtC5b.css`。
+
 ## 自动化验证
 
 | 检查 | 结果 |

@@ -168,6 +168,10 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
   const failedCount = countOf("failed")
   const taskRows = (tasks ?? []).slice(0, 5)
 
+  const taskTitleText = compact ? "text-[12px]" : "text-[11px]"
+  const taskMetaText = compact ? "text-[10.5px]" : "text-[9.5px]"
+  const taskBodyText = compact ? "text-[12px]" : "text-[10.5px]"
+
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="delivery-panel">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
@@ -201,11 +205,11 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
       {notice && <p className="border-b border-ok/20 bg-ok/5 px-3 py-2 text-[11px] text-ok">{notice}</p>}
 
       <div className="border-b border-line px-3 py-2" data-testid="delivery-task-queue">
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className={cls("flex min-w-0 items-center gap-1.5", compact && "flex-wrap")}>
           <IconClock size={11} className="shrink-0 text-ink3" />
           <p className="shrink-0 text-[10.5px] font-semibold text-ink2">{t("delivery.queue", lang)}</p>
           {queuePaused && <Badge tone="warn">{t("delivery.queuePaused", lang)}</Badge>}
-          <span className="ml-auto truncate font-mono text-[9.5px] text-ink3">
+          <span className={cls("font-mono text-ink3", compact ? "w-full pl-[17px] text-right text-[10px]" : "ml-auto truncate text-[9.5px]")}>
             {t("delivery.queueCounts", lang, {
               queued: queuedCount,
               running: runningCount,
@@ -249,54 +253,54 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
                     <Badge tone={TASK_STATUS_TONE[task.status] ?? "neutral"}>
                       {t(TASK_STATUS_KEY[task.status] ?? "delivery.task.unknown", lang)}
                     </Badge>
-                    <span className="min-w-0 flex-1 truncate text-[11px] text-ink2" title={title}>
+                    <span className={cls("min-w-0 flex-1 truncate text-ink2", taskTitleText)} title={title}>
                       {title}
                     </span>
                     {(task.attempts ?? 0) > 1 && (
-                      <span className="shrink-0 text-[9.5px] text-warn">
+                      <span className={cls("shrink-0 text-warn", taskMetaText)}>
                         {t("delivery.taskAttempts", lang, { n: task.attempts ?? 1 })}
                       </span>
                     )}
                     {linkedDelivery && (
-                      <span className="shrink-0 text-[9.5px] text-accent" title={linkedDelivery.title}>
+                      <span className={cls("shrink-0 text-accent", taskMetaText)} title={linkedDelivery.title}>
                         {t("workbench.delivery", lang)}
                       </span>
                     )}
-                    <span className="shrink-0 font-mono text-[9.5px] text-ink3">{formatTime(task.created_at)}</span>
+                    <span className={cls("shrink-0 font-mono text-ink3", taskMetaText)}>{formatTime(task.created_at)}</span>
                   </button>
                   {openTask && (
                     <div data-testid="delivery-task-detail" className="anim-fade border-t border-line px-2.5 py-2">
                       {task.prompt && (
                         <div>
-                          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-ink3">
+                          <p className={cls("font-semibold uppercase tracking-wide text-ink3", taskMetaText)}>
                             {t("delivery.taskPrompt", lang)}
                           </p>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-ink2">
+                          <p className={cls("mt-0.5 whitespace-pre-wrap break-words leading-relaxed text-ink2", taskBodyText)}>
                             {task.prompt}
                           </p>
                         </div>
                       )}
                       {task.error && (
                         <div className="mt-2">
-                          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-err">
+                          <p className={cls("font-semibold uppercase tracking-wide text-err", taskMetaText)}>
                             {t("delivery.taskError", lang)}
                           </p>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-err/90">
+                          <p className={cls("mt-0.5 whitespace-pre-wrap break-words leading-relaxed text-err/90", taskBodyText)}>
                             {task.error}
                           </p>
                         </div>
                       )}
                       {task.result && (
                         <div className="mt-2">
-                          <p className="text-[9.5px] font-semibold uppercase tracking-wide text-ink3">
+                          <p className={cls("font-semibold uppercase tracking-wide text-ink3", taskMetaText)}>
                             {t("delivery.taskResult", lang)}
                           </p>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-ink2">
+                          <p className={cls("mt-0.5 whitespace-pre-wrap break-words leading-relaxed text-ink2", taskBodyText)}>
                             {task.result}
                           </p>
                         </div>
                       )}
-                      <div className="mt-2 flex flex-col gap-0.5 text-[9.5px] text-ink3">
+                      <div className={cls("mt-2 flex flex-col gap-0.5 text-ink3", taskMetaText)}>
                         {task.workdir && (
                           <p className="min-w-0 truncate" title={task.workdir}>
                             <span className="text-ink3">{t("delivery.taskWorkdir", lang)} </span>
