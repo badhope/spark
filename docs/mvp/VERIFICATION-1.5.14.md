@@ -54,6 +54,13 @@
 - **构建**：`npm run build` 通过，本轮入口 `assets/index-DFkmYiSs.js` / `assets/index-B0bMSPOH.css`。
 - **生产**：部署 job `1796839189497` 成功；入口已切到 `assets/index-DFkmYiSs.js`，容器 `spark healthy`；未登录 `/api/queue`、`/api/workbench` 仍为 401。
 
+## 2026-12-10 生产登录态与队列端到端
+
+- 管理员 `badhope` 凭据轮换后旧会话失效；生产登录 `POST /api/auth/login` 返回 200，`role=admin`，`/api/auth/me` 返回 200。
+- 登录态读取：`/api/deliveries` 返回 12 条待审交付；`/api/workbench` 返回 200，包含 `queue / tasks / deliveries / review`；`/api/queue` 当时无任务。
+- 真实队列任务 `f450a35f9f5c`：写入 `production-queue-check-1796859658.txt`，任务状态 `ok`；自动生成交付，`checkpoint_id` 为整数 `1`，1 条审批，导出接口 200；调用接受接口后最终状态 `accepted`。
+- 生产上数字检查点与“队列→交付→接受”链路已有真实数据闭合；交付页 UI 由同构建的本地 1920 与 390×844 截图和浏览器 E2E 覆盖。
+
 ## 自动化验证
 
 | 检查 | 结果 |
