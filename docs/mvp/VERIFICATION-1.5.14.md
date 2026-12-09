@@ -1,7 +1,7 @@
 # Spark 1.5.14 验收记录
 
 日期：2026-12-09
-基线：`5ecd5b8` + 2026-12-09 架构收口
+基线：`bc32c67`（`5ecd5b8` 全仓审计 + 2026-12-09 架构与文档收口）
 版本：`1.5.14`
 范围：账号/远程配对、图片生成与编辑、密钥托管、模型预设、LangGraph 控制流、README 对外口径、`app` 层退役与前端 i18n 收口。
 
@@ -40,7 +40,10 @@
 - 配对入口：`#pair=000000` 会渲染「连接到工作区」配对页，不触发业务状态探测；合法配对码由后端一次性兑换。
 - 密钥托管：`SPARK_SECRET_STORE=auto|keyring|file` 三种策略均有测试；无钥匙串时回退文件权限 0600。
 - 图片工具：`edit_image` 的 PNG 遮罩上传、路径越界拒绝和工具卡渲染均有回归测试。
-- 部署 / DNS / 生产管理员密码不属于本次验收；服务器分支按用户要求暂缓。
+- 部署：2026-12-09 用 `bc32c67` 重建生产镜像 `spark:1.5.14-accounts`，容器 `spark` healthy；生产前端产物为 `index-C9zgLiSb.js`。
+- DNS：`spark.badhope.top` 的 A 记录指向 `111.230.73.127`，DNSPod 记录 600 秒 TTL；`getent ahostsv4` 与 HTTPS 访问均通过。
+- HTTPS：`https://spark.badhope.top/` 返回 200，证书由 Let's Encrypt 签发、CN 为 `spark.badhope.top`、有效期至 2027-03-03。
+- 管理员登录：容器内 `POST /api/auth/login` 返回 200，生产管理员密码与 `auth.db` 一致。
 
 ## 边界
 
@@ -48,4 +51,4 @@
 - 远程设备是受限凭据，不是完整账号 SSO；`device_admin` 为限时授权，shell、PTY、配对管理仍限本机。
 - 非 UI 与 UI 套件分两次 pytest 进程执行；没有把两者混在同一个完整套件单进程里跑。
 - `api-types.ts` 已消费 `CheckpointRow`；`ModelProfile` / `SessionRow` 等手写运行时类型比 OpenAPI 合同更完整，暂不强行替换为可选字段，避免用生成契约弱化 UI 类型。
-- 生产域名、DNSPod 主账号与生产管理员密码仍是单独的运维任务，不在本版本代码验收内。
+- 生产域名、DNSPod 解析与管理员登录已在 2026-12-09 复核通过；后续部署仍需按 `VERIFICATION` 记录重新验证，不要用版本 tag 代替实测。
