@@ -66,7 +66,7 @@
 | 出站 relay | `relay.py` + `spark relay serve/connect/call` | 本机主动连出中继，远端按 channel/key 调 `/api/*`；普通请求缓冲回传，`{"stream":true}` 走 `/v1/channels/{id}/stream` + HTTP chunked，SSE/审批/工具事件逐块到达；`--channel/--key` 时 relay 根路径代理 `/`、`/assets/*`、`/sw.js`、`/api/*`，配对链接/二维码直接用 relay base URL；单频道自托管，relay key 不下发浏览器 |
 | 手机端布局（RC-03） | `web/src/components/MobileShell.tsx` + `useIsMobile.ts` + `App.tsx` | <768px 切独立手机壳：审批优先首页固定显示待审批/当前会话/新任务；底部固定首页/对话/新建/设置四栏并处理 `100dvh` 与安全区；审批卡片“查看并审批”进入详情，拒绝/允许两步内完成；对话页复用现有 SSE、会话租约与 `Composer`；`Composer` 增加浏览器 `SpeechRecognition` 语音输入，不支持/拒绝/无结果时提示并保留文本输入；`tests/test_ui_a11y.py` 390×844 无横向溢出，`test_ui_browser.py` 交互回归通过 |
 | 手机/PWA 入口 | `web/public/manifest.webmanifest` + `web/index.html` + `web/public/sw.js` | 可安装的 standalone manifest、192/512 图标、apple-touch-icon；普通访问也注册 `sw.js`（scope `/`，只处理 push/notificationclick，不做页面缓存），Chrome `Page.getInstallabilityErrors` 为空 |
-| 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` | 单一 Workbench 壳，5 个 tab：文件（树+预览）、变更（Git 只读状态/diff）、终端（内嵌 PTY）、网页（阅读模式）、追踪（实时执行图/最近 workflow）；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
+| 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` | 单一 Workbench 壳，6 个 tab：文件（树）、代码（预览/图片，可直接输入相对路径）、变更（Git 只读状态/diff）、终端（内嵌 PTY）、网页（阅读模式）、运行（本次会话 `!命令` 的本地结果）；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
 | 配色主题 | `web/src/theme.ts` + `index.css` | 5 套强调色（Ember/Ocean/Forest/Violet/Mono），与明暗正交 |
 | 代码文档（Repo Wiki） | `wiki.py` + `spark wiki` + 设置→代码文档 | 用 tree-sitter 从源码结构生成本地文档：每个模块一张符号表，行号可核对；按内容哈希增量，可重复可 diff；`--summarize` 才调模型 |
 | 会议录音转写 | `control/audio.py` + `/api/v1/office/audio/transcribe` | faster-whisper 本地 CPU 推理，音频不出机器；返回带时间戳文本，可直接生成纪要；上限 200MB / 3 小时 |

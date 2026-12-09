@@ -128,14 +128,14 @@ def test_settings_groups_and_tabs_render(ui) -> None:
     assert errors == [], errors
 
 
-def test_workbench_four_tabs_and_file_actions(ui, tmp_path: Path) -> None:
-    """Files, changes, terminal and web are the only workbench tabs."""
+def test_workbench_six_tabs_and_file_actions(ui, tmp_path: Path) -> None:
+    """Files, code, changes, terminal, web and run are the workbench tabs."""
     page, base = ui
     errors = _watch_errors(page, base)
     _open_tool(page, "文件查看器")
     wb = page.get_by_test_id("workbench")
     assert wb.is_visible()
-    for label in ("文件", "变更", "终端", "网页"):
+    for label in ("文件", "代码", "变更", "终端", "网页", "运行"):
         button = wb.get_by_title(label, exact=True).first
         assert button.count() == 1, label
         button.click()
@@ -193,4 +193,23 @@ def test_header_menu_and_mobile_web_entry(ui) -> None:
     assert page.get_by_text("网页", exact=True).first.is_visible()
     assert page.locator('input[placeholder*="输入网址"]').is_visible()
     page.get_by_role("button", name="关闭网页").first.click()
+    assert errors == [], errors
+
+
+def test_workbench_run_panel_shows_inline_shell_output(ui) -> None:
+    """A real `!command` result is visible in the Run tab, not only in chat."""
+    page, base = ui
+    errors = _watch_errors(page, base)
+    _open_tool(page, "文件查看器")
+    wb = page.get_by_test_id("workbench")
+    composer = page.locator("textarea").first
+    composer.fill("!echo run-panel-fixture")
+    composer.press("Enter")
+    page.wait_for_timeout(1200)
+    wb.get_by_title("运行", exact=True).first.click()
+    page.wait_for_timeout(400)
+    run = wb.get_by_test_id("run-panel")
+    assert run.is_visible()
+    assert "run-panel-fixture" in run.inner_text()
+    page.get_by_title("收起右侧面板").click()
     assert errors == [], errors

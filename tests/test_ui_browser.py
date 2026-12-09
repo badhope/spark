@@ -350,13 +350,13 @@ def test_office_workbench_renders(tmp_path: Path) -> None:
         assert meeting.status_code == 201
 
 
-def test_workbench_four_tabs_render(page) -> None:
-    """Workbench is one surface with four stable tabs; none may be blank."""
+def test_workbench_six_tabs_render(page) -> None:
+    """Workbench is one surface with six stable tabs; none may be blank."""
     page, _base = page
     _open_tool(page, "文件查看器")
     workbench = page.get_by_test_id("workbench")
     assert workbench.count() == 1
-    for label in ("文件", "变更", "终端", "网页"):
+    for label in ("文件", "代码", "变更", "终端", "网页", "运行"):
         button = workbench.get_by_title(label, exact=True).first
         assert button.count() >= 1, label
         button.click()

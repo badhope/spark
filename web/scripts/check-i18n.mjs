@@ -25,10 +25,12 @@ const SRC = path.join(ROOT, "src")
 const I18N = path.join(SRC, "i18n.ts")
 const KNOWLEDGE_I18N = path.join(SRC, "i18nKnowledge.ts")
 const MEMORY_I18N = path.join(SRC, "i18nMemory.ts")
-const DICTIONARY_FILES = new Set([I18N, KNOWLEDGE_I18N, MEMORY_I18N])
+const WORKBENCH_I18N = path.join(SRC, "i18nWorkbench.ts")
+const DICTIONARY_FILES = new Set([I18N, KNOWLEDGE_I18N, MEMORY_I18N, WORKBENCH_I18N])
 const EXTRA_DICTS = [
   [KNOWLEDGE_I18N, "knowledgeZh", "knowledgeEn"],
   [MEMORY_I18N, "memoryZh", "memoryEn"],
+  [WORKBENCH_I18N, "workbenchZh", "workbenchEn"],
 ]
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
 

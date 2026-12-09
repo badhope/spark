@@ -1,0 +1,36 @@
+/** 工作台 code/run 两个一等标签的文案。 */
+export const workbenchZh = {
+  "workbench.code": "代码",
+  "workbench.run": "运行",
+  "code.open": "打开",
+  "code.pathPlaceholder": "输入工作区相对路径，如 src/spark/core/graph.py",
+  "code.empty": "还没有打开代码文件",
+  "code.emptyHint": "在文件页点一个文件，或在上面的路径框输入后回车。",
+  "run.title": "运行记录",
+  "run.desc": "这里汇总本次会话里用 `!命令` 跑出的本地结果；实时终端仍在“终端”页。",
+  "run.empty": "还没有运行记录",
+  "run.emptyHint": "在输入框发送 `!pytest -q` 这样的命令，结果会出现在这里。",
+  "run.exit": "退出码 {code}",
+  "run.stdout": "stdout",
+  "run.stderr": "stderr",
+  "run.noOutput": "（无输出）",
+  "run.truncated": "输出已截断",
+} as const
+
+export const workbenchEn = {
+  "workbench.code": "Code",
+  "workbench.run": "Run",
+  "code.open": "Open",
+  "code.pathPlaceholder": "Workspace-relative path, e.g. src/spark/core/graph.py",
+  "code.empty": "No code file open",
+  "code.emptyHint": "Click a file in Files, or type a path above and press Enter.",
+  "run.title": "Run history",
+  "run.desc": "Local results from `!command` runs in this conversation. The live shell stays in Terminal.",
+  "run.empty": "No runs yet",
+  "run.emptyHint": "Send a command like `!pytest -q`; its output will show up here.",
+  "run.exit": "exit {code}",
+  "run.stdout": "stdout",
+  "run.stderr": "stderr",
+  "run.noOutput": "(no output)",
+  "run.truncated": "Output truncated",
+} as const

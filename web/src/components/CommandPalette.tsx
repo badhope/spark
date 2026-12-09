@@ -140,6 +140,28 @@ export const CommandPalette = memo(function CommandPalette() {
         },
       },
       {
+        id: "code",
+        group: t("palette.groupGeneral", lang),
+        title: t("workbench.code", lang),
+        hint: "",
+        icon: <IconFile size={15} />,
+        run: () => {
+          openWorkbench("code")
+          setOpen(false)
+        },
+      },
+      {
+        id: "run",
+        group: t("palette.groupGeneral", lang),
+        title: t("workbench.run", lang),
+        hint: "",
+        icon: <IconCommand size={15} />,
+        run: () => {
+          openWorkbench("run")
+          setOpen(false)
+        },
+      },
+      {
         id: "browser",
         group: t("palette.groupGeneral", lang),
         title: t("workbench.browser", lang),

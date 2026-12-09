@@ -4,7 +4,7 @@ import type { Palette, Theme } from "../theme"
 import { applyPalette, applyTheme, getStoredPalette, getStoredTheme, initTheme } from "../theme"
 import type { CheckpointRow } from "../api"
 
-export type WorkbenchTab = "files" | "changes" | "terminal" | "browser"
+export type WorkbenchTab = "files" | "code" | "changes" | "terminal" | "browser" | "run"
 
 /** Conversation-first surfaces. There is no separate overview/projects/sessions page. */
 export type PlatformPage = "chat" | "profile"

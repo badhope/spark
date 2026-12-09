@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
-import { fetchFsRead, fetchFsTree, type FsEntry } from "../api"
+import { fetchFsTree, type FsEntry } from "../api"
 import { ChangesPanel } from "./ChangesPanel"
-import { IconCheck, IconChevronRight, IconCopy, IconDownload, IconFile, IconFileDiff, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
+import { IconChevronRight, IconCommand, IconFile, IconFileDiff, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
-import { CodePreview } from "./CodePreview"
-import { fsRawUrl } from "../api"
+import CodePanel from "./CodePanel"
+import RunPanel from "./RunPanel"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { MVP_WORKBENCH_TABS } from "../mvp"
@@ -14,22 +14,7 @@ const TerminalPanel = lazy(() => import("./TerminalPanel"))
 const BrowserPanel = lazy(() => import("./BrowserPanel"))
 
 
-/** 右侧 MVP 工作台：文件、变更、终端与实时浏览器。 */
-/** 图片预览只对这些后缀开放，与后端 /api/fs/raw 白名单保持一致。 */
-const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif"])
-
-function isImageName(name: string): boolean {
-  const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : ""
-  return IMAGE_EXT.has(ext)
-}
-
-function formatBytes(size?: number): string {
-  if (!size || size < 0) return ""
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / 1024 / 1024).toFixed(1)} MB`
-}
-
+/** 右侧工作台：文件、代码、变更、终端、实时浏览器与本地运行记录。 */
 export const RightPanel = () => {
   const open = useUiStore((s) => s.rightPanelOpen)
   const setOpen = useUiStore((s) => s.setRightPanelOpen)
@@ -39,7 +24,7 @@ export const RightPanel = () => {
   const workdir = useSessionStore((s) => s.status?.workdir ?? "")
   const sessionId = useSessionStore((s) => s.status?.session_id ?? "")
 
-  const [previewOpen, setPreviewOpen] = useState(false)
+  const [codePath, setCodePath] = useState("")
   const [terminalSeen, setTerminalSeen] = useState(false)
   const [browserSeen, setBrowserSeen] = useState(false)
   // 浏览器工具栏折叠时，工作台的页签头也让位给页面；右上角胶囊可重新展开。
@@ -49,19 +34,6 @@ export const RightPanel = () => {
   const [fileQuery, setFileQuery] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
-  const [file, setFile] = useState<{
-    name: string
-    path: string
-    rel: string
-    content: string
-    truncated?: boolean
-    hasMore?: boolean
-    offset?: number
-    binary?: boolean
-    size?: number
-  } | null>(null)
-  const [fileBusy, setFileBusy] = useState(false)
-  const [copied, setCopied] = useState("")
   const visibleEntries = useMemo(() => {
     const q = fileQuery.trim().toLowerCase()
     if (!q) return entries ?? []
@@ -80,16 +52,6 @@ export const RightPanel = () => {
       setEntries(null)
     } finally {
       setBusy(false)
-    }
-  }, [])
-
-  const copyText = useCallback(async (text: string, kind: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(kind)
-      window.setTimeout(() => setCopied((v) => (v === kind ? "" : v)), 1400)
-    } catch {
-      /* ignore clipboard denial */
     }
   }, [])
 
@@ -128,52 +90,10 @@ export const RightPanel = () => {
     )
   }
 
-  async function openFile(name: string) {
+  function openFile(name: string) {
     const path = stack.length ? [...stack, name].join("/") : name
-    setFileBusy(true)
-    setFile(null)
-    setTab("files")
-    setPreviewOpen(true)
-    try {
-      const data = await fetchFsRead(path)
-      if (data.error) setFile({ name, path, rel: path, content: data.error })
-      else
-        setFile({
-          name: data.name ?? name,
-          path: data.path ?? path,
-          rel: path,
-          content: data.content ?? "",
-          truncated: data.has_more ?? data.truncated,
-          hasMore: data.has_more ?? data.truncated,
-          offset: data.next_offset ?? (data.content ?? "").length,
-          binary: data.binary,
-          size: data.size,
-        })
-    } catch (e) {
-      setFile({ name, path, rel: path, content: e instanceof Error ? e.message : String(e) })
-    } finally {
-      setFileBusy(false)
-    }
-  }
-
-  async function loadMoreFile() {
-    if (!file || file.binary || !file.hasMore || fileBusy) return
-    setFileBusy(true)
-    try {
-      const data = await fetchFsRead(file.rel, file.offset ?? file.content.length)
-      if (data.error) return
-      setFile({
-        ...file,
-        content: file.content + (data.content ?? ""),
-        offset: data.next_offset ?? file.content.length + (data.content ?? "").length,
-        hasMore: data.has_more ?? data.truncated ?? false,
-        truncated: data.has_more ?? data.truncated ?? false,
-      })
-    } catch {
-      /* 单次加载失败不打断预览，按钮留着可重试 */
-    } finally {
-      setFileBusy(false)
-    }
+    setCodePath(path)
+    setTab("code")
   }
 
   function enterDir(name: string) {
@@ -205,7 +125,7 @@ export const RightPanel = () => {
         aria-label={t("rightPanel.title", lang)}
         className={cls(
           "fixed inset-y-0 right-0 z-40 flex w-[min(92vw,380px)] shrink-0 flex-col border-l border-line bg-panel shadow-2xl lg:static lg:z-auto",
-          tab === "terminal" ? "lg:w-[500px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
+          tab === "terminal" || tab === "code" || tab === "run" ? "lg:w-[500px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
           "lg:shadow-none",
         )}
       >
@@ -216,9 +136,11 @@ export const RightPanel = () => {
           {(
             [
               ["files", "workbench.files", <IconFolder key="f" size={13} />],
+              ["code", "workbench.code", <IconFile key="o" size={13} />],
               ["changes", "workbench.changes", <IconFileDiff key="c" size={13} />],
               ["terminal", "workbench.terminal", <IconTerminal key="t" size={13} />],
               ["browser", "workbench.browser", <IconGlobe key="b" size={13} />],
+              ["run", "workbench.run", <IconCommand key="r" size={13} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -248,7 +170,7 @@ export const RightPanel = () => {
       )}
 
       {/* 文件树 tab */}
-      {tab === "files" && !previewOpen && (
+      {tab === "files" && (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-line px-3 py-2">
             <IconFolder size={11} className="shrink-0 text-ink3" />
@@ -344,108 +266,9 @@ export const RightPanel = () => {
         </div>
       )}
 
-      {/* 预览（Files 内） */}
-      {tab === "files" && previewOpen && (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(false)}
-              title={t("workbench.files", lang)}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-hover hover:text-ink"
-            >
-              <IconChevronRight size={12} className="rotate-180" />
-            </button>
-            <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink">
-              {file?.name ?? t("rightPanel.noFile", lang)}
-            </span>
-            {file?.truncated && <span className="shrink-0 text-[10px] text-warn">{t("rightPanel.truncated", lang)}</span>}
-            {file?.binary && !isImageName(file.name) && <span className="shrink-0 text-[10px] text-warn">{t("rightPanel.binary", lang)}</span>}
-            {file?.binary && isImageName(file.name) && (
-              <a
-                href={fsRawUrl(file.path)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] text-ink3 hover:bg-hover hover:text-ink"
-              >
-                {t("rightPanel.openInNewTab", lang)}
-              </a>
-            )}
-            {file && !file.binary && (
-              <>
-                <button
-                  type="button"
-                  title={t("files.copyPath", lang)}
-                  aria-label={t("files.copyPath", lang)}
-                  onClick={() => void copyText(stack.length ? [...stack, file.name].join("/") : file.name, "path")}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-hover hover:text-ink"
-                >
-                  {copied === "path" ? <IconCheck size={12} className="text-ok" /> : <IconCopy size={12} />}
-                </button>
-                <button
-                  type="button"
-                  title={t("rightPanel.copyContent", lang)}
-                  aria-label={t("rightPanel.copyContent", lang)}
-                  onClick={() => void copyText(file.content, "content")}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-hover hover:text-ink"
-                >
-                  {copied === "content" ? <IconCheck size={12} className="text-ok" /> : <IconCopy size={12} />}
-                </button>
-                <button
-                  type="button"
-                  title={t("rightPanel.download", lang)}
-                  aria-label={t("rightPanel.download", lang)}
-                  onClick={() => downloadFile(file.name, file.content)}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-hover hover:text-ink"
-                >
-                  <IconDownload size={12} />
-                </button>
-              </>
-            )}
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto p-2">
-            {fileBusy ? (
-              <p className="px-2 py-1 text-[11px] text-ink3">{t("common.loading", lang)}</p>
-            ) : file?.binary && isImageName(file.name) ? (
-              <div className="flex flex-col items-center gap-2 p-2">
-                <img
-                  src={fsRawUrl(file.path)}
-                  alt={file.name}
-                  loading="lazy"
-                  className="max-h-[70vh] max-w-full rounded-lg border border-line bg-panel object-contain"
-                />
-                <span className="text-[10.5px] text-ink3">
-                  {file.name}
-                  {file.size ? ` · ${formatBytes(file.size)}` : ""}
-                </span>
-              </div>
-            ) : file?.binary ? (
-              <p className="px-2 py-1 text-[11px] text-ink3">{t("rightPanel.binaryHint", lang)}</p>
-            ) : file ? (
-              <div className="flex min-h-0 flex-1 flex-col">
-                <CodePreview code={file.content} name={file.name} compact />
-                {file.hasMore && (
-                  <div className="sticky bottom-0 flex items-center justify-center gap-2 border-t border-line bg-panel/95 px-2 py-2">
-                    <button
-                      type="button"
-                      disabled={fileBusy}
-                      onClick={() => void loadMoreFile()}
-                      className="rounded-md border border-line px-2.5 py-1 text-[11px] text-ink hover:bg-hover disabled:opacity-50"
-                    >
-                      {fileBusy ? t("rightPanel.loading", lang) : t("rightPanel.loadMore", lang)}
-                    </button>
-                    <span className="text-[10px] text-ink3">
-                      {t("rightPanel.loadMoreHint", lang).replace("{n}", String(file.content.length))}
-                    </span>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="px-2 py-1 text-[11px] text-ink3">{t("rightPanel.pickFile", lang)}</p>
-            )}
-          </div>
-        </div>
-      )}
+      {tab === "code" && <CodePanel initialPath={codePath} onPathChange={setCodePath} />}
+
+      {tab === "run" && <RunPanel />}
 
       {tab === "changes" && <ChangesPanel active />}
 
@@ -480,13 +303,4 @@ export const RightPanel = () => {
       </aside>
     </>
   )
-}
-
-function downloadFile(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }))
-  const a = document.createElement("a")
-  a.href = url
-  a.download = name
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
