@@ -34,7 +34,8 @@
 - **移动端**：390×844 打开交付全屏页可见队列区块、三条排队任务和待审交付，`scrollWidth=clientWidth=390`，无横向溢出；关闭按钮和工具栏不被队列区块挤出。
 - **手工核验**：本地 1920×993 与 390×843 实际打开交付页；桌面与移动端均显示 `任务队列 / 已暂停 / 排队 3 · 运行 0 · 完成 0 · 失败 0`、三条排队任务和一条待审交付，未出现横向溢出。
 - **测试**：`tests/test_workbench.py` 新增队列任务到交付记录的关联断言；`tests/test_ui_browser.py::test_delivery_panel_shows_queue_tasks` 先暂停队列、创建 `UI 队列任务`，再从工作台打开交付页，断言任务队列区块显示“排队”“已暂停”和任务标题。定向回归 **9 passed / 15.83s**（含七页签与移动端交付用例）；UI + a11y + 完整交互全量 **28 passed / 140.06s**；全量 `pytest -q` **2215 passed / 17 skipped / 3 warnings / 738.54s**。
-- **构建**：`npm run build` 通过，i18n **985 keys / 906 `t()`**；生产资源待本轮部署后更新。
+- **构建**：`npm run build` 通过，i18n **985 keys / 906 `t()`**；生产资源见下方部署记录。
+- **部署**：2026-12-09 job `1796830013163` 成功；生产入口为 `assets/index-D4Cnj2vq.js` / `assets/index-Cu_Fu7Kn.css`，bundle 内可检出 `api/queue`、`任务队列`、`交付账本`；容器 `spark` `healthy`、镜像 `spark:1.5.14-accounts`；未登录 `/api/queue` 与 `/api/workbench` 均返回 `401`。生产登录页可正常渲染；登录态下的交付页尚未手工点击验收（当前浏览器没有管理员会话）。
 
 ## 自动化验证
 
