@@ -40,7 +40,7 @@ export interface DeliveryRow {
     diff?: string
     attribution?: string
   }
-  checkpoint_id?: string | null
+  checkpoint_id?: string | number | null
   metrics?: Record<string, unknown>
   privacy?: { mode?: string; provider?: string; model?: string; tokens_sent?: number; tokens_received?: number; files_read?: string[]; network_tools?: string[] }
   created_at?: number

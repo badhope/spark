@@ -68,6 +68,19 @@ def test_deliveries_list_is_scoped_to_the_workbench(tmp_path: Path) -> None:
     assert old["title"] == "Delivery old"
 
 
+def test_delivery_list_preserves_numeric_checkpoint_id(tmp_path: Path) -> None:
+    store = SessionStore(tmp_path / "sessions.db")
+    row = _delivery("numeric-checkpoint", tmp_path)
+    row["checkpoint_id"] = 7
+    saved = store.save_delivery(row)
+    assert saved["checkpoint_id"] == 7
+
+    handler = FakeHandler(store, tmp_path)
+    handle_deliveries_get(cast(HandlerBase, handler))
+    assert handler.code == 200
+    assert handler.body["deliveries"][0]["checkpoint_id"] == 7
+
+
 def test_delivery_export_returns_markdown_and_404s(tmp_path: Path) -> None:
     store = SessionStore(tmp_path / "sessions.db")
     store.save_delivery(_delivery("one", tmp_path))

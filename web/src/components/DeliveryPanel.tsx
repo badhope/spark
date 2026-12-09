@@ -271,7 +271,11 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
               const calls = typeof cost.calls === "number" ? cost.calls : 0
               const costUsd = typeof cost.cost_usd === "number" ? cost.cost_usd.toFixed(4) : "—"
               return (
-                <div key={row.id} className="overflow-hidden rounded-lg border border-line bg-panel2/40">
+                <div
+                  key={row.id}
+                  data-testid="delivery-row"
+                  className="overflow-hidden rounded-lg border border-line bg-panel2/40"
+                >
                   <button
                     type="button"
                     onClick={() => setExpanded(open ? null : row.id)}
@@ -343,7 +347,7 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
                       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-[10px] text-ink3">
                         <span>{t("delivery.approvalCount", lang, { n: (row.approvals ?? []).length })}</span>
                         <span>{t("delivery.costLine", lang, { calls, cost: costUsd })}</span>
-                        {row.checkpoint_id && <span className="font-mono">#{row.checkpoint_id.slice(0, 8)}</span>}
+                        {row.checkpoint_id != null && <span className="font-mono">#{String(row.checkpoint_id).slice(0, 8)}</span>}
                         <button
                           type="button"
                           onClick={() => void exportOne(row)}

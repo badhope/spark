@@ -37,6 +37,14 @@
 - **构建**：`npm run build` 通过，i18n **985 keys / 906 `t()`**；生产资源见下方部署记录。
 - **部署**：2026-12-09 job `1796830013163` 成功；生产入口为 `assets/index-D4Cnj2vq.js` / `assets/index-Cu_Fu7Kn.css`，bundle 内可检出 `api/queue`、`任务队列`、`交付账本`；容器 `spark` `healthy`、镜像 `spark:1.5.14-accounts`；未登录 `/api/queue` 与 `/api/workbench` 均返回 `401`。生产登录页可正常渲染；登录态下的交付页尚未手工点击验收（当前浏览器没有管理员会话）。
 
+## 2026-12-10 增量：队列端到端与数字检查点修复
+
+- **真实队列链路**：本地以 `mock` provider、`full-auto` 审批启动服务，队列创建任务 `b85a25e…`（prompt 含 `write`）；worker 自动建独立会话、执行 `write_file`、写入 `mock-note.txt`，任务状态变为 `ok`，交付记录自动生成 `review`，含 1 个变更文件、1 条 `write_file` 审批记录和检查点。
+- **实际 UI 验收**：工作台交付页显示 `排队 0 · 运行 0 · 完成 1` 与“交付”关联标记；展开交付详情不再报错，显示 `#1` 检查点、变更文件与审批；点击“接受”并在确认框确认后，标题栏变为 `已接受`，API 回读状态为 `accepted`，证据保留。
+- **发现的真实缺陷**：队列交付的 `checkpoint_id` 来自 SQLite 检查点表，是整数 `1`；前端 `DeliveryRow` 只声明 `string | null`，展开详情调用 `slice()` 触发错误边界。已把类型改为 `string | number | null`，渲染统一 `String(checkpoint_id)`，并给交付卡片增加稳定 `data-testid`。
+- **回归**：`tests/test_deliveries_api.py` 新增数字检查点保存/读取断言（4 passed / 3.12s）；`test_ui_browser.py::test_queued_task_creates_delivery_and_accepts` 真跑队列任务、打开详情、确认无错误边界并接受交付（1 passed / 14.56s）。
+- **构建**：`npm run build` 通过，最新入口 `assets/index-CGISgxV1.js` / `assets/index-Cu_Fu7Kn.css`；生产部署见下方记录。
+
 ## 自动化验证
 
 | 检查 | 结果 |

@@ -393,6 +393,48 @@ def test_delivery_panel_shows_queue_tasks(page) -> None:
     assert "已暂停" in queue.inner_text()
 
 
+def test_queued_task_creates_delivery_and_accepts(page) -> None:
+    """A real queue task must reach the ledger and survive numeric checkpoints."""
+    page, base = page
+    created = page.request.post(
+        f"{base}/api/queue",
+        data={"action": "create", "title": "队列 UI 验收", "prompt": "请 write 队列验收文件"},
+    )
+    assert created.ok, created.text()
+    task_id = created.json()["task"]["id"]
+
+    deadline = time.monotonic() + 30
+    status = ""
+    while time.monotonic() < deadline:
+        tasks = page.request.get(f"{base}/api/queue").json()["tasks"]
+        task = next((item for item in tasks if item.get("id") == task_id), None)
+        status = (task or {}).get("status", "")
+        if status in {"ok", "failed", "cancelled"}:
+            break
+        page.wait_for_timeout(500)
+    assert status == "ok", status
+
+    _open_tool(page, "文件查看器")
+    workbench = page.get_by_test_id("workbench")
+    workbench.get_by_title("交付", exact=True).first.click()
+    panel = workbench.get_by_test_id("delivery-panel")
+    row = panel.get_by_test_id("delivery-row").filter(has_text="队列 UI 验收").first
+    row.wait_for()
+    row.get_by_role("button").first.click()
+    page.wait_for_timeout(300)
+    assert "界面渲染出错" not in page.inner_text("body")
+    assert "#" in row.inner_text()  # numeric checkpoint must render, not throw
+
+    row.get_by_role("button", name="接受", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    assert dialog.count() == 1
+    dialog.get_by_role("button", name="接受", exact=True).click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid=\"delivery-panel\"]')?.innerText.includes('已接受')",
+        timeout=8000,
+    )
+
+
 def test_mobile_delivery_ledger_opens(page) -> None:
     """Phone shell exposes the delivery ledger as a full-screen surface."""
     page, _base = page
