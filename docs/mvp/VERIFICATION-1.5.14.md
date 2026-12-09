@@ -51,7 +51,8 @@
 - 关联交付从静态标记变为“查看交付”动作：点击后定位并展开同一会话的交付记录，可继续导出、接受或拒绝，队列到账本形成一条可点击的链路。
 - 移动端 390×844 同步验证：任务详情在交付全屏页展开后无横向溢出；空态、关闭与既有交付操作未回归。
 - 新增 UI 断言：桌面队列任务展开后可见 prompt/工作目录/会话，并通过“查看交付”打开待审交付；新增移动端任务详情布局测试。API + UI 定向回归 **34 passed / 246.25s**。
-- **构建**：`npm run build` 通过，本轮入口 `assets/index-DFkmYiSs.js` / `assets/index-B0bMSPOH.css`；待部署。
+- **构建**：`npm run build` 通过，本轮入口 `assets/index-DFkmYiSs.js` / `assets/index-B0bMSPOH.css`。
+- **生产**：部署 job `1796839189497` 成功；入口已切到 `assets/index-DFkmYiSs.js`，容器 `spark healthy`；未登录 `/api/queue`、`/api/workbench` 仍为 401。
 
 ## 自动化验证
 
