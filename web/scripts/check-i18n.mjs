@@ -29,6 +29,7 @@ const WORKBENCH_I18N = path.join(SRC, "i18nWorkbench.ts")
 const CAPABILITIES_I18N = path.join(SRC, "i18nCapabilities.ts")
 const HOOKS_I18N = path.join(SRC, "i18nHooks.ts")
 const AUDIT_I18N = path.join(SRC, "i18nAudit.ts")
+const DELIVERY_I18N = path.join(SRC, "i18nDelivery.ts")
 const DICTIONARY_FILES = new Set([
   I18N,
   KNOWLEDGE_I18N,
@@ -37,6 +38,7 @@ const DICTIONARY_FILES = new Set([
   CAPABILITIES_I18N,
   HOOKS_I18N,
   AUDIT_I18N,
+  DELIVERY_I18N,
 ])
 const EXTRA_DICTS = [
   [KNOWLEDGE_I18N, "knowledgeZh", "knowledgeEn"],
@@ -45,6 +47,7 @@ const EXTRA_DICTS = [
   [CAPABILITIES_I18N, "capabilitiesZh", "capabilitiesEn"],
   [HOOKS_I18N, "hooksZh", "hooksEn"],
   [AUDIT_I18N, "auditZh", "auditEn"],
+  [DELIVERY_I18N, "deliveryZh", "deliveryEn"],
 ]
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
 

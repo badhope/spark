@@ -114,7 +114,7 @@ export const Header = memo(function Header() {
           <IconCommand size={16} />
         </IconButton>
       )}
-      {/* 工作台：文件/代码/变更/终端/网页/运行，与左侧边栏对称，默认折叠 */}
+      {/* 工作台：文件/代码/变更/终端/网页/运行/交付，与左侧边栏对称，默认折叠 */}
       {!isMember && (
         <span className="hidden md:inline-flex">
           <IconButton title={t("rightPanel.title", lang)} onClick={toggleRightPanel}>

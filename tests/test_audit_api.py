@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from spark import audit
-from spark.web._httpbase import HandlerBase
 from spark.web._handlers_audit import handle_audit_get
+from spark.web._httpbase import HandlerBase
 
 
 class FakeHandler:

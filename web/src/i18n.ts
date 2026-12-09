@@ -4,9 +4,10 @@ import { workbenchEn, workbenchZh } from "./i18nWorkbench"
 import { capabilitiesEn, capabilitiesZh } from "./i18nCapabilities"
 import { hooksEn, hooksZh } from "./i18nHooks"
 import { auditEn, auditZh } from "./i18nAudit"
+import { deliveryEn, deliveryZh } from "./i18nDelivery"
 export type Lang = "zh" | "en"
 const dict = {
-  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...capabilitiesZh, ...hooksZh, ...auditZh,
+  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...capabilitiesZh, ...hooksZh, ...auditZh, ...deliveryZh,
     "tab.model": "模型",
     "tab.agent": "Agent",
     "tab.security": "权限",
@@ -456,7 +457,7 @@ const dict = {
     "msg.regenerate": "重新生成这条回复",
     "msg.feedbackUp": "这条回复有帮助",
     "msg.feedbackDown": "这条回复没帮助",
-    "rightPanel.title": "工作台（文件 / 代码 / 变更 / 终端 / 网页 / 运行）",
+    "rightPanel.title": "工作台（文件 / 代码 / 变更 / 终端 / 网页 / 运行 / 交付）",
     "rightPanel.emptyDir": "这个目录是空的",
     "rightPanel.emptyDirHint": "让 Spark 写第一个文件，或从左侧对话里的产物直接打开。",
     "rightPanel.openInNewTab": "新窗口打开",
@@ -778,7 +779,7 @@ const dict = {
     "tool.truncated": "（截断 {n} 字符）",
   },
 
-  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...capabilitiesEn, ...hooksEn, ...auditEn,
+  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...capabilitiesEn, ...hooksEn, ...auditEn, ...deliveryEn,
     "tab.model": "Model",
     "tab.agent": "Agent",
     "tab.security": "Security",
@@ -1230,7 +1231,7 @@ const dict = {
     "msg.regenerate": "Regenerate this reply",
     "msg.feedbackUp": "This reply was helpful",
     "msg.feedbackDown": "This reply was not helpful",
-    "rightPanel.title": "Workbench (files / code / changes / terminal / web / run)",
+    "rightPanel.title": "Workbench (files / code / changes / terminal / web / run / delivery)",
     "rightPanel.expand": "Expand right panel",
     "rightPanel.emptyDir": "This directory is empty",
     "rightPanel.emptyDirHint": "Ask Spark to write the first file, or open an artifact straight from the chat.",

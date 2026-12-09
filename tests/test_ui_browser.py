@@ -277,7 +277,7 @@ def test_send_message_and_tool_call(page) -> None:
 
 def test_file_tree_and_preview(page) -> None:
     page, _base = page
-    page.get_by_title("工作台（文件 / 代码 / 变更 / 终端 / 网页 / 运行）").click()
+    page.get_by_title("工作台（文件 / 代码 / 变更 / 终端 / 网页 / 运行 / 交付）").click()
     page.wait_for_timeout(500)
     workbench = page.get_by_test_id("workbench")
     readme = workbench.get_by_role("button").filter(has_text="README.md").first
@@ -350,19 +350,21 @@ def test_office_workbench_renders(tmp_path: Path) -> None:
         assert meeting.status_code == 201
 
 
-def test_workbench_six_tabs_render(page) -> None:
-    """Workbench is one surface with six stable tabs; none may be blank."""
+def test_workbench_seven_tabs_render(page) -> None:
+    """Workbench is one surface with seven stable tabs; none may be blank."""
     page, _base = page
     _open_tool(page, "文件查看器")
     workbench = page.get_by_test_id("workbench")
     assert workbench.count() == 1
-    for label in ("文件", "代码", "变更", "终端", "网页", "运行"):
+    for label in ("文件", "代码", "变更", "终端", "网页", "运行", "交付"):
         button = workbench.get_by_title(label, exact=True).first
         assert button.count() >= 1, label
         button.click()
         page.wait_for_timeout(400)
         # The panel body must still be present after the lazy tab loads.
         assert workbench.is_visible(), label
+        if label == "交付":
+            assert workbench.get_by_test_id("delivery-panel").is_visible()
 
 
 def test_composer_vim_keys_are_real(page) -> None:

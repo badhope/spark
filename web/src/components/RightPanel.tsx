@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { fetchFsTree, type FsEntry } from "../api"
 import { ChangesPanel } from "./ChangesPanel"
-import { IconChevronRight, IconCommand, IconFile, IconFileDiff, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
+import { IconArchive, IconChevronRight, IconCommand, IconFile, IconFileDiff, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
 import CodePanel from "./CodePanel"
 import RunPanel from "./RunPanel"
+import DeliveryPanel from "./DeliveryPanel"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { MVP_WORKBENCH_TABS } from "../mvp"
@@ -14,7 +15,7 @@ const TerminalPanel = lazy(() => import("./TerminalPanel"))
 const BrowserPanel = lazy(() => import("./BrowserPanel"))
 
 
-/** 右侧工作台：文件、代码、变更、终端、实时浏览器与本地运行记录。 */
+/** 右侧工作台：文件、代码、变更、终端、实时浏览器、本地运行记录与交付账本。 */
 export const RightPanel = () => {
   const open = useUiStore((s) => s.rightPanelOpen)
   const setOpen = useUiStore((s) => s.setRightPanelOpen)
@@ -125,7 +126,7 @@ export const RightPanel = () => {
         aria-label={t("rightPanel.title", lang)}
         className={cls(
           "fixed inset-y-0 right-0 z-40 flex w-[min(92vw,380px)] shrink-0 flex-col border-l border-line bg-panel shadow-2xl lg:static lg:z-auto",
-          tab === "terminal" || tab === "code" || tab === "run" ? "lg:w-[500px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
+          tab === "terminal" || tab === "code" || tab === "run" || tab === "delivery" ? "lg:w-[500px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
           "lg:shadow-none",
         )}
       >
@@ -141,6 +142,7 @@ export const RightPanel = () => {
               ["terminal", "workbench.terminal", <IconTerminal key="t" size={13} />],
               ["browser", "workbench.browser", <IconGlobe key="b" size={13} />],
               ["run", "workbench.run", <IconCommand key="r" size={13} />],
+              ["delivery", "workbench.delivery", <IconArchive key="d" size={13} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -269,6 +271,8 @@ export const RightPanel = () => {
       {tab === "code" && <CodePanel initialPath={codePath} onPathChange={setCodePath} />}
 
       {tab === "run" && <RunPanel />}
+
+      {tab === "delivery" && <DeliveryPanel active />}
 
       {tab === "changes" && <ChangesPanel active />}
 

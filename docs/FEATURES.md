@@ -69,7 +69,7 @@
 | 手机端布局（RC-03） | `web/src/components/MobileShell.tsx` + `useIsMobile.ts` + `App.tsx` | <768px 切独立手机壳：审批优先首页固定显示待审批/当前会话/新任务；底部固定首页/对话/新建/设置四栏并处理 `100dvh` 与安全区；审批卡片“查看并审批”进入详情，拒绝/允许两步内完成；对话页复用现有 SSE、会话租约与 `Composer`；`Composer` 增加浏览器 `SpeechRecognition` 语音输入，不支持/拒绝/无结果时提示并保留文本输入；`tests/test_ui_a11y.py` 390×844 无横向溢出，`test_ui_browser.py` 交互回归通过 |
 | 手机/PWA 入口 | `web/public/manifest.webmanifest` + `web/index.html` + `web/public/sw.js` | 可安装的 standalone manifest、192/512 图标、apple-touch-icon；普通访问也注册 `sw.js`（scope `/`，只处理 push/notificationclick，不做页面缓存），Chrome `Page.getInstallabilityErrors` 为空 |
 | 能力注册表（只读） | `web/_handlers_capabilities.py` + `web/src/components/CapabilitiesSection.tsx` | 设置→高级底部展示 `GET /api/capabilities` 的脱敏索引：当前会话工具、工作区技能、MCP server 的 name/summary/status/参数名；只读，不启停、不返回密钥或技能正文 |
-| 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` | 单一 Workbench 壳，6 个 tab：文件（树）、代码（预览/图片，可直接输入相对路径）、变更（Git 只读状态/diff）、终端（内嵌 PTY）、网页（阅读模式）、运行（本次会话 `!命令` 的本地结果）；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
+| 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` + `GET /api/deliveries` | 单一 Workbench 壳，7 个 tab：文件（树）、代码（预览/图片，可直接输入相对路径）、变更（Git 只读状态/diff）、终端（内嵌 PTY）、网页（阅读模式）、运行（本次会话 `!命令` 的本地结果）、交付（本工作区最近 50 条任务回执：变更文件、验证证据、审批、成本、隐私与检查点，可导出 Markdown 并接受/拒绝；只读展示，不重跑测试）；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
 | 配色主题 | `web/src/theme.ts` + `index.css` | 5 套强调色（Ember/Ocean/Forest/Violet/Mono），与明暗正交 |
 | 代码文档（Repo Wiki） | `wiki.py` + `spark wiki` + 设置→代码文档 | 用 tree-sitter 从源码结构生成本地文档：每个模块一张符号表，行号可核对；按内容哈希增量，可重复可 diff；`--summarize` 才调模型 |
 | 会议录音转写 | `control/audio.py` + `/api/v1/office/audio/transcribe` | faster-whisper 本地 CPU 推理，音频不出机器；返回带时间戳文本，可直接生成纪要；上限 200MB / 3 小时 |
@@ -100,7 +100,7 @@ spark --version           # 版本号（与 pyproject / PyPI 同源）
 | 形态 | 实测方式 | 结果 |
 | --- | --- | --- |
 | TUI | PTY 内启动、键入任务、回车提交、读屏 | 输入 → 工具调用 → 结果渲染 → 回复，全链路可用 |
-| Web | Playwright（Chromium/Chrome/Edge/Firefox/WebKit，支持 Profile 与 CDP） | 设置 5 页（模型/外观/工作区/扩展/系统，页内 16 个细分页签）、30+ 控件、Workbench 5 tab、会话/工具/文件树/终端/命令面板 |
+| Web | Playwright（Chromium/Chrome/Edge/Firefox/WebKit，支持 Profile 与 CDP） | 设置 5 页（模型/外观/工作区/扩展/系统，页内 16 个细分页签）、30+ 控件、Workbench 7 tab、会话/工具/文件树/终端/命令面板 |
 | 桌面 | pywebview + WebView2 | 起服务、加载完整前端、窗口创建 |
 | CLI | `spark exec --json` | NDJSON 事件流，`final` 收尾 |
 | 企业控制面 | 真实 PostgreSQL + Keycloak | OIDC 鉴权、Casbin 授权、会议/报告/审计、全格式导出 |
