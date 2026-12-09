@@ -11,7 +11,7 @@ import { t } from "../i18n"
 import type { KnowledgeDoc, KnowledgeHit } from "../types"
 import { useUiStore } from "../store/uiStore"
 import { IconFile, IconPlus, IconRefresh, IconSearch, IconTrash } from "./icons"
-import { Badge, Button, Field, IconButton, Section, Spinner, TextInput, Toggle, cls } from "./ui"
+import { Badge, Button, Field, IconButton, Section, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 
 function formatBytes(size: number): string {
   if (!Number.isFinite(size) || size <= 0) return "0 B"
@@ -93,7 +93,11 @@ export default function KnowledgeSettings({ lang }: { lang: Lang }) {
   function commitTopK() {
     const next = Math.max(1, Math.min(50, Math.round(Number(topK) || 6)))
     setTopK(next)
-    if (next !== savedTopK) void persistSettings(enabled, next)
+    if (next !== savedTopK) {
+      void persistSettings(enabled, next).then((ok) => {
+        if (!ok) setTopK(savedTopK)
+      })
+    }
   }
 
   async function addPaths() {
@@ -244,14 +248,12 @@ export default function KnowledgeSettings({ lang }: { lang: Lang }) {
 
         <Field label={t("knowledge.add", lang)} hint={t("knowledge.addHint", lang)} htmlFor="knowledge-path">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <TextInput
+            <TextArea
               id="knowledge-path"
               value={pathText}
               onChange={(e) => setPathText(e.target.value)}
               placeholder={t("knowledge.addPlaceholder", lang)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void addPaths()
-              }}
+              rows={2}
             />
             <Button
               variant="soft"

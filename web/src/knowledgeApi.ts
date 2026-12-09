@@ -58,4 +58,3 @@ export async function saveKnowledgeSettings(patch: { enabled?: boolean; top_k?: 
     body: JSON.stringify({ action: "settings", ...patch }),
   }))
 }
-

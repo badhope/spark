@@ -497,7 +497,7 @@ def _knowledge_add(handler: HandlerBase, state, kb, body: dict) -> None:
             errors.append(f"{rel}: not found")
             continue
         try:
-            meta = kb.add_file(target)
+            meta = kb.add_file(target, doc_name=rel)
             added.append(meta.__dict__)
         except ValueError as exc:
             errors.append(f"{rel}: {exc}")
@@ -520,7 +520,12 @@ def _knowledge_search(handler: HandlerBase, state, kb, body: dict) -> None:
 def _knowledge_settings(handler: HandlerBase, state, body: dict) -> None:
     enabled = body.get("enabled")
     top_k = body.get("top_k")
+    if getattr(state, "busy", False):
+        handler._json(409, {"error": "agent is busy"})
+        return
     with state.settings_lock:
+        old_enabled = state.cfg.context.knowledge_enabled
+        old_top_k = state.cfg.context.knowledge_top_k
         if isinstance(enabled, bool):
             state.cfg.context.knowledge_enabled = enabled
         if isinstance(top_k, int) and 1 <= top_k <= 50:
@@ -530,6 +535,12 @@ def _knowledge_settings(handler: HandlerBase, state, body: dict) -> None:
 
             _save_config(state.cfg)
         except Exception as exc:  # aqg: top-level boundary
+            # /api/settings rolls back the in-memory candidate when persistence
+            # fails. This smaller endpoint must keep the same contract, or the
+            # UI would report an error while the next turn already uses the new
+            # value.
+            state.cfg.context.knowledge_enabled = old_enabled
+            state.cfg.context.knowledge_top_k = old_top_k
             handler._json(500, {"error": f"save failed: {exc}"})
             return
         handler._json(

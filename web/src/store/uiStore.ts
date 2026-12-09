@@ -3,20 +3,16 @@ import { getDefaultLang, setDefaultLang, t, type Lang, type TranslationKey } fro
 import type { Palette, Theme } from "../theme"
 import { applyPalette, applyTheme, getStoredPalette, getStoredTheme, initTheme } from "../theme"
 import type { CheckpointRow } from "../api"
+import type { MVP_SETTINGS_TABS, MVP_WORKBENCH_TABS } from "../mvp"
 
-export type WorkbenchTab = "files" | "code" | "changes" | "terminal" | "browser" | "run"
+// The manifest is the single source; adding a tab there must not require a
+// second hand-maintained union here.
+export type WorkbenchTab = (typeof MVP_WORKBENCH_TABS)[number]
 
 /** Conversation-first surfaces. There is no separate overview/projects/sessions page. */
 export type PlatformPage = "chat" | "profile"
 
-export type SettingsTab =
-  | "model"
-  | "agent"
-  | "display"
-  | "shortcuts"
-  | "security"
-  | "mcp"
-  | "advanced"
+export type SettingsTab = (typeof MVP_SETTINGS_TABS)[number]
 
 export interface ToastItem {
   id: number

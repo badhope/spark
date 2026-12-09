@@ -36,7 +36,7 @@
 | `GET` | `/api/push/status` | Web Push 状态：`available` / `public_key` / `subscriptions` / `devices` |
 | `GET` | `/api/queue` | 空闲任务队列：`paused` / 各状态计数 / 最近 50 条任务 |
 | `GET` | `/api/memory` | 长期记忆：`items` 全量、`search?q=关键词` 检索（带 score）、`stats` 统计 |
-| `GET` | `/api/capabilities` | 只读能力注册表：`tools` / `skills` / `mcp` 的名称、用途、启用状态、来源与安全参数摘要；不返回 MCP env/header、技能正文、绝对路径或密钥 |
+| `GET` | `/api/capabilities` | 只读能力注册表：`{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`；`scope/source` 按实际来源区分会话工具、工作区技能、用户/全局技能与配置 MCP；不返回 MCP env/header、技能正文、绝对路径或密钥 |
 | `GET` | `/api/sessions` | 当前工作目录的会话列表（最近 50 条）+ `current` 会话 id |
 | `GET` | `/api/session/lease` | 当前会话的租约：`caller` / `lease.owner` / `expires_in`；设备可读 |
 | `GET` | `/api/checkpoints` | 当前会话的检查点列表 |
@@ -77,6 +77,7 @@
 | `POST` | `/api/checkpoints/rollback` | `{checkpoint_id}` | 回滚到检查点（恢复工作区文件 + 对话历史） |
 | `POST` | `/api/messages/truncate` | `{message_id, restore_files?}` | 消息级 undo：删除该消息及其后全部消息。`restore_files: true` 时一并把工作区恢复到该消息之前最近的检查点；没有可用快照时返回 `files_restored: false` + `restore_reason`，不假装还原过 |
 | `POST` | `/api/settings` | provider/agent/context/memory/hooks/mcp_servers/replay/updater 各节 | 保存设置并重建 AgentLoop；部分字段校验失败返回 `400` 且不落盘，agent 忙 `409`；缺省字段通常保持现状（切换目标时凭据池例外） |
+| `POST` | `/api/knowledge` | `{action:list/add/delete/search/settings}` | 知识库：list 当前文档；add 传工作区相对路径（支持多行/逗号分隔）；delete 按 id；search 试检索；settings 即时保存 `knowledge_enabled`/`knowledge_top_k`（与 `/api/settings` 的 `context` 同字段；失败回滚，agent 忙 `409`） |
 | `POST` | `/api/inline_edit` | `{path, selected, instruction, mode?, start_line?, end_line?}` | 单次内联编辑/下一编辑建议（`mode=edit` 需 `selected`，`nes` 只需光标上下文）；返回 `{ok,text,changed,latency_ms,base_sha256}`，不写盘；仅本机或 `device_admin` |
 | `POST` | `/api/inline_edit/apply` | `{path, selected, replacement, base_sha256}` | 显式应用内联预览：`base_sha256` 必须匹配当前文件，`selected` 必须在文件里唯一出现，否则 `409`；成功写回并返回 unified diff |
 | `POST` | `/api/plugins` | `{action, name?, require_signature?}` | `enable` / `disable` / `policy`；`policy` 写 `[plugins].require_signature`，仅本机或 `device_admin`，开启后未签名插件 enable 返回 `400` |

@@ -29,7 +29,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `GET` | `/api/models` | Model profiles with `active`, `testable`, `api_key_env`, `api_keys_count`, `fallback_models` and `small_model`; never returns key plaintext; demo backup profile is hidden |
 | `GET` | `/api/agents_md` | Reads the AGENTS.md inside the workdir |
 | `GET` | `/api/memory` | Long-term memory: `items`, `search?q=` hits with score, `stats` |
-| `GET` | `/api/capabilities` | Read-only capability registry: name, summary, enabled/status, source and safe parameter summary for tools, skills and MCP servers. No MCP env/headers, skill bodies, absolute paths or keys |
+| `GET` | `/api/capabilities` | Read-only capability registry: `{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`. `scope/source` distinguish session tools, workspace skills, user/global skills and configured MCP servers. No MCP env/headers, skill bodies, absolute paths or keys |
 | `GET` | `/api/sessions` | Sessions for the current workdir (latest 50) + `current` id |
 | `GET` | `/api/session/lease` | Current session lease: `caller` / `lease.owner` / `expires_in`; readable by devices |
 | `GET` | `/api/checkpoints` | Checkpoint list for the current session |
@@ -57,6 +57,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `POST` | `/api/sessions/switch` | `{session_id}` | Switch sessions and return the message history |
 | `POST` | `/api/checkpoints/rollback` | `{checkpoint_id}` | Roll back to a checkpoint (restores workdir files + history) |
 | `POST` | `/api/settings` | provider/agent/context/memory/hooks/mcp_servers/replay/updater sections | Save settings and rebuild the AgentLoop; `400` without persisting on validation failures, `409` while busy; omitted fields usually remain unchanged (except the pool when changing target) |
+| `POST` | `/api/knowledge` | `{action:list/add/delete/search/settings}` | Knowledge base: list docs; add workspace-relative paths (newline/comma separated); delete by id; search preview; settings live-saves `knowledge_enabled`/`knowledge_top_k` (same fields as `/api/settings` `context`; rolls back on failure, `409` while the agent is busy) |
 | `POST` | `/api/test` | `{base_url, model, api_key?, rounds?}` | Probe the model endpoint (refuses to send the stored credential to a different host) |
 | `POST` | `/api/models/discover` | `{base_url, api_key?}` | List models from an OpenAI-compatible endpoint; returns ids, context/max-output when advertised, and listing latency. Cross-origin calls also require an explicit key |
 

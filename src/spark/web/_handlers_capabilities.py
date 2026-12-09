@@ -32,13 +32,35 @@ def _summary(value: Any, fallback: str) -> str:
     return text[:_MAX_SUMMARY]
 
 
+def _schema_name(schema: dict[str, Any]) -> str:
+    fn = schema.get("function") if isinstance(schema, dict) else None
+    if not isinstance(fn, dict):
+        return ""
+    return str(fn.get("name") or "").strip()
+
+
+def _skill_origin(path: Path, workdir: Path) -> tuple[str, str]:
+    """Return (scope, source) from the path that discovery actually read."""
+    resolved = path.resolve()
+    try:
+        resolved.relative_to(workdir.resolve())
+        return "workspace", "project"
+    except ValueError:
+        pass
+    try:
+        resolved.relative_to((Path.home() / ".claude" / "skills").resolve())
+        return "user", "claude"
+    except ValueError:
+        return "global", "local"
+
+
 def _tool_items(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for schema in schemas:
         fn = schema.get("function") if isinstance(schema, dict) else None
         if not isinstance(fn, dict):
             continue
-        name = str(fn.get("name") or "").strip()
+        name = _schema_name(schema)
         if not name or name.startswith("mcp__"):
             # Individual MCP tools belong to their server capability; listing
             # both levels would duplicate the same surface in the UI.
@@ -54,8 +76,8 @@ def _tool_items(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "name": name,
                 "summary": _summary(fn.get("description"), name),
                 "enabled": True,
-                "scope": "global",
-                "source": "builtin",
+                "scope": "session",
+                "source": "registry",
                 "status": "ready",
                 "config": {
                     "parameters": sorted(str(key) for key in properties),
@@ -76,6 +98,7 @@ def _skill_items(workdir: Path) -> list[dict[str, Any]]:
         return []
     items: list[dict[str, Any]] = []
     for skill in skills:
+        scope, source = _skill_origin(skill.path, workdir)
         items.append(
             {
                 "id": f"skill:{skill.name}",
@@ -83,8 +106,8 @@ def _skill_items(workdir: Path) -> list[dict[str, Any]]:
                 "name": skill.name,
                 "summary": _summary(skill.description or skill.when_to_use, skill.name),
                 "enabled": True,
-                "scope": "workspace",
-                "source": "local",
+                "scope": scope,
+                "source": source,
                 "status": "ready",
                 "config": {},
                 "triggers": [skill.name],
@@ -109,16 +132,14 @@ def _mcp_items(state: Any, schemas: list[dict[str, Any]]) -> list[dict[str, Any]
             status = "disabled"
         elif name in connected:
             status = "ready"
-        elif any(name in str(error) for error in errors):
+        elif any(str(error).startswith(f"MCP {name} failed") for error in errors):
             status = "error"
         else:
             status = "connecting"
         tool_count = sum(
             1
             for schema in schemas
-            if str((schema.get("function") or {}).get("name") or "").startswith(
-                f"mcp__{name}__"
-            )
+            if _schema_name(schema).startswith(f"mcp__{name}__")
         )
         items.append(
             {
@@ -128,7 +149,7 @@ def _mcp_items(state: Any, schemas: list[dict[str, Any]]) -> list[dict[str, Any]
                 "summary": f"{getattr(server, 'transport', 'stdio') or 'stdio'} MCP server",
                 "enabled": True,
                 "scope": "global",
-                "source": "local",
+                "source": "config",
                 "status": status,
                 "config": {
                     "transport": str(getattr(server, "transport", "stdio") or "stdio"),
@@ -148,23 +169,15 @@ def _mcp_items(state: Any, schemas: list[dict[str, Any]]) -> list[dict[str, Any]
 
 
 def _live_schemas(state: Any) -> list[dict[str, Any]]:
+    # The live loop owns plugins, MCP registrations and the session tool preset.
+    # A freshly built registry would look similar but report a different surface;
+    # returning an empty list is truthful until the runtime exists.
     loop = getattr(state, "loop", None)
     registry = getattr(loop, "registry", None)
-    if registry is not None:
-        try:
-            return list(registry.schemas())
-        except Exception:
-            return []
-    # A freshly-opened session may not have built its loop yet. Constructing a
-    # registry is lazy and does not start MCP/LSP, but it does need a sandbox.
-    sandbox = getattr(state, "sandbox", None)
-    cfg = getattr(state, "cfg", None)
-    if sandbox is None or cfg is None:
+    if registry is None:
         return []
     try:
-        from spark.tools.registry import ToolContext, ToolRegistry
-
-        return list(ToolRegistry(ToolContext(sandbox=sandbox, config=cfg)).schemas())
+        return list(registry.schemas())
     except Exception:
         return []
 

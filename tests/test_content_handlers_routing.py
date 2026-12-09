@@ -201,6 +201,21 @@ class TestKnowledgeEndpoint:
         assert code == 200 and body["hits"]
         assert body["hits"][0]["doc_name"] == "spec.md"
 
+    def test_add_same_basename_different_dirs_keeps_both(self, state) -> None:
+        (state.workdir / "a").mkdir()
+        (state.workdir / "b").mkdir()
+        (state.workdir / "a" / "readme.md").write_text("alpha unique", encoding="utf-8")
+        (state.workdir / "b" / "readme.md").write_text("beta unique", encoding="utf-8")
+        code, body = call(
+            _handle_knowledge,
+            state,
+            {"action": "add", "paths": ["a/readme.md", "b/readme.md"]},
+        )
+        assert code == 200
+        assert {item["name"] for item in body["items"]} == {"a/readme.md", "b/readme.md"}
+        _, hits = call(_handle_knowledge, state, {"action": "search", "query": "alpha"})
+        assert hits["hits"][0]["doc_name"] == "a/readme.md"
+
     def test_add_requires_paths(self, state) -> None:
         code, _ = call(_handle_knowledge, state, {"action": "add", "paths": []})
         assert code == 400
@@ -242,6 +257,22 @@ class TestKnowledgeEndpoint:
         assert code == 200
         assert body["enabled"] is False and body["top_k"] == 12
         assert state.cfg.context.knowledge_enabled is False
+
+    def test_settings_save_failure_restores_memory_values(self, state, monkeypatch) -> None:
+        old_enabled = state.cfg.context.knowledge_enabled
+        old_top_k = state.cfg.context.knowledge_top_k
+
+        def fail(_cfg: Any) -> None:
+            raise OSError("disk full")
+
+        monkeypatch.setattr("spark.web._handlers_common._save_config", fail)
+        code, body = call(
+            _handle_knowledge, state, {"action": "settings", "enabled": False, "top_k": 12}
+        )
+        assert code == 500
+        assert "save failed" in body["error"]
+        assert state.cfg.context.knowledge_enabled is old_enabled
+        assert state.cfg.context.knowledge_top_k == old_top_k
 
     def test_settings_clamps_top_k(self, state) -> None:
         code, body = call(_handle_knowledge, state, {"action": "settings", "top_k": 999})

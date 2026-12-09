@@ -8,6 +8,7 @@ import { McpRegistryModal } from "./McpRegistryModal"
 import KnowledgeSettings from "./KnowledgeSettings"
 import MemorySettings from "./MemorySettings"
 import HealthSection from "./HealthSection"
+import CapabilitiesSection from "./CapabilitiesSection"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
@@ -15,7 +16,7 @@ import { IconBrain, IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
-import { useUiStore } from "../store/uiStore"
+import { useUiStore, type SettingsTab } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
 import { notificationsEnabled, notificationPermission, requestNotificationPermission, setNotificationsEnabled } from "../notify"
 
@@ -46,16 +47,7 @@ const HOOK_EVENTS = [
   "turn_error", "provider_error",
 ]
 
-type Tab =
-  | "model"
-  | "agent"
-  | "memory"
-  | "knowledge"
-  | "security"
-  | "display"
-  | "shortcuts"
-  | "mcp"
-  | "advanced"
+type Tab = SettingsTab
 
 const TAB_GROUPS: {
   key: string
@@ -131,7 +123,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const lang = useUiStore((s) => s.lang)
   const setLang = useUiStore((s) => s.setLang)
   const requestedTab = useUiStore((s) => s.settingsTab)
-  const [tab, setTab] = useState<Tab>((requestedTab as Tab) || "model")
+  const [tab, setTab] = useState<SettingsTab>(requestedTab || "model")
   const [settingsQuery, setSettingsQuery] = useState("")
   const activeGroup = TAB_GROUPS.find((group) => group.tabs.some((item) => item.key === tab)) ?? TAB_GROUPS[0]
   // MVP 1.0: hidden tabs must not remain reachable through deep links or stale localStorage.
@@ -1702,6 +1694,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </div>
                 </section>
               )}
+
+              <CapabilitiesSection lang={lang} />
 
               <HealthSection lang={lang} />
             </div>

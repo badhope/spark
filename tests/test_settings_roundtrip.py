@@ -390,3 +390,41 @@ def test_memory_panel_roundtrip(live) -> None:
     memory = _get_json(base, "/api/config")["memory"]
     assert memory["top_k"] == 9
     assert memory["capacity"] == 600
+
+
+def test_capability_registry_renders_in_advanced(live) -> None:
+    """The Advanced page consumes /api/capabilities instead of a second read model."""
+    page, _base, _state = live
+    dialog = _open_settings(page)
+    dialog.locator('[data-settings-page="system"]').first.click()
+    dialog.locator('[data-settings-tab="advanced"]').first.click()
+    section = dialog.get_by_test_id("capabilities-section")
+    section.wait_for(state="visible")
+    body = section.inner_text()
+    assert "能力注册表" in body
+    assert "加载失败" not in body
+    assert "工具" in body and "技能" in body and "MCP" in body
+
+
+def test_knowledge_panel_keeps_same_basename_paths(live) -> None:
+    """Importing a/readme.md and b/readme.md must keep both docs, not overwrite."""
+    page, _base, state = live
+    for sub, text in (("a", "alpha unique"), ("b", "beta unique")):
+        folder = Path(state.workdir) / sub
+        folder.mkdir()
+        (folder / "readme.md").write_text(text, encoding="utf-8")
+    dialog = _open_settings(page)
+    dialog.locator('[data-settings-page="model"]').first.click()
+    dialog.locator('[data-settings-tab="knowledge"]:visible').first.click()
+    pane = _content(dialog)
+    pane.locator("#knowledge-path").fill("a/readme.md\nb/readme.md")
+    pane.get_by_role("button", name="加入知识库").click()
+    page.wait_for_timeout(800)
+    body = pane.inner_text()
+    assert "a/readme.md" in body and "b/readme.md" in body, body[:600]
+    pane.locator('input[placeholder*="鉴权接口"]').fill("alpha")
+    pane.get_by_role("button", name="检索").click()
+    page.wait_for_timeout(800)
+    body = pane.inner_text()
+    assert "alpha unique" in body, body[:600]
+    assert "a/readme.md" in body

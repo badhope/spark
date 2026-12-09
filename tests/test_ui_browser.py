@@ -277,7 +277,7 @@ def test_send_message_and_tool_call(page) -> None:
 
 def test_file_tree_and_preview(page) -> None:
     page, _base = page
-    page.get_by_title("工作台（文件 / 变更 / 终端 / 网页）").click()
+    page.get_by_title("工作台（文件 / 代码 / 变更 / 终端 / 网页 / 运行）").click()
     page.wait_for_timeout(500)
     workbench = page.get_by_test_id("workbench")
     readme = workbench.get_by_role("button").filter(has_text="README.md").first

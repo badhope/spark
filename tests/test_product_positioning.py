@@ -60,10 +60,12 @@ def test_canonical_positioning_exists_and_names_the_three_pillars() -> None:
 
 
 def test_mvp_settings_surface_stays_core_only() -> None:
-    """1.4 adds MCP server management; other hidden 0.x tabs must stay out."""
+    """MCP, memory and knowledge are v2.0 surfaces; other 0.x tabs stay out."""
     text = (ROOT / "web/src/components/SettingsModal.tsx").read_text(encoding="utf-8")
     assert 'tab === "mcp"' in text
-    for tab in ("memory", "skills", "prompts", "plugins", "knowledge", "wiki", "project", "automations", "remote", "queue", "debug"):
+    assert 'tab === "memory"' in text
+    assert 'tab === "knowledge"' in text
+    for tab in ("skills", "prompts", "plugins", "wiki", "project", "automations", "remote", "queue", "debug"):
         assert f'tab === "{tab}"' not in text
     for field in ("queue_daily_limit", "queue_workers", "goal_auto_turns"):
         assert field not in text

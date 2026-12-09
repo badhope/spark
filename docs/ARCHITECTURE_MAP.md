@@ -85,7 +85,7 @@
 | `transport` | 21 |
 | `tui` | 3 |
 | `updater` | 1 |
-| `web` | 45 |
+| `web` | 46 |
 | `wiki` | 1 |
 | `workbench` | 1 |
 | `workflow` | 1 |
@@ -435,7 +435,7 @@ graph LR
   n_web -->|4| n_sandbox
   n_web -->|1| n_sanitize
   n_web -->|1| n_semantic_index
-  n_web -->|1| n_skills
+  n_web -->|2| n_skills
   n_web -->|3| n_slash
   n_web -->|1| n_store
   n_web -->|2| n_task_queue

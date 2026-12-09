@@ -82,8 +82,12 @@ def test_capability_registry_aggregates_sources_without_leaking_secrets(tmp_path
     assert handler.body["counts"] == {"tool": 1, "skill": 1, "mcp": 2}
     ids = {item["id"] for item in handler.body["items"]}
     assert ids == {"tool:read_file", "skill:debug", "mcp:github", "mcp:broken"}
-
+    tool = next(item for item in handler.body["items"] if item["id"] == "tool:read_file")
+    assert tool["scope"] == "session" and tool["source"] == "registry"
+    skill = next(item for item in handler.body["items"] if item["id"] == "skill:debug")
+    assert skill["scope"] == "workspace" and skill["source"] == "project"
     github = next(item for item in handler.body["items"] if item["id"] == "mcp:github")
+    assert github["scope"] == "global" and github["source"] == "config"
     assert github["status"] == "ready"
     assert github["config"]["tool_count"] == 1
     broken = next(item for item in handler.body["items"] if item["id"] == "mcp:broken")

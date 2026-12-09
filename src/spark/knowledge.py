@@ -367,11 +367,20 @@ class KnowledgeBase:
 
     # -- 写 ------------------------------------------------------------
 
-    def add_file(self, path: Path) -> DocMeta:
+    def add_file(self, path: Path, *, doc_name: str | None = None) -> DocMeta:
+        """Index one file.
+
+        ``doc_name`` is the logical identity. Callers that accept workspace
+        relative paths must pass that path so two ``README.md`` files in
+        different directories do not silently replace each other; direct
+        callers keep the historical basename default.
+        """
         text = _read_doc(path)
         if text is None:
             raise ValueError(f"unsupported or unreadable file: {path.name}")
-        name = path.name
+        name = (doc_name or path.name).strip()
+        if not name:
+            raise ValueError("document name is empty")
         doc_id = hashlib.sha256(f"{name}:{len(text)}".encode()).hexdigest()[:12]
         pieces = _split_chunks(text)
         if not pieces:

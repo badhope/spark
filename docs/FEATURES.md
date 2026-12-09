@@ -38,7 +38,7 @@
 | 自定义斜杠命令 | `slash.py` + `.spark/commands/*.md` | `/name 参数` 展开为提示词；设置→提示词可管理 |
 | 工作区插件 | `plugins.py` + `spark plugins` | `spark-plugin.json` 校验（permissions/tools/commands/hooks）、本地/git 安装、卸载/备份、Web 本机 enable/disable（远程只读）；`[plugins].enabled` + 对应权限双重 opt-in 后，hook/tool 走独立子进程（超时/无 stdin/环境变量清洗），插件工具以 `plugin__<plugin>__<tool>` 命名空间注册进 ToolRegistry 并走正常审批；插件命令、市场索引、版本检查/升级、`official` bundle 一次装全（成员仍可单独 disable）已接，仓库内 `review-checklist` / `ship-checklist` 为无 hook/tool 权限的官方命令示例 |
 | 长期记忆 | `memory/` | 自动抽取 + 关键词/可选向量检索 + 网页面板管理 |
-| 项目知识库 | `knowledge.py` | 导入文档（md/txt/rst/json/yaml/csv/toml）；BM25 始终可用，开启 `memory.embedding_enabled` 后叠加向量召回并按轮注入只读参考；向量存 `knowledge/<project>/vectors.json` sidecar，embedding 不可用时自动退回 BM25 |
+| 项目知识库 | `knowledge.py` | 导入文档（md/txt/rst/json/yaml/csv/toml，可多行填多个工作区相对路径）；BM25 始终可用，开启 `memory.embedding_enabled` 后叠加向量召回并按轮注入只读参考；向量存 `knowledge/<project>/vectors.json` sidecar，embedding 不可用时自动退回 BM25；文档身份用工作区相对路径，`a/readme.md` 与 `b/readme.md` 不会互相覆盖 |
 | 会话全文检索 | `store.search()` + FTS5 | 侧栏搜索命中聊天正文，结果带片段 |
 | 长上下文压缩 | `core/compact.py` + `core/context_window.py` + `store.search_session_history()` | opencode 5 段结构化摘要（Objective/Important Details/Work State/Next Move/Relevant Files）缺段自动补 `(not provided)` 并告警；摘要按 5 段独立预算，尾部 actionable 段不再被整体裁掉；压缩前 microcompact 只把旧的成功大工具输出换成占位符；`/compact [保留重点]` 在 Web/TUI/CLI 均可手动触发；压缩后回填最近 5 个读写文件（30 分钟 TTL、24k 字符上限）；超大工具输出落盘 `.spark/tool-outputs`（0600，7 天/200 份清理）并在上下文中只留预览指针；压缩后仍按当前问题在 `compact_from` 之前做会话内有界召回；小窗口工具 schema 按 55% 预算裁剪，40 回合压缩基准见 `tests/test_context_long_task.py` |
 | 回滚 | `core/checkpoints.py` | 每轮写操作后自动快照，可整体回滚 |
@@ -66,6 +66,7 @@
 | 出站 relay | `relay.py` + `spark relay serve/connect/call` | 本机主动连出中继，远端按 channel/key 调 `/api/*`；普通请求缓冲回传，`{"stream":true}` 走 `/v1/channels/{id}/stream` + HTTP chunked，SSE/审批/工具事件逐块到达；`--channel/--key` 时 relay 根路径代理 `/`、`/assets/*`、`/sw.js`、`/api/*`，配对链接/二维码直接用 relay base URL；单频道自托管，relay key 不下发浏览器 |
 | 手机端布局（RC-03） | `web/src/components/MobileShell.tsx` + `useIsMobile.ts` + `App.tsx` | <768px 切独立手机壳：审批优先首页固定显示待审批/当前会话/新任务；底部固定首页/对话/新建/设置四栏并处理 `100dvh` 与安全区；审批卡片“查看并审批”进入详情，拒绝/允许两步内完成；对话页复用现有 SSE、会话租约与 `Composer`；`Composer` 增加浏览器 `SpeechRecognition` 语音输入，不支持/拒绝/无结果时提示并保留文本输入；`tests/test_ui_a11y.py` 390×844 无横向溢出，`test_ui_browser.py` 交互回归通过 |
 | 手机/PWA 入口 | `web/public/manifest.webmanifest` + `web/index.html` + `web/public/sw.js` | 可安装的 standalone manifest、192/512 图标、apple-touch-icon；普通访问也注册 `sw.js`（scope `/`，只处理 push/notificationclick，不做页面缓存），Chrome `Page.getInstallabilityErrors` 为空 |
+| 能力注册表（只读） | `web/_handlers_capabilities.py` + `web/src/components/CapabilitiesSection.tsx` | 设置→高级底部展示 `GET /api/capabilities` 的脱敏索引：当前会话工具、工作区技能、MCP server 的 name/summary/status/参数名；只读，不启停、不返回密钥或技能正文 |
 | 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` | 单一 Workbench 壳，6 个 tab：文件（树）、代码（预览/图片，可直接输入相对路径）、变更（Git 只读状态/diff）、终端（内嵌 PTY）、网页（阅读模式）、运行（本次会话 `!命令` 的本地结果）；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
 | 配色主题 | `web/src/theme.ts` + `index.css` | 5 套强调色（Ember/Ocean/Forest/Violet/Mono），与明暗正交 |
 | 代码文档（Repo Wiki） | `wiki.py` + `spark wiki` + 设置→代码文档 | 用 tree-sitter 从源码结构生成本地文档：每个模块一张符号表，行号可核对；按内容哈希增量，可重复可 diff；`--summarize` 才调模型 |

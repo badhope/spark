@@ -68,7 +68,8 @@ def test_mvp_settings_save_does_not_resend_removed_surfaces() -> None:
     src = _read("components/SettingsModal.tsx")
     save = src[src.index("async function handleSave()"):src.index("async function handleTest()")]
     assert "mcp_servers" in save
-    for key in ("queue_daily_limit", "goal_auto_turns", "embedding_api_key", "agents_md", "workdir_only"):
+    # 记忆 Tab 是已接回的保存面，embedding_api_key 不再是隐藏字段；其余仍未接回。
+    for key in ("queue_daily_limit", "goal_auto_turns", "agents_md", "workdir_only"):
         assert key not in save
 
 
@@ -120,9 +121,13 @@ def test_zh_and_en_dictionaries_stay_key_identical() -> None:
 
 def test_every_t_call_resolves_to_a_real_key() -> None:
     """`t("some.key")` with a missing key renders the key itself, not a fallback."""
-    src = _read("i18n.ts")
-    zh_block = src[src.index("  zh: {"): src.index("\n\n  en: {")]
-    known = set(re.findall(r'"([a-zA-Z][\w.]*)":', zh_block))
+    # i18n.ts merges domain sub-dictionaries into zh/en at build time. Read all
+    # i18n modules so a key added to a sub-dictionary is not reported missing.
+    known: set[str] = set()
+    for path in WEB.glob("i18n*.ts"):
+        known.update(
+            re.findall(r'"([a-zA-Z][\w.]*)":', path.read_text(encoding="utf-8"))
+        )
     used: set[str] = set()
     for path in WEB.rglob("*.tsx"):
         for match in re.finditer(r'\bt\(\s*"([a-zA-Z][\w.]*)"', path.read_text(encoding="utf-8")):
