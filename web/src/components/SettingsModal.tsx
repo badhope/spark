@@ -9,6 +9,7 @@ import KnowledgeSettings from "./KnowledgeSettings"
 import MemorySettings from "./MemorySettings"
 import HooksSettings from "./HooksSettings"
 import HealthSection from "./HealthSection"
+import AuditSection from "./AuditSection"
 import CapabilitiesSection from "./CapabilitiesSection"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
@@ -1594,6 +1595,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
               <CapabilitiesSection lang={lang} />
 
               <HealthSection lang={lang} />
+
+              <AuditSection lang={lang} />
             </div>
           )}
         </div>

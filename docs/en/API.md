@@ -31,6 +31,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `GET` | `/api/memory` | Long-term memory: `items`, `search?q=` hits with score, `stats` |
 | `GET` | `/api/capabilities` | Read-only capability registry: `{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`. `scope/source` distinguish session tools, workspace skills, user/global skills and configured MCP servers. No MCP env/headers, skill bodies, absolute paths or keys |
 | `GET` | `/api/hooks` | User hook list: `{items:[{id,index,event,command,args,name,timeout_sec,on_deny,notify_only,runnable,issues}], events, notify_only}`. `runnable=false` means the runtime `HookRegistry` would silently skip it (unknown event / shell metacharacters); plugin hooks are not included |
+| `GET` | `/api/audit?limit=` | Read-only security audit view: `{ok,enabled,limit,items}`, default 200, max 1000. With no `SPARK_AUDIT_LOG`, `enabled=false` and `items=[]`; entries are already redacted and the log path is never exposed |
 | `GET` | `/api/sessions` | Sessions for the current workdir (latest 50) + `current` id |
 | `GET` | `/api/session/lease` | Current session lease: `caller` / `lease.owner` / `expires_in`; readable by devices |
 | `GET` | `/api/checkpoints` | Checkpoint list for the current session |

@@ -6,8 +6,16 @@ import { useAuthStore } from "../store/authStore"
 import { ContextMeter } from "./ContextMeter"
 import { HeaderToolsMenu } from "./HeaderToolsMenu"
 import { IconButton, cls } from "./ui"
-import { IconCommand, IconHelp, IconMenu } from "./icons"
-import { t, type Lang } from "../i18n"
+import { IconCommand, IconHelp, IconMenu, IconShield } from "./icons"
+import { t, type Lang, type TranslationKey } from "../i18n"
+
+const APPROVAL_LABELS: Record<string, TranslationKey> = {
+  suggest: "approval.mode.suggest",
+  "auto-edit": "approval.mode.autoEdit",
+  "plan-only": "approval.mode.planOnly",
+  "approve-plan": "approval.mode.approvePlan",
+  "full-auto": "approval.mode.fullAuto",
+}
 
 export const Header = memo(function Header() {
   const status = useSessionStore((s) => s.status)
@@ -24,6 +32,8 @@ export const Header = memo(function Header() {
 
   const sessions = useSessionStore((s) => s.sessions)
   const title = (status && status.session_id && sessionTitle(lang, sessions, status.session_id)) || t("common.newChat", lang)
+  const approvalKey = status?.approval ? APPROVAL_LABELS[status.approval] : undefined
+  const approvalLabel = approvalKey ? t(approvalKey, lang) : status?.approval
 
   return (
     <header className="app-header glass flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 sm:px-3">
@@ -43,6 +53,17 @@ export const Header = memo(function Header() {
               <span className="h-1.5 w-1.5 rounded-full bg-warn breathe" />
               {t("header.demo", lang)}
             </span>
+          )}
+          {!isMember && approvalLabel && (
+            <button
+              type="button"
+              onClick={() => openSettingsAt("security")}
+              title={t("header.permission", lang, { mode: approvalLabel })}
+              className="hidden shrink-0 items-center gap-1 rounded-full border border-line bg-panel2 px-1.5 py-0.5 text-[10px] text-ink3 transition-colors hover:border-line2 hover:text-ink sm:inline-flex"
+            >
+              <IconShield size={11} className="text-accent" />
+              {approvalLabel}
+            </button>
           )}
         </div>
         {!isMember && status?.workdir && (

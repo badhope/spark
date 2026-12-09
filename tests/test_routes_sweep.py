@@ -104,7 +104,7 @@ GET_ROUTES = [
     "/api/history",
     "/api/fs/tree",
     "/api/git/changes",
-    "/api/diagnostics",
+    "/api/audit", "/api/diagnostics",
     "/api/providers/presets",
 ]
 

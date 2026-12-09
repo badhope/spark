@@ -38,6 +38,7 @@
 | `GET` | `/api/memory` | 长期记忆：`items` 全量、`search?q=关键词` 检索（带 score）、`stats` 统计 |
 | `GET` | `/api/capabilities` | 只读能力注册表：`{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`；`scope/source` 按实际来源区分会话工具、工作区技能、用户/全局技能与配置 MCP；不返回 MCP env/header、技能正文、绝对路径或密钥 |
 | `GET` | `/api/hooks` | 用户钩子列表：`{items:[{id,index,event,command,args,name,timeout_sec,on_deny,notify_only,runnable,issues}], events, notify_only}`；`runnable=false` 表示运行时 `HookRegistry` 会静默跳过（未知事件/含 shell 元字符等）；插件钩子不在此列表 |
+| `GET` | `/api/audit?limit=` | 安全审计只读视图：`{ok,enabled,limit,items}`，默认 200、最多 1000；不开 `SPARK_AUDIT_LOG` 时 `enabled=false`、`items=[]`；返回已脱敏记录，不暴露日志路径 |
 | `GET` | `/api/sessions` | 当前工作目录的会话列表（最近 50 条）+ `current` 会话 id |
 | `GET` | `/api/session/lease` | 当前会话的租约：`caller` / `lease.owner` / `expires_in`；设备可读 |
 | `GET` | `/api/checkpoints` | 当前会话的检查点列表 |

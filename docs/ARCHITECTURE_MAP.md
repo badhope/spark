@@ -85,7 +85,7 @@
 | `transport` | 21 |
 | `tui` | 3 |
 | `updater` | 1 |
-| `web` | 47 |
+| `web` | 48 |
 | `wiki` | 1 |
 | `workbench` | 1 |
 | `workflow` | 1 |

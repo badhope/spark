@@ -44,6 +44,7 @@ from spark.web.remote_api import (
 if TYPE_CHECKING:
     from spark.providers.routing import Budget, TaskType
 from spark.web._handlers_hooks import handle_hooks, handle_hooks_get
+from spark.web._handlers_audit import handle_audit_get
 from spark.web._handlers_workbench import (
     handle_code_index_build,
     handle_code_index_get,
@@ -859,6 +860,9 @@ def build_handler_class(html: str):
                 return
             if path == "/api/session/lease":
                 _handle_session_lease(self, {})
+                return
+            if path == "/api/audit":
+                handle_audit_get(self)
                 return
             if path == "/api/diagnostics":
                 _handle_diagnostics(self, {})

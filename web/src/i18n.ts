@@ -3,9 +3,10 @@ import { memoryEn, memoryZh } from "./i18nMemory"
 import { workbenchEn, workbenchZh } from "./i18nWorkbench"
 import { capabilitiesEn, capabilitiesZh } from "./i18nCapabilities"
 import { hooksEn, hooksZh } from "./i18nHooks"
+import { auditEn, auditZh } from "./i18nAudit"
 export type Lang = "zh" | "en"
 const dict = {
-  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...capabilitiesZh, ...hooksZh,
+  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...capabilitiesZh, ...hooksZh, ...auditZh,
     "tab.model": "模型",
     "tab.agent": "Agent",
     "tab.security": "权限",
@@ -113,6 +114,8 @@ const dict = {
     "chat.elapsed": "本轮耗时",
     "chat.elapsedShort": "耗时",
     "chat.usage": "本轮 token 用量",
+    "chat.toolTrace": "工具 {n}",
+    "chat.toolTraceFail": "失败 {n}",
     "sidebar.fork": "从此会话分叉",
     "sidebar.checkpoint": "检查点回滚",
     "common.removeImage": "移除图片",
@@ -713,6 +716,7 @@ const dict = {
     "header.toggleSidebar": "切换侧边栏",
     "header.tools": "工具",
     "header.demo": "演示模式",
+    "header.permission": "权限：{mode}（点击查看设置）",
     "markdown.codeBlock": "代码块，可滚动",
     "markdown.diffBlock": "代码差异，可滚动",
     "plan.title": "任务计划",
@@ -774,7 +778,7 @@ const dict = {
     "tool.truncated": "（截断 {n} 字符）",
   },
 
-  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...capabilitiesEn, ...hooksEn,
+  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...capabilitiesEn, ...hooksEn, ...auditEn,
     "tab.model": "Model",
     "tab.agent": "Agent",
     "tab.security": "Security",
@@ -884,6 +888,8 @@ const dict = {
     "chat.elapsed": "Turn duration",
     "chat.elapsedShort": "Took",
     "chat.usage": "Token usage for this turn",
+    "chat.toolTrace": "Tools {n}",
+    "chat.toolTraceFail": "Failed {n}",
     "sidebar.fork": "Fork this session",
     "sidebar.checkpoint": "Checkpoint rollback",
     "common.removeImage": "Remove Image",
@@ -1484,6 +1490,7 @@ const dict = {
     "header.toggleSidebar": "Toggle sidebar",
     "header.tools": "Tools",
     "header.demo": "Demo mode",
+    "header.permission": "Permission: {mode} (click to view settings)",
     "markdown.codeBlock": "Code block, scrollable",
     "markdown.diffBlock": "Diff block, scrollable",
     "plan.title": "Task Plan",

@@ -1,4 +1,4 @@
-import { memo, useState } from "react"
+import { memo, useEffect, useState } from "react"
 import type { SubtaskTrace, ToolCallState } from "../store/chatStore"
 import { cls, formatElapsed, Spinner } from "./ui"
 import { IconCheck, IconChevronRight, IconClock, IconCommand, IconCopy, IconFile, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
@@ -174,6 +174,11 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
   const { name, status, arguments: args, durationMs } = tool
   const running = status === "running"
   const waiting = status === "waiting"
+  const failed = status === "error" || status === "denied" || status === "blocked"
+  // 失败/拒绝/拦截时直接摊开参数与结果；用户手动收起后不会反复弹开。
+  useEffect(() => {
+    if (failed) setOpen(true)
+  }, [failed, tool.id])
   const resultText = resultTextOf(tool)
   const kind = toolKind(name, resultText)
   const imageUrls = imageUrlsOf(tool)

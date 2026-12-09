@@ -240,6 +240,8 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
     notices: d?.show_notices ?? true,
   }
   const segments = show.tools && show.plan && show.thinking ? msg.segments : msg.segments.filter((s) => (s.kind === "tool" && !show.tools) || (s.kind === "plan" && !show.plan) || (s.kind === "thinking" && !show.thinking) ? false : true)
+  const toolSegments = segments.filter((s) => s.kind === "tool")
+  const toolFailures = toolSegments.filter((s) => s.kind === "tool" && (s.tool.status === "error" || s.tool.status === "denied" || s.tool.status === "blocked")).length
 
   return (
     <div className="group flex gap-3 py-3.5">
@@ -276,6 +278,12 @@ const AssistantMessage = memo(function AssistantMessage({ msg, actions }: { msg:
             <span className="hidden text-[10px] text-ink3 sm:inline" title={t("chat.usage", lang)}>
               in <span className="font-mono">{formatTokens(msg.usage.input_tokens ?? 0)}</span> · out{" "}
               <span className="font-mono">{formatTokens(msg.usage.output_tokens ?? 0)}</span>
+            </span>
+          )}
+          {!msg.streaming && toolSegments.length > 0 && (
+            <span className="hidden shrink-0 items-center gap-1 text-[10px] text-ink3 sm:inline-flex" title={t("chat.toolTrace", lang, { n: toolSegments.length })}>
+              {t("chat.toolTrace", lang, { n: toolSegments.length })}
+              {toolFailures > 0 && <span className="font-medium text-err">{t("chat.toolTraceFail", lang, { n: toolFailures })}</span>}
             </span>
           )}
           {msg.createdAt !== undefined && (
