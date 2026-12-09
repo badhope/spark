@@ -85,7 +85,7 @@
 | `transport` | 21 |
 | `tui` | 3 |
 | `updater` | 1 |
-| `web` | 46 |
+| `web` | 47 |
 | `wiki` | 1 |
 | `workbench` | 1 |
 | `workflow` | 1 |
@@ -418,10 +418,10 @@ graph LR
   n_web -->|1| n_browser_policy
   n_web -->|1| n_builtin_content
   n_web -->|4| n_capabilities
-  n_web -->|15| n_config
+  n_web -->|16| n_config
   n_web -->|8| n_core
-  n_web -->|4| n_errors
-  n_web -->|1| n_hooks
+  n_web -->|5| n_errors
+  n_web -->|2| n_hooks
   n_web -->|1| n_inline_edit
   n_web -->|1| n_knowledge
   n_web -->|2| n_mcp_metrics

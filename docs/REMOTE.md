@@ -118,7 +118,7 @@ curl -X POST http://127.0.0.1:8899/api/remote/admin \
 - 30 分钟后自动降回 `device`；授权、到期、收回分别写 `device.admin.grant` / `device.admin.expired` / `device.admin.revoke` 审计，管理档期间的每个写请求仍按原路径记审计。
 - 一次配对只能用一次管理档；到期或收回后再次申请会返回 `409`，必须吊销并重新扫码配对。
 - 可改：非 shell 设置（显示、模型、上下文、记忆、知识库、提示词、技能等）与插件启停。
-- 不可改：`agent.approval`、`agent.sandbox_mode`、`agent.network_access`、`agent.extra_dirs`、`agent.protected_paths`、`agent.format_on_write`、`agent.auto_review`、`agent.allowed_tools`、`agent.shell_timeout_sec`，以及 `hooks` / `mcp_servers`。这些字段返回 `403 device_admin_field_denied`，避免用“设置”绕过审批或沙箱。
+- 不可改：`agent.approval`、`agent.sandbox_mode`、`agent.network_access`、`agent.extra_dirs`、`agent.protected_paths`、`agent.format_on_write`、`agent.auto_review`、`agent.allowed_tools`、`agent.shell_timeout_sec`，以及 `hooks` / `mcp_servers`。这些字段返回 `403 device_admin_field_denied`，避免用“设置”绕过审批或沙箱。`POST /api/hooks` 是独立的命令执行配置面，同样只允许本机控制令牌，`device_admin` 也不放行。
 - 插件启停仍会触发插件自身的 permissions 门；管理档只解除“设备不能改插件”的远程限制，不跳过插件清单校验。
 
 ## 反向代理要求

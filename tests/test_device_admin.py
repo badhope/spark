@@ -135,6 +135,12 @@ def test_device_admin_http_boundary_and_reaudit(tmp_path: Path, monkeypatch) -> 
             base, "/api/plugins", {"action": "disable", "name": "missing"}, token=token, host=host
         )
         assert status == 403, body
+        # Hooks execute commands; even device_admin must not reach the write path.
+        status, body = _request(
+            base, "/api/hooks", {"action": "delete", "id": "hook-0"}, token=token, host=host
+        )
+        assert status == 403, body
+        assert "cannot change" in body.get("error", "")
         # Session effort is a chat preference, not a settings mutation: the
         # device reaches the handler and gets 404 for an unknown session.
         status, body = _request(
@@ -193,6 +199,12 @@ def test_device_admin_http_boundary_and_reaudit(tmp_path: Path, monkeypatch) -> 
             status, denied = _request(base, path, body, token=token, host=host)
             assert status == 403, (path, denied)
             assert denied.get("code") == "remote_path_denied"
+
+        status, denied = _request(
+            base, "/api/hooks", {"action": "delete", "id": "hook-0"}, token=token, host=host
+        )
+        assert status == 403, denied
+        assert "cannot change" in denied.get("error", "")
 
         # Force the 30-minute clock past its edge: the next device-list read
         # downgrades the scope and records an expiry audit entry.

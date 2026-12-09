@@ -43,6 +43,7 @@ from spark.web.remote_api import (
 
 if TYPE_CHECKING:
     from spark.providers.routing import Budget, TaskType
+from spark.web._handlers_hooks import handle_hooks, handle_hooks_get
 from spark.web._handlers_workbench import (
     handle_code_index_build,
     handle_code_index_get,
@@ -876,6 +877,9 @@ def build_handler_class(html: str):
                     return
                 self._json(200, schema)
                 return
+            if path == "/api/hooks":
+                handle_hooks_get(self)
+                return
             if path == "/api/config":
                 state.ensure_default_profile()
                 self._json(200, state.full_config())
@@ -1432,6 +1436,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/prompts": _handle_prompts,
     "/api/plugins": _handle_plugins,
     "/api/knowledge": _handle_knowledge,
+    "/api/hooks": handle_hooks,
     "/api/wiki": _handle_wiki,
     "/api/settings": _handle_settings,
     "/api/models/discover": _handle_discover_models,

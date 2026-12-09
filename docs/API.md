@@ -1,7 +1,7 @@
 # Spark HTTP API 参考
 
 > English: [docs/en/API.md](en/API.md)
-> 实现源：`src/spark/web/routes.py`（GET 路由 + POST dispatch 表）、`src/spark/web/_handlers.py`（POST 业务逻辑）。
+> 实现源：`src/spark/web/routes.py`（GET 路由 + POST dispatch 表）、`src/spark/web/_handlers.py`（POST 业务逻辑；钩子见 `_handlers_hooks.py`）。
 
 ## 认证
 
@@ -37,6 +37,7 @@
 | `GET` | `/api/queue` | 空闲任务队列：`paused` / 各状态计数 / 最近 50 条任务 |
 | `GET` | `/api/memory` | 长期记忆：`items` 全量、`search?q=关键词` 检索（带 score）、`stats` 统计 |
 | `GET` | `/api/capabilities` | 只读能力注册表：`{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`；`scope/source` 按实际来源区分会话工具、工作区技能、用户/全局技能与配置 MCP；不返回 MCP env/header、技能正文、绝对路径或密钥 |
+| `GET` | `/api/hooks` | 用户钩子列表：`{items:[{id,index,event,command,args,name,timeout_sec,on_deny,notify_only,runnable,issues}], events, notify_only}`；`runnable=false` 表示运行时 `HookRegistry` 会静默跳过（未知事件/含 shell 元字符等）；插件钩子不在此列表 |
 | `GET` | `/api/sessions` | 当前工作目录的会话列表（最近 50 条）+ `current` 会话 id |
 | `GET` | `/api/session/lease` | 当前会话的租约：`caller` / `lease.owner` / `expires_in`；设备可读 |
 | `GET` | `/api/checkpoints` | 当前会话的检查点列表 |
@@ -77,6 +78,7 @@
 | `POST` | `/api/checkpoints/rollback` | `{checkpoint_id}` | 回滚到检查点（恢复工作区文件 + 对话历史） |
 | `POST` | `/api/messages/truncate` | `{message_id, restore_files?}` | 消息级 undo：删除该消息及其后全部消息。`restore_files: true` 时一并把工作区恢复到该消息之前最近的检查点；没有可用快照时返回 `files_restored: false` + `restore_reason`，不假装还原过 |
 | `POST` | `/api/settings` | provider/agent/context/memory/hooks/mcp_servers/replay/updater 各节 | 保存设置并重建 AgentLoop；部分字段校验失败返回 `400` 且不落盘，agent 忙 `409`；缺省字段通常保持现状（切换目标时凭据池例外） |
+| `POST` | `/api/hooks` | `{action:list/create/update/delete/test, hook?, id?}` | 用户钩子管理（仅本机控制令牌）：create 追加；update 按 `id` 局部合并；delete 按 `id` 删除；test 只做静态干跑，绝不执行命令，返回 `argv`、`notify_only`、`issues`、`executed:false`。写操作 agent 忙 `409`，保存/重建失败回滚（配置类 `SparkError` 返回 `400`，其余 `500`）；每次写落 `hooks_changed` 审计 |
 | `POST` | `/api/knowledge` | `{action:list/add/delete/search/settings}` | 知识库：list 当前文档；add 传工作区相对路径（支持多行/逗号分隔）；delete 按 id；search 试检索；settings 即时保存 `knowledge_enabled`/`knowledge_top_k`（与 `/api/settings` 的 `context` 同字段；失败回滚，agent 忙 `409`） |
 | `POST` | `/api/inline_edit` | `{path, selected, instruction, mode?, start_line?, end_line?}` | 单次内联编辑/下一编辑建议（`mode=edit` 需 `selected`，`nes` 只需光标上下文）；返回 `{ok,text,changed,latency_ms,base_sha256}`，不写盘；仅本机或 `device_admin` |
 | `POST` | `/api/inline_edit/apply` | `{path, selected, replacement, base_sha256}` | 显式应用内联预览：`base_sha256` 必须匹配当前文件，`selected` 必须在文件里唯一出现，否则 `409`；成功写回并返回 unified diff |
@@ -106,6 +108,59 @@
 主要数值边界见 `src/spark/config.py` 的 pydantic `ge`/`le`；hooks 的 `timeout_sec` 则单独转换并钳制到至少 1，空值使用 15。
 
 `api_keys` 提交时整体替换：不要将 GET 返回的掩码重新作为密钥提交；空数组清空。长密钥掩码会暴露首尾各四位。MCP env 默认合并，`env_replace: true` 才整体替换；更改目标时旧 env 不会自动带往新目标。MCP header 的占位符仅在同名服务器和相同 URL 下恢复，否则被丢弃；env 占位符无法安全恢复时返回错误。配置文件中密钥以明文保存，应限制访问。
+
+### `/api/hooks` 契约
+
+`GET /api/hooks` 返回当前用户钩子（不含插件钩子）。`id` 是当前列表位置
+（`hook-0`、`hook-1`……），不是永久主键；删除一条后，后面的 `id` 会前移，
+调用方应以响应里的新列表为准。
+
+```json
+{
+  "items": [
+    {
+      "id": "hook-0",
+      "index": 0,
+      "event": "pre_tool",
+      "command": "python3",
+      "args": ["hook.py"],
+      "name": "guard",
+      "timeout_sec": 15,
+      "on_deny": "block",
+      "notify_only": false,
+      "runnable": true,
+      "issues": []
+    }
+  ],
+  "events": ["turn_start", "pre_tool", "..."],
+  "notify_only": ["approval_needed", "tool_error"]
+}
+```
+
+`POST /api/hooks` 统一用 action 风格（现有 Web 服务器只有 GET/POST，不额外引入
+PATCH/DELETE）：
+
+| action | 请求体 | 语义 |
+| --- | --- | --- |
+| `list` | `{action:"list"}` | 与 GET 相同，包在 `{ok:true,data}` |
+| `create` | `{action:"create",hook:{event,command,args?,name?,timeout_sec?,on_deny?}}` | 追加一条并保存 |
+| `update` | `{action:"update",id,hook:{...}}` | 按 `id` 局部合并；只允许 `event/command/args/name/timeout_sec/on_deny`，缺省字段保持原值 |
+| `delete` | `{action:"delete",id}` | 删除该位置，后面的钩子前移 |
+| `test` | `{action:"test",hook:{...}}` 或 `{action:"test",id}` | 静态干跑：只检查配置，不执行命令 |
+
+写操作使用设置事务：先校验，再替换 `cfg.hooks`、重建当前 AgentLoop（仍会按
+`cfg.plugins.enabled` 重新注册插件钩子），最后 `save_config`。agent 忙返回
+`409`；重建或落盘失败会恢复旧配置和旧 AgentLoop，配置类 `SparkError` 返回
+`400`、其余失败返回 `500`。每次成功写都会记录 `hooks_changed`（action、hook id、event、count），不记录命令参数。
+
+本轮接口只映射现有 `HookConfig`（`event/command/args/name/timeout_sec/on_deny`），
+不引入方案草案里的 `action` / `matcher` / `enabled` 字段；HTTP 或 prompt 动作需要
+先扩展运行时，不能靠这一个配置接口假装支持。
+
+`command` 或任一 `args` 含运行时 `SHELL_METACHARACTERS`（`& | < > ^ % !` 与
+换行/NUL）时，create/update 直接 `400`，不再出现“保存成功但运行时静默跳过”。
+`test` 对可解析的草稿返回 `{valid,runnable,notify_only,blocking,argv,executed:false,would_run,issues}`；
+其中 `executed` 恒为 `false`，`would_run` 只表示静态校验通过、运行时将会注册。
 
 ### `permission_rules` / `approval_profiles` 写接口
 

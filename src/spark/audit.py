@@ -57,6 +57,10 @@ AUDIT_KINDS = frozenset(
         "mcp_settings_changed",
         "mcp_tool_called",
         "mcp_tool_denied",
+        # Hook edits change what runs before/after a tool or turn. The command
+        # itself is not logged; action/event/hook id are enough to trace who
+        # enabled execution and when.
+        "hooks_changed",
     }
 )
 

@@ -1,7 +1,7 @@
 # Spark HTTP API Reference
 
 > 中文：[docs/API.md](../API.md)
-> Implementation source: `src/spark/web/routes.py` (GET routes + POST dispatch table) and `src/spark/web/_handlers.py` (POST handlers).
+> Implementation source: `src/spark/web/routes.py` (GET routes + POST dispatch table), `src/spark/web/_handlers.py` (POST handlers; hooks live in `_handlers_hooks.py`).
 
 ## Authentication
 
@@ -30,6 +30,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `GET` | `/api/agents_md` | Reads the AGENTS.md inside the workdir |
 | `GET` | `/api/memory` | Long-term memory: `items`, `search?q=` hits with score, `stats` |
 | `GET` | `/api/capabilities` | Read-only capability registry: `{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`. `scope/source` distinguish session tools, workspace skills, user/global skills and configured MCP servers. No MCP env/headers, skill bodies, absolute paths or keys |
+| `GET` | `/api/hooks` | User hook list: `{items:[{id,index,event,command,args,name,timeout_sec,on_deny,notify_only,runnable,issues}], events, notify_only}`. `runnable=false` means the runtime `HookRegistry` would silently skip it (unknown event / shell metacharacters); plugin hooks are not included |
 | `GET` | `/api/sessions` | Sessions for the current workdir (latest 50) + `current` id |
 | `GET` | `/api/session/lease` | Current session lease: `caller` / `lease.owner` / `expires_in`; readable by devices |
 | `GET` | `/api/checkpoints` | Checkpoint list for the current session |
@@ -57,6 +58,7 @@ The server listens on `127.0.0.1` only by default (`spark web --host 0.0.0.0` op
 | `POST` | `/api/sessions/switch` | `{session_id}` | Switch sessions and return the message history |
 | `POST` | `/api/checkpoints/rollback` | `{checkpoint_id}` | Roll back to a checkpoint (restores workdir files + history) |
 | `POST` | `/api/settings` | provider/agent/context/memory/hooks/mcp_servers/replay/updater sections | Save settings and rebuild the AgentLoop; `400` without persisting on validation failures, `409` while busy; omitted fields usually remain unchanged (except the pool when changing target) |
+| `POST` | `/api/hooks` | `{action:list/create/update/delete/test, hook?, id?}` | User hook management (local control token only): create appends; update merges by `id`; delete removes by `id`; test is a static dry run that never executes the command and returns `argv`, `notify_only`, `issues` and `executed:false`. Writes return `409` while busy and roll back on save/rebuild failures (config-level `SparkError` returns `400`, otherwise `500`); every write records a `hooks_changed` audit entry |
 | `POST` | `/api/knowledge` | `{action:list/add/delete/search/settings}` | Knowledge base: list docs; add workspace-relative paths (newline/comma separated); delete by id; search preview; settings live-saves `knowledge_enabled`/`knowledge_top_k` (same fields as `/api/settings` `context`; rolls back on failure, `409` while the agent is busy) |
 | `POST` | `/api/test` | `{base_url, model, api_key?, rounds?}` | Probe the model endpoint (refuses to send the stored credential to a different host) |
 | `POST` | `/api/models/discover` | `{base_url, api_key?}` | List models from an OpenAI-compatible endpoint; returns ids, context/max-output when advertised, and listing latency. Cross-origin calls also require an explicit key |
@@ -122,6 +124,62 @@ values are not automatically carried to a changed target. MCP header placeholder
 restored only for the same server name and URL, otherwise dropped; an env placeholder
 that cannot be safely restored produces an error. Config files store secrets in plaintext;
 restrict access.
+
+### `/api/hooks` contract
+
+`GET /api/hooks` returns the current user hooks (plugin hooks are excluded). `id` is
+the current list position (`hook-0`, `hook-1`, …), not a permanent primary key; after
+a delete the following ids shift, so callers should use the returned list.
+
+```json
+{
+  "items": [
+    {
+      "id": "hook-0",
+      "index": 0,
+      "event": "pre_tool",
+      "command": "python3",
+      "args": ["hook.py"],
+      "name": "guard",
+      "timeout_sec": 15,
+      "on_deny": "block",
+      "notify_only": false,
+      "runnable": true,
+      "issues": []
+    }
+  ],
+  "events": ["turn_start", "pre_tool", "..."],
+  "notify_only": ["approval_needed", "tool_error"]
+}
+```
+
+`POST /api/hooks` uses action-style requests (the existing Web server only implements
+GET/POST; no new PATCH/DELETE machinery):
+
+| action | Body | Semantics |
+| --- | --- | --- |
+| `list` | `{action:"list"}` | Same as GET, wrapped in `{ok:true,data}` |
+| `create` | `{action:"create",hook:{event,command,args?,name?,timeout_sec?,on_deny?}}` | Append and persist |
+| `update` | `{action:"update",id,hook:{...}}` | Partial merge by `id`; only `event/command/args/name/timeout_sec/on_deny` are accepted, omitted fields keep their values |
+| `delete` | `{action:"delete",id}` | Remove that position; later hooks shift down |
+| `test` | `{action:"test",hook:{...}}` or `{action:"test",id}` | Static dry run: validates config only, never executes |
+
+Writes follow the settings transaction: validate, replace `cfg.hooks`, rebuild the
+current AgentLoop (plugin hooks are re-registered from `cfg.plugins.enabled`), then
+`save_config`. Busy returns `409`; rebuild or save failures restore the old config and
+AgentLoop and return `500` (a config-level `SparkError` returns `400`). Every successful write records `hooks_changed` (action,
+hook id, event, count) without command arguments.
+
+This interface maps the existing `HookConfig` (`event/command/args/name/timeout_sec/on_deny`)
+only; the draft `action` / `matcher` / `enabled` fields are not introduced. HTTP or
+prompt actions require a runtime extension first; this config API does not pretend to
+support them.
+
+If `command` or any `args` contains the runtime `SHELL_METACHARACTERS`
+(`& | < > ^ % !`, newline/NUL), create/update returns `400` instead of saving a hook
+that the runtime would silently skip. `test` for a parsable draft returns
+`{valid,runnable,notify_only,blocking,argv,executed:false,would_run,issues}`;
+`executed` is always `false`, and `would_run` only means static validation passed.
 
 ### `permission_rules` / `approval_profiles` write API
 

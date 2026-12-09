@@ -37,6 +37,7 @@
 | 项目技能 | `skills.py` + `.spark/skills/*.md` | 放文件即生效，模型按需 `load_skill`；设置→技能可增删改 |
 | 自定义斜杠命令 | `slash.py` + `.spark/commands/*.md` | `/name 参数` 展开为提示词；设置→提示词可管理 |
 | 工作区插件 | `plugins.py` + `spark plugins` | `spark-plugin.json` 校验（permissions/tools/commands/hooks）、本地/git 安装、卸载/备份、Web 本机 enable/disable（远程只读）；`[plugins].enabled` + 对应权限双重 opt-in 后，hook/tool 走独立子进程（超时/无 stdin/环境变量清洗），插件工具以 `plugin__<plugin>__<tool>` 命名空间注册进 ToolRegistry 并走正常审批；插件命令、市场索引、版本检查/升级、`official` bundle 一次装全（成员仍可单独 disable）已接，仓库内 `review-checklist` / `ship-checklist` 为无 hook/tool 权限的官方命令示例 |
+| 钩子配置 API | `web/_handlers_hooks.py` + `GET/POST /api/hooks` | 用户钩子列表与单条增删改（action 风格 create/update/delete）、静态干跑 test；`id` 为当前位置，写操作 agent 忙 `409`、失败回滚、成功落 `hooks_changed` 审计；create/update 拒绝运行时 `SHELL_METACHARACTERS`，test 不执行命令；重建仍保留 `plugins.enabled` 的插件钩子 |
 | 长期记忆 | `memory/` | 自动抽取 + 关键词/可选向量检索 + 网页面板管理 |
 | 项目知识库 | `knowledge.py` | 导入文档（md/txt/rst/json/yaml/csv/toml，可多行填多个工作区相对路径）；BM25 始终可用，开启 `memory.embedding_enabled` 后叠加向量召回并按轮注入只读参考；向量存 `knowledge/<project>/vectors.json` sidecar，embedding 不可用时自动退回 BM25；文档身份用工作区相对路径，`a/readme.md` 与 `b/readme.md` 不会互相覆盖 |
 | 会话全文检索 | `store.search()` + FTS5 | 侧栏搜索命中聊天正文，结果带片段 |

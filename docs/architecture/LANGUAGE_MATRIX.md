@@ -23,7 +23,7 @@
 
 | 模块 | 当前 | 行数/规模 | 目标 | 决策 | 理由 |
 |---|---|---:|---|---|---|
-| HTTP 边缘 / SSE / 鉴权 / 限流 / 静态 | `web/` | 13,967 行 | **Go** + Python API | 未切流 | 线程模型不匹配；`services/gateway` 14 tests；生产仍由 Caddy + Python 边缘承载 |
+| HTTP 边缘 / SSE / 鉴权 / 限流 / 静态 | `web/` | 14,270 行 | **Go** + Python API | 未切流 | 线程模型不匹配；`services/gateway` 14 tests；生产仍由 Caddy + Python 边缘承载 |
 | 会话 / 队列 / 租约 / 设备 / 配额 / 审计 | `adapters/storage/sqlite` | 2,384 行 | **Postgres**（Go 仅边缘候选） | 第二阶段 | 只迁状态面；消息/检查点后迁，先双写 |
 | Agent 内核 / 提示词 / 工具语义 | `core/`、`tools/` | 约 14,545 行 | **Python 保留** | 不迁 | LangGraph、Provider SDK、工具生态都在 Python；迁走等于自断迭代 |
 | Provider 接入 | `providers/` | 3,363 行 | **Python 保留** | 不迁 | LiteLLM 覆盖 100+ 厂商；自己写适配是负收益 |
