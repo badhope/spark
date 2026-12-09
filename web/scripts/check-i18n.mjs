@@ -24,7 +24,12 @@ const ROOT = process.cwd()
 const SRC = path.join(ROOT, "src")
 const I18N = path.join(SRC, "i18n.ts")
 const KNOWLEDGE_I18N = path.join(SRC, "i18nKnowledge.ts")
-const DICTIONARY_FILES = new Set([I18N, KNOWLEDGE_I18N])
+const MEMORY_I18N = path.join(SRC, "i18nMemory.ts")
+const DICTIONARY_FILES = new Set([I18N, KNOWLEDGE_I18N, MEMORY_I18N])
+const EXTRA_DICTS = [
+  [KNOWLEDGE_I18N, "knowledgeZh", "knowledgeEn"],
+  [MEMORY_I18N, "memoryZh", "memoryEn"],
+]
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
 
 function sourceFiles(dir) {
@@ -101,8 +106,10 @@ function readDictionary() {
   const en = objectProperties(langs.get("en"))
   // Domain dictionaries live in separate files and are spread into `dict`.
   // Merge their keys here so the gate still validates parity and references.
-  for (const [key, value] of readNamedDict(KNOWLEDGE_I18N, "knowledgeZh")) zh.set(key, value)
-  for (const [key, value] of readNamedDict(KNOWLEDGE_I18N, "knowledgeEn")) en.set(key, value)
+  for (const [file, zhName, enName] of EXTRA_DICTS) {
+    for (const [key, value] of readNamedDict(file, zhName)) zh.set(key, value)
+    for (const [key, value] of readNamedDict(file, enName)) en.set(key, value)
+  }
   if (!zh.size || !en.size) throw new Error("i18n.ts: zh/en dictionaries are empty")
   return { zh, en }
 }

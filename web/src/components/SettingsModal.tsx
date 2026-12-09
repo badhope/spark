@@ -6,11 +6,12 @@ import ModelProfilesSection from "./ModelProfilesSection"
 import ModelRuntimeCard from "./ModelRuntimeCard"
 import { McpRegistryModal } from "./McpRegistryModal"
 import KnowledgeSettings from "./KnowledgeSettings"
+import MemorySettings from "./MemorySettings"
 import HealthSection from "./HealthSection"
 import { PALETTES, type Palette, type Theme } from "../theme"
 import { Badge, Button, Field, IconButton, Select, Spinner, TextArea, TextInput, Toggle, cls } from "./ui"
 import { BrandMark } from "./BrandMark"
-import { IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconX } from "./icons"
+import { IconBrain, IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe, IconKey, IconLayers, IconMoon, IconPlus, IconRefresh, IconSearch, IconSettings, IconStethoscope, IconSun, IconTerminal, IconTrash, IconX } from "./icons"
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
@@ -48,6 +49,7 @@ const HOOK_EVENTS = [
 type Tab =
   | "model"
   | "agent"
+  | "memory"
   | "knowledge"
   | "security"
   | "display"
@@ -68,6 +70,7 @@ const TAB_GROUPS: {
     tabs: [
       { key: "model", labelKey: "tab.model", icon: <IconLayers size={14} /> },
       { key: "agent", labelKey: "tab.agent", icon: <IconTerminal size={14} /> },
+      { key: "memory", labelKey: "tab.memory", icon: <IconBrain size={14} /> },
       { key: "knowledge", labelKey: "tab.knowledge", icon: <IconFile size={14} /> },
     ],
   },
@@ -111,6 +114,17 @@ function formatTokenCount(value: number | null | undefined): string {
 
 function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "")
+}
+
+const DEFAULT_MEMORY: NonNullable<FullConfig["memory"]> = {
+  enabled: true,
+  top_k: 6,
+  capacity: 500,
+  embedding_model: "text-embedding-3-small",
+  auto_extract: true,
+  embedding_enabled: false,
+  embedding_base_url: "",
+  rerank_model: "",
 }
 
 export default function SettingsDrawer({ onClose, onSaved }: Props) {
@@ -163,6 +177,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [demoBusy, setDemoBusy] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [protectedText, setProtectedText] = useState("")
+  const [memoryApiKey, setMemoryApiKey] = useState("")
   const [hookRows, setHookRows] = useState<HookEntry[]>([])
   const [mcpRows, setMcpRows] = useState<McpServer[]>([])
   const [mcpErrors, setMcpErrors] = useState<string[]>([])
@@ -216,6 +231,11 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   function patchContext(patch: Partial<FullConfig["context"]>) {
     dirtyRef.current.cfg = true
     setCfg((c) => (c ? { ...c, context: { ...c.context, ...patch } } : c))
+  }
+
+  function patchMemory(patch: Partial<NonNullable<FullConfig["memory"]>>) {
+    dirtyRef.current.cfg = true
+    setCfg((c) => (c ? { ...c, memory: { ...(c.memory ?? DEFAULT_MEMORY), ...patch } } : c))
   }
 
   function patchHook(i: number, patch: Partial<HookEntry>) {
@@ -385,6 +405,17 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           history_budget_chars: cfg.context.history_budget_chars,
           max_fragment_chars: cfg.context.max_fragment_chars,
         },
+        memory: {
+          enabled: (cfg.memory ?? DEFAULT_MEMORY).enabled,
+          top_k: (cfg.memory ?? DEFAULT_MEMORY).top_k,
+          capacity: (cfg.memory ?? DEFAULT_MEMORY).capacity,
+          embedding_model: (cfg.memory ?? DEFAULT_MEMORY).embedding_model,
+          auto_extract: (cfg.memory ?? DEFAULT_MEMORY).auto_extract,
+          embedding_enabled: Boolean((cfg.memory ?? DEFAULT_MEMORY).embedding_enabled),
+          embedding_base_url: (cfg.memory ?? DEFAULT_MEMORY).embedding_base_url ?? "",
+          rerank_model: (cfg.memory ?? DEFAULT_MEMORY).rerank_model ?? "",
+          ...(memoryApiKey.trim() ? { embedding_api_key: memoryApiKey.trim() } : {}),
+        },
         hooks: hookRows,
         mcp_servers: mcpRows.map((row) => ({
           ...row,
@@ -398,6 +429,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       // Re-base the form on what the backend actually stored, so masked echoes
       // and server-side normalisation are reflected without a reload.
       setCfg(data.config)
+      setMemoryApiKey("")
       savedBaseUrlRef.current = data.config.provider.base_url
       setProtectedText(data.config.agent.protected_paths?.join("\n") ?? "")
       setHookRows((data.config.hooks || []).map((h) => ({ ...h, args: [...(h.args || [])] })))
@@ -1546,6 +1578,16 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 <p className="text-[11px] leading-relaxed text-ink3">{t("mcp.saveHint", lang)}</p>
               </section>
             </fieldset>
+          )}
+
+          {tab === "memory" && (
+            <MemorySettings
+              memory={cfg.memory ?? DEFAULT_MEMORY}
+              lang={lang}
+              apiKey={memoryApiKey}
+              onApiKeyChange={setMemoryApiKey}
+              onChange={patchMemory}
+            />
           )}
 
           {tab === "knowledge" && <KnowledgeSettings lang={lang} />}

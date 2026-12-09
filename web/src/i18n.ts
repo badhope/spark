@@ -1,8 +1,8 @@
 import { knowledgeEn, knowledgeZh } from "./i18nKnowledge"
+import { memoryEn, memoryZh } from "./i18nMemory"
 export type Lang = "zh" | "en"
 const dict = {
-  zh: {
-    ...knowledgeZh,
+  zh: { ...knowledgeZh, ...memoryZh,
     "tab.model": "模型",
     "tab.agent": "Agent",
     "tab.security": "权限",
@@ -784,8 +784,7 @@ const dict = {
     "tool.truncated": "（截断 {n} 字符）",
   },
 
-  en: {
-    ...knowledgeEn,
+  en: { ...knowledgeEn, ...memoryEn,
     "tab.model": "Model",
     "tab.agent": "Agent",
     "tab.security": "Security",

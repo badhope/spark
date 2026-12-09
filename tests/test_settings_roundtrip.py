@@ -375,3 +375,18 @@ def test_knowledge_panel_adds_and_searches(live) -> None:
     body = pane.inner_text()
     assert "Auth API" in body, body[:600]
     assert "没有命中" not in body
+
+
+def test_memory_panel_roundtrip(live) -> None:
+    """Memory fields go through the bottom save button into /api/config."""
+    page, base, _state = live
+    dialog = _open_settings(page)
+    dialog.locator('[data-settings-page="model"]').first.click()
+    dialog.locator('[data-settings-tab="memory"]:visible').first.click()
+    pane = _content(dialog)
+    pane.locator("#memory-top-k").fill("9")
+    pane.locator("#memory-capacity").fill("600")
+    assert _save(page, dialog), dialog.inner_text()[:500]
+    memory = _get_json(base, "/api/config")["memory"]
+    assert memory["top_k"] == 9
+    assert memory["capacity"] == 600
