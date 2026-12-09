@@ -95,7 +95,7 @@ export async function fetchWithTimeout(
   }
 }
 
-async function readJson<T>(res: Response): Promise<T> {
+export async function readJson<T>(res: Response): Promise<T> {
   // Error bodies are not always JSON (a proxy 502, a 413 from the stdlib
   // server). Parsing unconditionally turned those into "Unexpected token" and
   // hid the real status.

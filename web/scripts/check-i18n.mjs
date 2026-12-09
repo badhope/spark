@@ -23,6 +23,8 @@ import ts from "typescript"
 const ROOT = process.cwd()
 const SRC = path.join(ROOT, "src")
 const I18N = path.join(SRC, "i18n.ts")
+const KNOWLEDGE_I18N = path.join(SRC, "i18nKnowledge.ts")
+const DICTIONARY_FILES = new Set([I18N, KNOWLEDGE_I18N])
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
 
 function sourceFiles(dir) {
@@ -31,7 +33,7 @@ function sourceFiles(dir) {
     const file = path.join(dir, name)
     const stat = fs.statSync(file)
     if (stat.isDirectory()) out.push(...sourceFiles(file))
-    else if (/\.(ts|tsx|js|jsx)$/.test(name) && file !== I18N) out.push(file)
+    else if (/\.(ts|tsx|js|jsx)$/.test(name) && !DICTIONARY_FILES.has(file)) out.push(file)
   }
   return out
 }
@@ -57,6 +59,26 @@ function objectProperties(obj) {
   return map
 }
 
+function readNamedDict(file, name) {
+  const { sf } = parse(file)
+  let found = null
+  function visit(node) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === name &&
+      node.initializer
+    ) {
+      const init = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer
+      if (ts.isObjectLiteralExpression(init)) found = init
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  if (!found) throw new Error(`${file}: cannot find \`const ${name} = {...}\``)
+  return objectProperties(found)
+}
+
 function readDictionary() {
   const { sf } = parse(I18N)
   let dict = null
@@ -77,6 +99,10 @@ function readDictionary() {
   const langs = objectProperties(dict)
   const zh = objectProperties(langs.get("zh"))
   const en = objectProperties(langs.get("en"))
+  // Domain dictionaries live in separate files and are spread into `dict`.
+  // Merge their keys here so the gate still validates parity and references.
+  for (const [key, value] of readNamedDict(KNOWLEDGE_I18N, "knowledgeZh")) zh.set(key, value)
+  for (const [key, value] of readNamedDict(KNOWLEDGE_I18N, "knowledgeEn")) en.set(key, value)
   if (!zh.size || !en.size) throw new Error("i18n.ts: zh/en dictionaries are empty")
   return { zh, en }
 }

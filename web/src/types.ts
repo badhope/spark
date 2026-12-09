@@ -565,3 +565,20 @@ export interface ModelProfile {
   testable?: boolean
   active: boolean
 }
+/** 知识库：用户显式导入项目文档后的索引条目（/api/knowledge list/add/delete）。 */
+export interface KnowledgeDoc {
+  id: string
+  name: string
+  path: string
+  size: number
+  chunks: number
+  added_at: number
+}
+
+/** 知识库检索命中块；score 为 BM25/向量混合后的排序分。 */
+export interface KnowledgeHit {
+  doc_name: string
+  index: number
+  text: string
+  score: number
+}

@@ -349,3 +349,29 @@ def test_config_api_reflects_saved_reliability_limits(live) -> None:
     _save(page, dialog)
     page.keyboard.press("Escape")
     assert config()["agent"]["max_tool_rounds"] == before
+
+
+def test_knowledge_panel_adds_and_searches(live) -> None:
+    """Knowledge tab is a real panel: add a workspace doc, list it, then search it."""
+    page, _base, state = live
+    docs = Path(state.workdir) / "docs"
+    docs.mkdir(exist_ok=True)
+    (docs / "api.md").write_text(
+        "# Auth API\n\nUse POST /api/auth/login with username and password.\n",
+        encoding="utf-8",
+    )
+    dialog = _open_settings(page)
+    dialog.locator('[data-settings-page="model"]').first.click()
+    dialog.locator('[data-settings-tab="knowledge"]:visible').first.click()
+    pane = _content(dialog)
+    pane.locator("#knowledge-path").fill("docs/api.md")
+    pane.get_by_role("button", name="加入知识库").click()
+    page.wait_for_timeout(800)
+    assert "api.md" in pane.inner_text()
+    assert "导入失败" not in pane.inner_text()
+    pane.locator('input[placeholder*="鉴权接口"]').fill("login")
+    pane.get_by_role("button", name="检索").click()
+    page.wait_for_timeout(800)
+    body = pane.inner_text()
+    assert "Auth API" in body, body[:600]
+    assert "没有命中" not in body

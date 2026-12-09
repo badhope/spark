@@ -1,7 +1,8 @@
+import { knowledgeEn, knowledgeZh } from "./i18nKnowledge"
 export type Lang = "zh" | "en"
-
 const dict = {
   zh: {
+    ...knowledgeZh,
     "tab.model": "模型",
     "tab.agent": "Agent",
     "tab.security": "权限",
@@ -9,7 +10,6 @@ const dict = {
     "tab.shortcuts": "快捷键",
     "tab.mcp": "MCP",
     "tab.advanced": "高级",
-
     "approval.title": "需要审批 · Approval",
     "approval.allowOnce": "允许本次",
     "approval.allowAlways": "始终允许（相同操作）",
@@ -106,7 +106,6 @@ const dict = {
     "question.title": "Spark 需要你的确认",
     "question.placeholder": "输入回答…",
     "question.send": "提交",
-
     "chat.you": "你",
     "chat.elapsed": "本轮耗时",
     "chat.elapsedShort": "耗时",
@@ -786,6 +785,7 @@ const dict = {
   },
 
   en: {
+    ...knowledgeEn,
     "tab.model": "Model",
     "tab.agent": "Agent",
     "tab.security": "Security",
