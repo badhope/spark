@@ -31,13 +31,78 @@ Rules:
 """
 
 _FENCE = re.compile(r"```[a-zA-Z0-9_+.-]*\s*\n(.*?)\n```", re.S)
+# Models sometimes echo the prompt's XML-ish delimiters. They are never part
+# of the replacement and would be written into the file if left in.
+_ECHOED_TAG = re.compile(
+    r"</?(?:selection|prefix|suffix|before_selection|after_selection)>",
+    re.I,
+)
+# A reasoning model may put its analysis in `content` (not reasoning_content)
+# and then append the code. Start after the analysis block when we can see the
+# marker, rather than writing "Thinking Process: ..." into the user's file.
+_PROSE_MARKER = re.compile(
+    r"^\s*(?:thinking process|analysis|reasoning|思考过程|分析过程|分析)\s*[:：]?\s*$",
+    re.I,
+)
+_CODE_SHAPE = (
+    r"(?:"
+    r"(?:def|function|fn|func)\s+\w+\s*\("
+    r"|class\s+\w+"
+    r"|(?:const|let|var)\s+\w+\s*="
+    r"|(?:public|private|protected)\s+"
+    r"|#include\s*[<\"]"
+    r"|package\s+\w+"
+    r"|using\s+\w+"
+    r"|impl\s+\w+"
+    r"|<\?php"
+    r")"
+)
+_CODE_START = re.compile(
+    r"^\s*(?:" + _CODE_SHAPE + r"|import |from |return |if |for |while |[{}])"
+)
+# Prose and code sometimes share a line: "Simple fix: ... .def add(...)".
+# Require a code shape (name/paren/assignment), not just the word "function"
+# in an English sentence like "function to do addition".
+_CODE_INLINE = re.compile(r"(?<![\w])" + _CODE_SHAPE)
+_SENTENCE_END = re.compile(r"[.!?。！？:：]")
+
+
+def _strip_reasoning_prose(text: str) -> str:
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if not _PROSE_MARKER.match(line):
+            continue
+        for start in range(index + 1, len(lines)):
+            candidate = lines[start]
+            if not candidate.strip() or _PROSE_MARKER.match(candidate):
+                continue
+            if _CODE_START.match(candidate) or candidate.startswith(("    ", "\t")):
+                return "\n".join(lines[start:]).strip()
+        break
+    return text
+
+
+def _drop_leading_prose(text: str) -> str:
+    starts = [m.start() for m in (_CODE_START.search(text), _CODE_INLINE.search(text)) if m]
+    if not starts:
+        return text
+    start = min(starts)
+    prefix = text[:start]
+    if start and _SENTENCE_END.search(prefix):
+        return text[start:].lstrip()
+    return text
 
 
 def _clean(text: str) -> str:
     text = (text or "").strip()
+    text = _ECHOED_TAG.sub("", text).strip()
     m = _FENCE.search(text)
     if m:
         text = m.group(1).strip()
+    else:
+        text = _strip_reasoning_prose(text)
+        text = _drop_leading_prose(text)
+    text = _ECHOED_TAG.sub("", text).strip()
     return text[:MAX_OUTPUT_CHARS]
 
 

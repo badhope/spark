@@ -201,3 +201,29 @@ async def test_free_quota_429_skips_retry_backoff(monkeypatch):
     )
     assert response is None and error is not None
     assert calls == ["primary"], "quota exhaustion must not be retried"
+
+
+@pytest.mark.asyncio
+async def test_plain_429_skips_retry_backoff(monkeypatch):
+    """普通限流也应立刻换下一个模型，而不是 1+2+4 秒退避。"""
+    import spark.providers.openai_compat as mod
+
+    calls: list[str] = []
+
+    class RateError(Exception):
+        status_code = 429
+
+    async def fake_completion(**kwargs):
+        calls.append(str(kwargs.get("model")))
+        raise RateError("rate limit reached")
+
+    monkeypatch.setattr(mod, "_litellm", lambda: SimpleNamespace(acompletion=fake_completion))
+    provider = OpenAICompatProvider(
+        "https://example.invalid/v1", "primary", "k", max_retries=3,
+        fallback_models=["backup"],
+    )
+    response, error = await provider._request_with_retries(
+        "primary", [ChatMessage(role="user", content="hi")], [], None
+    )
+    assert response is None and error is not None
+    assert calls == ["primary"], "plain 429 must not be retried on the same model"

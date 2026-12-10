@@ -135,3 +135,75 @@ def test_inline_edit_warmup_returns_timing_without_writing(tmp_path) -> None:
     assert payload["ok"] is True
     assert isinstance(payload["latency_ms"], (int, float))
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_strips_echoed_selection_tag() -> None:
+    from spark.models import ChatDelta
+
+    class Capture:
+        async def stream(self, messages, tools, *, effort="low"):
+            yield ChatDelta(type="text", text="def add(a, b):\n    return a + b\n</selection>")
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(
+        Capture(),
+        {"mode": "edit", "path": "a.py", "language": "python", "selected": "def add(a,b): ...", "instruction": "fix"},
+    )
+    assert result["text"] == "def add(a, b):\n    return a + b"
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_drops_leading_thinking_prose() -> None:
+    from spark.models import ChatDelta
+
+    class Capture:
+        async def stream(self, messages, tools, *, effort="low"):
+            yield ChatDelta(
+                type="text",
+                text=(
+                    "Thinking Process:\n\n"
+                    "1. Analyze the request.\n"
+                    "2. Fix the operator.\n\n"
+                    "def add(a, b):\n    return a + b"
+                ),
+            )
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(
+        Capture(),
+        {"mode": "edit", "path": "a.py", "language": "python", "selected": "def add(a,b): return a-b", "instruction": "fix"},
+    )
+    assert result["text"] == "def add(a, b):\n    return a + b"
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_drops_inline_prose_before_code() -> None:
+    from spark.models import ChatDelta
+
+    class Capture:
+        async def stream(self, messages, tools, *, effort="low"):
+            yield ChatDelta(type="text", text="Simple fix: change subtraction to addition.def add(a, b):\n    return a + b")
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(
+        Capture(),
+        {"mode": "edit", "path": "a.py", "language": "python", "selected": "def add(a,b): return a-b", "instruction": "fix"},
+    )
+    assert result["text"] == "def add(a, b):\n    return a + b"
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_does_not_treat_prose_function_as_code() -> None:
+    from spark.models import ChatDelta
+
+    class Capture:
+        async def stream(self, messages, tools, *, effort="low"):
+            yield ChatDelta(type="text", text="function to do addition. Output code only.def add(a, b):\n    return a + b")
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(
+        Capture(),
+        {"mode": "edit", "path": "a.py", "language": "python", "selected": "def add(a,b): return a-b", "instruction": "fix"},
+    )
+    assert result["text"] == "def add(a, b):\n    return a + b"

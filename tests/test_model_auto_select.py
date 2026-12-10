@@ -148,3 +148,68 @@ async def test_auto_select_continues_after_single_model_quota_429() -> None:
     assert result.ok is True
     assert result.selected == "free-z-good"
     assert calls == ["free-a-quota", "free-z-good"]
+
+
+@pytest.mark.asyncio
+async def test_full_pool_skips_quota_and_builds_multi_fallback_chain() -> None:
+    calls: list[str] = []
+    ids = ["aa-quota", "ab-quota", "chat-a", "chat-b", "chat-c", "embed-x"]
+    good = {"chat-a", "chat-b", "chat-c"}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/models":
+            return httpx.Response(200, json=_catalog(ids))
+        assert request.url.path == "/v1/chat/completions"
+        model = json.loads(request.content)["model"]
+        calls.append(model)
+        if model not in good:
+            return httpx.Response(429, json={"error": {"type": "free_quota_exhausted"}})
+        return httpx.Response(
+            200, json={"choices": [{"message": {"role": "assistant", "content": "OK"}}]}
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await auto_select_models(
+            base_url="https://api.example.com/v1",
+            api_key="test-key",
+            max_candidates=6,
+            include_all=True,
+            max_fallbacks=2,
+            client=client,
+        )
+
+    assert result.ok is True
+    assert result.selected == "chat-a"
+    assert result.fallback_models == ["chat-b", "chat-c"]
+    assert sorted(calls) == sorted(["aa-quota", "ab-quota", "chat-a", "chat-b", "chat-c"]), calls
+    assert len(calls) == len(set(calls))
+    assert "embed-x" not in calls
+    assert len(result.candidates) == 5
+
+
+@pytest.mark.asyncio
+async def test_full_pool_continues_past_plain_429() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/models":
+            return httpx.Response(200, json=_catalog(["m1", "m2"]))
+        model = json.loads(request.content)["model"]
+        calls.append(model)
+        if model == "m1":
+            return httpx.Response(429, text="rate limit")
+        return httpx.Response(
+            200, json={"choices": [{"message": {"role": "assistant", "content": "OK"}}]}
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await auto_select_models(
+            base_url="https://api.example.com/v1",
+            api_key="test-key",
+            include_all=True,
+            client=client,
+        )
+
+    assert result.ok is True
+    assert result.selected == "m2"
+    assert calls == ["m1", "m2"]

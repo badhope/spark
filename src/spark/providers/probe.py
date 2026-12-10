@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -538,14 +539,17 @@ async def auto_select_models(
     base_url: str,
     api_key: str,
     max_candidates: int = 4,
+    include_all: bool = False,
+    max_fallbacks: int = 2,
     client: httpx.AsyncClient | None = None,
 ) -> AutoSelectResult:
-    """Discover free models, then return the first one that actually answers.
+    """Discover models, then return the first one that actually answers.
 
-    Candidate order is the gateway's advertised order, filtered to ids that
-    contain ``free`` (case-insensitive).  Non-free models are never auto-selected
-    silently: a paid model must stay an explicit user choice.  A 429 stops the
-    scan immediately so auto-detection cannot amplify a rate limit.
+    Default mode only considers ids containing ``free`` (case-insensitive), and
+    a 429 stops the scan so ordinary auto-detection cannot amplify a rate limit.
+    ``include_all=True`` is the explicit rotation-pool mode: it probes every
+    chat-capable advertised model in small parallel batches, skips quota/rate
+    limited models, and returns up to ``max_fallbacks`` healthy backups.
     """
     base = base_url.strip().rstrip("/")
     if not base:
@@ -565,6 +569,71 @@ async def auto_select_models(
         free_ids = [
             m.id for m in discovery.models if "free" in m.id.casefold()
         ]
+        if include_all:
+            # The gateway may advertise 100+ models, including embeddings,
+            # speech and image endpoints that cannot answer chat. Skip the
+            # obvious non-chat ids, then probe in small parallel batches so a
+            # scan does not spend `candidates * 12s` before the user sees a
+            # result. Quota-exhausted models are skipped, not treated as a
+            # gateway-wide stop: the next model may still have quota.
+            skip = (
+                "embed", "rerank", "whisper", "tts", "speech",
+                "dall", "image", "moderation", "ocr", "audio",
+            )
+            all_ids = [
+                m.id for m in discovery.models
+                if not any(token in m.id.casefold() for token in skip)
+            ]
+            candidates = list(dict.fromkeys(all_ids))[
+                : max(1, min(max_candidates, 24))
+            ]
+            if not candidates:
+                return AutoSelectResult(
+                    ok=False,
+                    base_url=base,
+                    error="endpoint advertises no chat models",
+                )
+            results: list[AutoModelCandidate] = []
+            selected: str | None = None
+            fallbacks: list[str] = []
+            wanted_fallbacks = max(1, min(max_fallbacks, 8))
+
+            async def _checked(model: str) -> tuple[bool, str | None, int]:
+                started = time.monotonic()
+                ok, error = await _quick_model_check(
+                    client, url=_chat_url(base), api_key=api_key, model=model
+                )
+                return ok, error, int((time.monotonic() - started) * 1000)
+
+            for start in range(0, len(candidates), 4):
+                batch = candidates[start:start + 4]
+                checked = await asyncio.gather(
+                    *[_checked(model) for model in batch]
+                )
+                for model, (ok, error, latency_ms) in zip(batch, checked):
+                    results.append(
+                        AutoModelCandidate(
+                            id=model,
+                            ok=ok,
+                            latency_ms=latency_ms,
+                            error=error,
+                        )
+                    )
+                    if ok:
+                        if selected is None:
+                            selected = model
+                        elif len(fallbacks) < wanted_fallbacks:
+                            fallbacks.append(model)
+                if selected is not None and len(fallbacks) >= wanted_fallbacks:
+                    break
+            return AutoSelectResult(
+                ok=selected is not None,
+                base_url=base,
+                selected=selected,
+                fallback_models=fallbacks,
+                candidates=results,
+                error=None if selected else "no advertised model answered",
+            )
         if not free_ids:
             return AutoSelectResult(
                 ok=False,

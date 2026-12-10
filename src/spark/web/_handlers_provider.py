@@ -209,10 +209,16 @@ def _handle_auto_select_models(handler: HandlerBase, body: dict) -> None:
     if len(api_key) > _MAX_TEST_API_KEY_CHARS:
         handler._json(400, {"ok": False, "error": "api_key is too long"})
         return
+    include_all = bool(body.get("include_all", False))
+    cap = 24 if include_all else 8
     try:
-        max_candidates = max(1, min(int(body.get("max_candidates", 4)), 8))
+        max_candidates = max(1, min(int(body.get("max_candidates", 4)), cap))
     except (TypeError, ValueError):
         max_candidates = 4
+    try:
+        max_fallbacks = max(1, min(int(body.get("max_fallbacks", 4)), 8))
+    except (TypeError, ValueError):
+        max_fallbacks = 4
     slots = getattr(state, "test_probe_semaphore", _TEST_PROBE_SEMAPHORE)
     if not slots.acquire(blocking=False):
         handler._json(429, {"ok": False, "error": "too many model probes; retry later"})
@@ -224,6 +230,8 @@ def _handle_auto_select_models(handler: HandlerBase, body: dict) -> None:
                     base_url=base_url,
                     api_key=api_key,
                     max_candidates=max_candidates,
+                    include_all=include_all,
+                    max_fallbacks=max_fallbacks,
                 ),
                 timeout=AUTO_SELECT_TIMEOUT_SEC,
             )

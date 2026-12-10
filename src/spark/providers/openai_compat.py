@@ -530,10 +530,12 @@ class OpenAICompatProvider:
                 refused = isinstance(exc, ConnectionRefusedError) or "connection refused" in str(exc).lower()
                 if refused:
                     break
-                # Free-quota exhaustion resets at midnight, not in 1/2/4s.
-                # Go straight to the next target so inline edit does not pay
-                # three backoffs before the fallback model answers.
-                if status == 429 and ("free_quota_exhausted" in str(exc) or "额度已用完" in str(exc)):
+                # Any 429 means this route is currently unusable. Free-quota
+                # exhaustion resets at midnight; a plain rate limit is also
+                # better served by the next model than by 1+2+4s of backoff,
+                # especially with a multi-model rotation pool. Go straight to
+                # the next target.
+                if status == 429:
                     break
                 is_retryable = (
                     status in _RETRYABLE_STATUS_CODES
@@ -643,9 +645,13 @@ class OpenAICompatProvider:
     async def _empty_answer_fallback(
         self, messages: list[ChatMessage], tools: list[dict], effort: str | None
     ) -> AsyncIterator[ChatDelta]:
-        for fallback in self.fallback_models:
+        for index, fallback in enumerate(self.fallback_models):
             alt = OpenAICompatProvider(
-                self.base_url, fallback, self.api_key, max_retries=0
+                self.base_url,
+                fallback,
+                self.api_key,
+                max_retries=0,
+                fallback_models=self.fallback_models[index + 1:],
             )
             async for delta in alt.stream(messages, tools, effort):
                 if delta.type == "text":

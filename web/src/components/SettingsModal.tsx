@@ -570,7 +570,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     return () => { alive = false }
   }, [])
 
-  async function handleAutoSelect() {
+  async function handleAutoSelect(includeAll = false) {
     if (!cfg) return
     if (cfg.provider.name === "mock" || cfg.provider.name === "llama_cpp") {
       setNotice(t("model.discoverLocal", lang))
@@ -587,7 +587,9 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       const result = await autoSelectModels({
         base_url: base,
         api_key: apiKeyInput.trim(),
-        max_candidates: 4,
+        max_candidates: includeAll ? 24 : 4,
+        include_all: includeAll,
+        max_fallbacks: includeAll ? 8 : 2,
       })
       setAutoResult(result)
       if (!result.ok || !result.selected) {
@@ -606,9 +608,11 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           },
         }
       })
-      setNotice(t("model.autoFound", lang, {
+      setNotice(t(includeAll ? "model.autoPoolFound" : "model.autoFound", lang, {
         model: result.selected,
-        count: result.candidates?.filter((c) => c.ok).length ?? 1,
+        count: includeAll
+          ? (result.fallback_models?.length ?? 0)
+          : (result.candidates?.filter((c) => c.ok).length ?? 1),
       }))
       void probeModel(base, result.selected, apiKeyInput, 1)
     } catch (e) {
@@ -970,6 +974,16 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                       disabled={autoBusy || discoveryBusy || !cfg.provider.base_url.trim()}
                     >
                       {autoBusy ? (<><Spinner size={11} /> {t("model.autoSelecting", lang)}</>) : t("model.autoSelect", lang)}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-testid="model-auto-pool"
+                      onClick={() => void handleAutoSelect(true)}
+                      disabled={autoBusy || discoveryBusy || !cfg.provider.base_url.trim()}
+                      title={t("model.autoPoolHint", lang)}
+                    >
+                      {autoBusy ? (<><Spinner size={11} /> {t("model.autoPooling", lang)}</>) : t("model.autoPool", lang)}
                     </Button>
                     {autoResult?.ok && autoResult.selected && (
                       <span className="text-[10.5px] text-ok">

@@ -693,6 +693,8 @@ export async function autoSelectModels(payload: {
   base_url: string
   api_key: string
   max_candidates?: number
+  include_all?: boolean
+  max_fallbacks?: number
 }): Promise<AutoSelectResult> {
   const res = await fetchWithTimeout(
     "/api/models/auto-select",
