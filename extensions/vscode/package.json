@@ -12,6 +12,8 @@
     "Other"
   ],
   "activationEvents": [
+    "onCommand:spark.pair",
+    "onCommand:spark.token",
     "onCommand:spark.login",
     "onCommand:spark.editSelection",
     "onCommand:spark.nextEdit"
@@ -20,8 +22,16 @@
   "contributes": {
     "commands": [
       {
+        "command": "spark.pair",
+        "title": "Spark: 用配对码登录"
+      },
+      {
+        "command": "spark.token",
+        "title": "Spark: 粘贴远程 Token"
+      },
+      {
         "command": "spark.login",
-        "title": "Spark: 登录"
+        "title": "Spark: 账号登录（本机）"
       },
       {
         "command": "spark.configure",

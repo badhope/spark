@@ -4,9 +4,11 @@ const http = require('http');
 const https = require('https');
 const vscode = require('vscode');
 const { normalizeBaseUrl } = require('./lib/url');
+const { chooseAuth } = require('./lib/auth');
 
 const SECRET_COOKIE = 'spark.authCookie';
 const SECRET_CSRF = 'spark.csrf';
+const SECRET_TOKEN = 'spark.remoteToken';
 
 function requestRaw(baseUrl, path, body, headers) {
   return new Promise((resolve, reject) => {
@@ -45,10 +47,50 @@ async function requestJson(baseUrl, path, body, headers) {
 }
 
 async function authHeaders(context) {
-  const cookie = await context.secrets.get(SECRET_COOKIE) || vscode.workspace.getConfiguration('spark').get('authCookie') || '';
-  const csrf = await context.secrets.get(SECRET_CSRF) || vscode.workspace.getConfiguration('spark').get('csrf') || '';
-  if (!cookie) throw new Error('还没登录 Spark；先运行 “Spark: 登录”。');
-  return { Cookie: cookie, 'X-Spark-CSRF': csrf };
+  const auth = chooseAuth({
+    token: await context.secrets.get(SECRET_TOKEN) || '',
+    cookie: await context.secrets.get(SECRET_COOKIE) || vscode.workspace.getConfiguration('spark').get('authCookie') || '',
+    csrf: await context.secrets.get(SECRET_CSRF) || vscode.workspace.getConfiguration('spark').get('csrf') || '',
+  });
+  if (!auth) throw new Error('还没连接 Spark；先运行 “Spark: 用配对码登录”，或 “Spark: 粘贴远程 Token”。');
+  return auth;
+}
+
+async function pair(context) {
+  const cfg = vscode.workspace.getConfiguration('spark');
+  const baseUrlText = await vscode.window.showInputBox({ prompt: 'Spark 地址', value: cfg.get('baseUrl'), ignoreFocusOut: true });
+  if (!baseUrlText) return;
+  let baseUrl;
+  try { baseUrl = normalizeBaseUrl(baseUrlText); } catch (error) { vscode.window.showErrorMessage(error.message); return; }
+  const code = await vscode.window.showInputBox({ prompt: '本机生成的 6 位配对码', ignoreFocusOut: true, validateInput: (v) => /^\d{6}$/.test(v) ? '' : '请输入 6 位数字' });
+  if (!code) return;
+  try {
+    const res = await requestRaw(baseUrl, '/api/pair/claim', { code, name: 'VS Code' }, {});
+    if (res.status !== 200 || !res.body.token) throw new Error(res.body.error || `HTTP ${res.status}`);
+    await cfg.update('baseUrl', baseUrl.toString().replace(/\/$/, ''), vscode.ConfigurationTarget.Global);
+    await context.secrets.store(SECRET_TOKEN, String(res.body.token));
+    await context.secrets.delete(SECRET_COOKIE);
+    await context.secrets.delete(SECRET_CSRF);
+    const until = res.body.expires_at ? new Date(res.body.expires_at * 1000).toLocaleString() : '未知';
+    vscode.window.showInformationMessage(`Spark 已配对，Token 有效期至 ${until}。`);
+  } catch (error) {
+    vscode.window.showErrorMessage(`Spark 配对失败：${error.message}`);
+  }
+}
+
+async function pasteToken(context) {
+  const cfg = vscode.workspace.getConfiguration('spark');
+  const baseUrlText = await vscode.window.showInputBox({ prompt: 'Spark 地址', value: cfg.get('baseUrl'), ignoreFocusOut: true });
+  if (!baseUrlText) return;
+  let baseUrl;
+  try { baseUrl = normalizeBaseUrl(baseUrlText); } catch (error) { vscode.window.showErrorMessage(error.message); return; }
+  const token = await vscode.window.showInputBox({ prompt: '粘贴 X-Spark-Token（配对时只显示一次）', password: true, ignoreFocusOut: true });
+  if (!token) return;
+  await cfg.update('baseUrl', baseUrl.toString().replace(/\/$/, ''), vscode.ConfigurationTarget.Global);
+  await context.secrets.store(SECRET_TOKEN, token.trim());
+  await context.secrets.delete(SECRET_COOKIE);
+  await context.secrets.delete(SECRET_CSRF);
+  vscode.window.showInformationMessage('Spark Token 已保存到 SecretStorage。');
 }
 
 function buildEditRequest(document, selection, instruction, mode) {
@@ -184,6 +226,8 @@ async function configure(context) {
 function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('spark.login', () => login(context)),
+    vscode.commands.registerCommand('spark.pair', () => pair(context)),
+    vscode.commands.registerCommand('spark.token', () => pasteToken(context)),
     vscode.commands.registerCommand('spark.configure', () => configure(context)),
     vscode.commands.registerCommand('spark.editSelection', () => editSelection(context)),
     vscode.commands.registerCommand('spark.nextEdit', () => nextEdit(context)),

@@ -17,7 +17,7 @@
 1. `extensions/vscode/`：VS Code 扩展（无构建步骤的 CommonJS，减少安装门槛）。
    - `spark.editSelection`：选中代码 + 指令 → `POST /api/inline_edit` → 内联 diff → 接受后 `POST /api/inline_edit/apply`。
    - `spark.nextEdit`：光标上下文 → `mode=nes` → 小范围建议；`Esc` 取消，`Tab` 接受。
-   - 连接设置：`spark.baseUrl`、`spark.authCookie`、`spark.csrf`；只允许 http://127.0.0.1 或 https。
+   - 连接设置：`spark.baseUrl`；远程用 6 位配对码换 `X-Spark-Token`（存 SecretStorage），本机账号登录用 Cookie + CSRF 回退；只允许 http://127.0.0.1 或 https。
 2. `evals/inline/`：30 个编辑场景（Python/TypeScript/Go 各 10），含期望替换片段与“不应触发”的 20 个 NES 反例。
 3. `scripts/bench_inline.py`：调真实 provider，记录首字节、完整响应、接受率、p50/p95；输出 JSON。
 4. 诊断：扩展把 `/api/inline_edit` 的 4xx/5xx 映射为编辑器状态栏错误，不弹 loop。
@@ -34,6 +34,6 @@
 ## 4. 约束
 
 - 不新起后端服务；扩展只调现有 `/api/inline_edit`、`/api/inline_edit/apply`。
-- 不在扩展里保存模型密钥；鉴权沿用 Spark 会话 Cookie，Cookie 只存 VS Code SecretStorage。
+- 不在扩展里保存模型密钥；远程 Token 与本地 Cookie 只存 VS Code SecretStorage，不写设置文件。
 - 不把模型输出直接写文件；apply 必须带 `base_sha256`，文件变了返回 409 并让用户重选。
 - 不在 Phase 3 做完整 Tab 补全；补全需要单独门禁与 GPU 预算。

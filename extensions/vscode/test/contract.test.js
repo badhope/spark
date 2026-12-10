@@ -12,3 +12,14 @@ test('plain http is loopback-only', () => {
 test('garbage is rejected', () => {
   assert.throws(() => normalizeBaseUrl('not a url'));
 });
+
+const { chooseAuth } = require('../lib/auth.js');
+test('remote token wins over cookie', () => {
+  assert.deepEqual(chooseAuth({ token: 't', cookie: 'c', csrf: 'x' }), { 'X-Spark-Token': 't' });
+});
+test('local cookie carries csrf', () => {
+  assert.deepEqual(chooseAuth({ cookie: 'c', csrf: 'x' }), { Cookie: 'c', 'X-Spark-CSRF': 'x' });
+});
+test('no credentials returns null', () => {
+  assert.equal(chooseAuth({}), null);
+});

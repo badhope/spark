@@ -3,6 +3,13 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.17] - 2026-12-10
+
+### Fixed
+
+- VS Code 扩展的远程鉴权：公网 Spark 的 API 只认 `X-Spark-Token`，浏览器 Cookie 会被 401。新增 `Spark: 用配对码登录`（`POST /api/pair/claim`）与 `Spark: 粘贴远程 Token`，Token 存 SecretStorage；本地账号 Cookie 保留为回退。
+- 扩展命令与 README 同步区分“本机账号登录”和“远程配对/Token”，避免用户拿 Cookie 撞公网 401。
+
 ## [1.5.16] - 2026-12-10
 
 ### Added

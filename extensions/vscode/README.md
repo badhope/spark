@@ -14,9 +14,9 @@ code --install-extension spark-inline-0.1.0.vsix
 
 ## 连接
 
-1. 启动 Spark Web（本机默认 `http://127.0.0.1:8765`）。
-2. 命令面板运行 `Spark: 登录`，输入地址、用户名、密码。
-3. 凭据存进 VS Code SecretStorage；密码不落盘。
+1. 本机 Spark：命令面板运行 `Spark: 账号登录（本机）`，输入 `http://127.0.0.1:8765`、用户名、密码。
+2. 远程 Spark：在服务器上生成 6 位配对码（`spark pair`，或本机 Web 的远程配对面板），命令面板运行 `Spark: 用配对码登录`；也可以直接 `Spark: 粘贴远程 Token`。
+3. 凭据存进 VS Code SecretStorage；密码不落盘。远程 API 用 `X-Spark-Token`，不再依赖浏览器 Cookie。
 4. 远程 Spark 必须用 `https`；本机才允许 `http://127.0.0.1`。
 
 ## 用法
