@@ -112,6 +112,12 @@
 | P2-D1 | 本地 10 任务集 | `evals/local_tasks/` | 真实 GGUF 跑通 |
 | P2-D2 | 成本基线报告 | `docs/mvp/PHASE2-BENCHMARK.md` | 可复跑命令 + 数字 |
 
+## 4.1 W1 已产出的基线（2026-12-10）
+
+- 50 条查询集：`evals/context/queries.jsonl`；评估脚本：`scripts/eval_recall.py`。
+- 当前仅 BM25：`recall@10 = 62.0%`（Spark 30%、itsdangerous 90%、click 70%、jsonlog 90%），未达 80%。
+- 记录：`docs/mvp/PHASE2-BASELINE.md`。W2 接 embedding/路径先验/符号扩展后复跑，不能用调低查询难度代替提升。
+
 ## 5. 四周节奏
 
 | 周 | 主任务 | 周末必须留下的证据 |

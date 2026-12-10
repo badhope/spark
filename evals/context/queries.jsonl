@@ -1,0 +1,50 @@
+{"id":"spark-01","repo":"spark","query":"agent loop 在哪里把模型回复转成工具调用","expected_paths":["src/spark/core/loop.py"]}
+{"id":"spark-02","repo":"spark","query":"恢复中断的 turn checkpoint","expected_paths":["src/spark/core/turn_store.py"]}
+{"id":"spark-03","repo":"spark","query":"审批策略如何决定要不要询问用户","expected_paths":["src/spark/policy.py"]}
+{"id":"spark-04","repo":"spark","query":"沙箱为什么拒绝读取 .env 和私钥","expected_paths":["src/spark/sandbox.py"]}
+{"id":"spark-05","repo":"spark","query":"代码索引怎么做符号感知分块","expected_paths":["src/spark/semantic_index.py"]}
+{"id":"spark-06","repo":"spark","query":"Goal 完成需要什么证据","expected_paths":["src/spark/tools/goal.py"]}
+{"id":"spark-07","repo":"spark","query":"autopilot 修复失败测试的循环","expected_paths":["src/spark/autopilot.py"]}
+{"id":"spark-08","repo":"spark","query":"交付账本怎么生成 diff 和成本","expected_paths":["src/spark/workbench.py"]}
+{"id":"spark-09","repo":"spark","query":"自动检测免费模型并设置 fallback","expected_paths":["src/spark/providers/probe.py"]}
+{"id":"spark-10","repo":"spark","query":"provider 失败后如何切换 fallback model","expected_paths":["src/spark/providers/openai_compat.py"]}
+{"id":"spark-11","repo":"spark","query":"Anthropic prompt cache 的 cache_control 加在哪","expected_paths":["src/spark/providers/openai_compat.py"]}
+{"id":"spark-12","repo":"spark","query":"任务队列失败重试和每日成本上限","expected_paths":["src/spark/task_queue.py"]}
+{"id":"spark-13","repo":"spark","query":"Web 路由注册 auto-select 接口","expected_paths":["src/spark/web/routes.py"]}
+{"id":"spark-14","repo":"spark","query":"设置页自动检测可用模型按钮","expected_paths":["web/src/components/SettingsModal.tsx"]}
+{"id":"spark-15","repo":"spark","query":"手机端底部导航和首页入口","expected_paths":["web/src/App.tsx"]}
+{"id":"spark-16","repo":"spark","query":"内置浏览器手机 viewport 接口","expected_paths":["src/spark/tools/browser.py"]}
+{"id":"spark-17","repo":"spark","query":"SSE chat stream 如何处理断线","expected_paths":["src/spark/web/_handlers_chat.py"]}
+{"id":"spark-18","repo":"spark","query":"上下文压缩摘要字段","expected_paths":["src/spark/core/compact.py"]}
+{"id":"spark-19","repo":"spark","query":"repo map 支持哪些语言","expected_paths":["src/spark/repo_map.py"]}
+{"id":"spark-20","repo":"spark","query":"symbol graph 查询 callers callees","expected_paths":["src/spark/symbol_graph.py"]}
+{"id":"itsdangerous-01","repo":"itsdangerous","query":"Signer 怎么对值签名","expected_paths":["src/itsdangerous/signer.py"]}
+{"id":"itsdangerous-02","repo":"itsdangerous","query":"TimestampSigner 过期时间","expected_paths":["src/itsdangerous/timed.py"]}
+{"id":"itsdangerous-03","repo":"itsdangerous","query":"Serializer dumps 和 loads","expected_paths":["src/itsdangerous/serializer.py"]}
+{"id":"itsdangerous-04","repo":"itsdangerous","query":"URL safe serializer 怎么做 base64","expected_paths":["src/itsdangerous/url_safe.py"]}
+{"id":"itsdangerous-05","repo":"itsdangerous","query":"want_bytes 编码转换","expected_paths":["src/itsdangerous/encoding.py"]}
+{"id":"itsdangerous-06","repo":"itsdangerous","query":"BadSignature 异常定义","expected_paths":["src/itsdangerous/exc.py"]}
+{"id":"itsdangerous-07","repo":"itsdangerous","query":"HMACAlgorithm 签名实现","expected_paths":["src/itsdangerous/signer.py"]}
+{"id":"itsdangerous-08","repo":"itsdangerous","query":"key rotation fallback keys","expected_paths":["src/itsdangerous/signer.py"]}
+{"id":"itsdangerous-09","repo":"itsdangerous","query":"TimedSerializer 继承关系","expected_paths":["src/itsdangerous/timed.py"]}
+{"id":"itsdangerous-10","repo":"itsdangerous","query":"URLSafeTimedSerializer","expected_paths":["src/itsdangerous/url_safe.py"]}
+{"id":"click-01","repo":"click","query":"Context invoke 执行命令","expected_paths":["src/click/core.py"]}
+{"id":"click-02","repo":"click","query":"Group 添加子命令","expected_paths":["src/click/core.py"]}
+{"id":"click-03","repo":"click","query":"Option parser 解析参数","expected_paths":["src/click/parser.py"]}
+{"id":"click-04","repo":"click","query":"CliRunner 测试命令","expected_paths":["src/click/testing.py"]}
+{"id":"click-05","repo":"click","query":"echo 输出文本","expected_paths":["src/click/utils.py"]}
+{"id":"click-06","repo":"click","query":"Path 参数类型转换","expected_paths":["src/click/types.py"]}
+{"id":"click-07","repo":"click","query":"progressbar 进度条","expected_paths":["src/click/termui.py"]}
+{"id":"click-08","repo":"click","query":"command 装饰器","expected_paths":["src/click/decorators.py"]}
+{"id":"click-09","repo":"click","query":"shell completion 生成补全","expected_paths":["src/click/shell_completion.py"]}
+{"id":"click-10","repo":"click","query":"parameter 类型和默认值","expected_paths":["src/click/core.py"]}
+{"id":"jsonlog-01","repo":"jsonlog","query":"JsonFormatter 格式化日志记录","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-02","repo":"jsonlog","query":"JsonEncoder 默认序列化","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-03","repo":"jsonlog","query":"merge_record_extra 合并额外字段","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-04","repo":"jsonlog","query":"自定义 JSON 序列化器","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-05","repo":"jsonlog","query":"重命名字段 rename_fields","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-06","repo":"jsonlog","query":"timestamp 格式配置","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-07","repo":"jsonlog","query":"exception info 异常堆栈","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
+{"id":"jsonlog-08","repo":"jsonlog","query":"formatter 测试","expected_paths":["tests/test_jsonlogger.py"]}
+{"id":"jsonlog-09","repo":"jsonlog","query":"pythonjsonlogger 包导出","expected_paths":["src/pythonjsonlogger/__init__.py"]}
+{"id":"jsonlog-10","repo":"jsonlog","query":"JSON logger 适配器","expected_paths":["src/pythonjsonlogger/jsonlogger.py"]}
