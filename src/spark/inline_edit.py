@@ -30,12 +30,12 @@ Rules:
 - Never invent imports or APIs that are not present or clearly required.
 """
 
-_FENCE = re.compile(r"^```[a-zA-Z0-9_+.-]*\s*\n(.*?)\n```$", re.S)
+_FENCE = re.compile(r"```[a-zA-Z0-9_+.-]*\s*\n(.*?)\n```", re.S)
 
 
 def _clean(text: str) -> str:
     text = (text or "").strip()
-    m = _FENCE.match(text)
+    m = _FENCE.search(text)
     if m:
         text = m.group(1).strip()
     return text[:MAX_OUTPUT_CHARS]
@@ -93,7 +93,7 @@ async def generate_inline_edit(provider: Any, request: dict) -> dict:
     messages = _messages({**request, "mode": mode})
     chunks: list[str] = []
     usage = None
-    async for delta in provider.stream(messages, [], effort="low"):
+    async for delta in provider.stream(messages, [], effort=None):
         if getattr(delta, "text", None):
             chunks.append(str(delta.text))
         if getattr(delta, "usage", None):

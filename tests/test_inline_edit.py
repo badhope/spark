@@ -98,3 +98,17 @@ def test_inline_edit_apply_requires_exact_selection(tmp_path) -> None:
     status, payload = handler.responses[-1]
     assert status == 409
     assert payload["stale"] is True
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_extracts_code_from_reasoning_prose() -> None:
+    """模型把思考写在正文时，只取围栏里的替换片段，不能把解释写进文件。"""
+    from spark.models import ChatDelta
+
+    class Chatty:
+        async def stream(self, messages, tools, *, effort=None):
+            yield ChatDelta(type="text", text="Let me think.\n```python\nreturn x + 1\n```\nDone.")
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(Chatty(), {"mode": "edit", "selected": "return x"})
+    assert result["text"] == "return x + 1"
