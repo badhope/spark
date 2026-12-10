@@ -487,6 +487,8 @@ class AgentLoop(
         self._effort_reason = ""
         self._turn_effort_set = False
         self._reasoning_failure_streak = 0
+        # 同一 turn 内重复读同一文件时只保留一份内容，避免小模型把上下文刷满。
+        self._turn_read_cache = {}
         self._notify_safe(
             "turn_start",
             {"session_id": self.session_id, "message": user_text},

@@ -30,7 +30,7 @@ tar czf "$TAR" \
   --exclude='__pycache__' \
   --exclude='*.pyc' \
   --exclude='.pytest_cache' \
-  -C "$ROOT" src
+  -C "$ROOT" src pyproject.toml
 SHA="$(sha256sum "$TAR" | awk '{print $1}')"
 
 echo "==> posting to ${URL}/deploy"

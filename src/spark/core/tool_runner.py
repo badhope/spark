@@ -541,9 +541,70 @@ class ToolRunnerMixin:
             return
         else:
             result = await self.registry.execute(call)
+            result = self._dedupe_read_result(call, result)
         self._finish_tool_execution(call, result, started, args_summary)
         await self._persist_tool(call, message_id, result, approval_label)
         yield TurnEvent(type="tool_end", tool_call=call, result=result)
+
+    def _dedupe_read_result(self: Any, call: ToolCall, result: ToolResult) -> ToolResult:
+        """Same file, same slice, unchanged on disk → return a short pointer.
+
+        Only within one turn: history may be compacted between turns, so a
+        cross-turn "you already read this" could hide the only copy.
+        """
+        if call.name != "read_file" or not result.ok:
+            return result
+        payload = dict(result.payload or {})
+        path = str(payload.get("path") or "")
+        content = payload.get("content")
+        if not path or not isinstance(content, str) or len(content) < 400:
+            return result
+        sandbox = getattr(getattr(self.registry, "ctx", None), "sandbox", None)
+        if sandbox is None:
+            return result
+        try:
+            stat = sandbox.resolve(path).stat()
+        except Exception:
+            return result
+        fingerprint = (
+            int(stat.st_mtime_ns),
+            int(stat.st_size),
+            payload.get("first_line"),
+            payload.get("last_line"),
+        )
+        cache = getattr(self, "_turn_read_cache", None)
+        if cache is None:
+            cache = self._turn_read_cache = {}
+        previous = cache.get(path)
+        cache[path] = fingerprint
+        if previous != fingerprint:
+            return result
+        payload["content"] = (
+            f"[unchanged since this turn's earlier read of {path}; "
+            f"{payload.get('total_lines', 0)} lines total. Reuse the earlier content.]"
+        )
+        payload["deduped"] = True
+        return result.model_copy(update={"payload": payload})
+
+
+    def _clip_for_local_model(self: Any, call: ToolCall, content: str) -> str:
+        """Small local models drown in long tool output; keep head + tail only."""
+        if str(getattr(self.cfg.provider, "name", "")) != "llama_cpp":
+            return content
+        if call.name not in {"read_file", "grep", "run_shell", "run_tests", "list_dir"}:
+            return content
+        limit = int(getattr(self.cfg.context, "max_fragment_chars", 8000) or 8000)
+        if len(content) <= limit:
+            return content
+        head = max(200, limit * 3 // 4)
+        tail = max(120, limit - head - 120)
+        omitted = len(content) - head - tail
+        return (
+            content[:head]
+            + f"\n…[{omitted} chars clipped for a local model; use offset/limit or grep for details]…\n"
+            + content[-tail:]
+        )
+
 
     def _tool_spill_threshold(self: Any) -> int:
         """Chars above which a tool payload is more useful on disk than in-context.
@@ -634,6 +695,7 @@ class ToolRunnerMixin:
         slice with offset/limit, and spilling a read result would create a
         pointer-to-a-pointer loop when it reads the spill file itself.
         """
+        content = self._clip_for_local_model(call, content)
         if call.name == "read_file" or len(content) < self._tool_spill_threshold():
             return content
         try:

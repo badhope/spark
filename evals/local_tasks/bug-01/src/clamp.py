@@ -3,4 +3,4 @@ def clamp(value, low, high):
         return low
     if value > high:
         return high
-    return high
+    return value
