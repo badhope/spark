@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "model_config": "/tmp/local2b.toml",
+  "tasks": 10,
+  "passed": 7,
+  "passed_under_60s": 0,
+  "median_seconds": 123.7,
+  "rows": [
+    {
+      "task": "bug-01",
+      "seconds": 107.9,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "测试已通过，无需修改。\n",
+      "test_tail": "Running 3 items in this shard\n...                                                                      [100%]\n3 passed in 0.05s\n"
+    },
+    {
+      "task": "bug-02",
+      "seconds": 123.7,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "已修复 `src/parse.py`：`parse_int('')` 现在返回 `None` 而不是抛 `ValueError`。测试结果：\n\n```\n..[100%]\n2 passed in 0.01s\n```\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.04s\n"
+    },
+    {
+      "task": "bug-03",
+      "seconds": 144.8,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "修复完成。`src/greet.py` 已修改，在 `greet()` 中增加对 `None` 的判断：传入 `None` 时返回 `'Hello, stranger!'`，其他情况保持原有行为。测试用例 `tests/test_greet.py` 两个断言均通过。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.04s\n"
+    },
+    {
+      "task": "feature-01",
+      "seconds": 125.0,
+      "timed_out": false,
+      "tests_passed": false,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "^^^^^^^^^^^^^\n\ntests/test_slug.py:9: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\ntext = 'Spark: Agent Workbench!'\n\n    def slugify(text):\n>       raise NotImplementedError\nE       NotImplementedError\n\nsrc/slug.py:2: NotImplementedError\n=========================== short test summary info ============================\nFAILED tests/test_slug.py::test_basic - NotImplementedError\nFAILED tests/test_slug.py::test_punctuation - NotImplementedError\n2 failed in 0.09s\n"
+    },
+    {
+      "task": "feature-02",
+      "seconds": 114.2,
+      "timed_out": false,
+      "tests_passed": false,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "ootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_stats.py:1: in <module>\n    from src.stats import mean, sum_values\nE   ImportError: cannot import name 'mean' from 'src.stats' (/tmp/local-task-feature-02/src/stats.py)\n=========================== short test summary info ============================\nERROR tests/test_stats.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.19s\n"
+    },
+    {
+      "task": "feature-03",
+      "seconds": 110.2,
+      "timed_out": false,
+      "tests_passed": false,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": " _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nitems = [1], size = 0\n\n    def chunk(items, size):\n>       raise NotImplementedError\nE       NotImplementedError\n\nsrc/chunk.py:2: NotImplementedError\n=========================== short test summary info ============================\nFAILED tests/test_chunk.py::test_even - NotImplementedError\nFAILED tests/test_chunk.py::test_remainder - NotImplementedError\nFAILED tests/test_chunk.py::test_invalid - NotImplementedError\n3 failed in 0.09s\n"
+    },
+    {
+      "task": "multi-01",
+      "seconds": 125.4,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.06s\n"
+    },
+    {
+      "task": "refactor-01",
+      "seconds": 141.9,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "测试已通过：`3 passed in 0.01s`。修改完成——将重复的 `add` 和 `sub` 分支合并到通用函数 `apply(op, a, b)` 中，同时保留了 `add`、`sub` 的独立导出接口，行为与原来一致。\n",
+      "test_tail": "Running 3 items in this shard\n...                                                                      [100%]\n3 passed in 0.05s\n"
+    },
+    {
+      "task": "testgen-01",
+      "seconds": 90.4,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "Running 4 items in this shard\n....                                                                     [100%]\n4 passed in 0.05s\n"
+    },
+    {
+      "task": "testgen-02",
+      "seconds": 103.7,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "Running 4 items in this shard\n....                                                                     [100%]\n4 passed in 0.04s\n"
+    }
+  ]
+}

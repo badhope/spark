@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "measured_at": "2026-12-10",
+  "endpoint": "https://xingji.badhope.top/v1",
+  "method": "scripts/bench_ttft.py, 30 real streaming requests, temperature=0, max_tokens=64",
+  "models": [
+    {
+      "model": "agnes-3.0-flash",
+      "ttft_p50_ms": 1152.1,
+      "ttft_p95_ms": 4548.6,
+      "samples": 30,
+      "tools": true,
+      "evidence": "docs/mvp/artifacts/ttft-agnes-30.json"
+    },
+    {
+      "model": "glm-5.3-flash",
+      "ttft_p50_ms": 4224.1,
+      "ttft_p95_ms": 19410.1,
+      "samples": 30,
+      "tools": true,
+      "evidence": "docs/mvp/artifacts/ttft-30b.json"
+    },
+    {
+      "model": "glm-5.3-flash",
+      "ttft_p50_ms": 7057.0,
+      "ttft_p95_ms": 17978.1,
+      "samples": 30,
+      "tools": true,
+      "evidence": "docs/mvp/artifacts/ttft-30.json",
+      "window": "earlier"
+    },
+    {
+      "model": "glm-4-flash",
+      "ttft_p50_ms": 2398.2,
+      "ttft_p95_ms": 4833.3,
+      "samples": 3,
+      "tools": null,
+      "evidence": "exploratory"
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "ttft_p50_ms": 6042.1,
+      "ttft_p95_ms": 6803.5,
+      "samples": 3,
+      "tools": null,
+      "evidence": "exploratory"
+    }
+  ],
+  "local": {
+    "model": "MiniCPM5-2B-Q4_K_M.gguf",
+    "tasks": 10,
+    "passed": 7,
+    "under_60s": 0,
+    "p50_seconds": 123.7,
+    "evidence": "docs/mvp/artifacts/local-10.json"
+  }
+}

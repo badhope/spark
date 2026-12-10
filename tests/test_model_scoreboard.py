@@ -98,3 +98,20 @@ def test_scoreboard_rows_round_trip_through_store(tmp_path: Path) -> None:
     assert rows and rows[0]["ttft_ms"] == 900
     board = build_scoreboard(rows)
     assert board.by_model()["glm-5.3-flash"].ttft_p50_ms == 900
+
+
+def test_checked_in_scoreboard_evidence_is_consistent() -> None:
+    """仓库里的基准记分牌不能和证据文件脱节，也不能把失败窗口写成达标。"""
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    board = json.loads((root / "evals/models/scoreboard.json").read_text(encoding="utf-8"))
+    by_model = {item["model"]: item for item in board["models"]}
+    agnes = by_model["agnes-3.0-flash"]
+    assert agnes["samples"] == 30
+    assert agnes["ttft_p50_ms"] <= 2500 and agnes["ttft_p95_ms"] <= 6000
+    glm = [item for item in board["models"] if item["model"] == "glm-5.3-flash"]
+    assert all(item["ttft_p50_ms"] > 2500 for item in glm), "a failing window must not be relabelled"
+    local = board["local"]
+    assert local["passed"] < 8 and local["under_60s"] == 0, "local gate must stay failed until remeasured"
