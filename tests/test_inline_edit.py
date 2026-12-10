@@ -1,7 +1,10 @@
 
+import asyncio
+
 import pytest
 
-from spark.inline_edit import generate_inline_edit
+from spark.inline_edit import generate_inline_edit, generate_inline_edit_resilient
+from spark.models import ChatDelta
 from spark.providers.mock import MockProvider
 
 
@@ -273,3 +276,27 @@ async def test_inline_edit_times_out_instead_of_hanging() -> None:
     )
     assert result["ok"] is False
     assert "timed out" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_retries_once_after_timeout() -> None:
+    """第一次超时后应自动重试，而不是把 12 秒尾部直接抛给编辑器。"""
+    class SlowThenFast:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def stream(self, messages, tools, *, effort=None):
+            self.calls += 1
+            if self.calls == 1:
+                await asyncio.sleep(0.2)
+            yield ChatDelta(type="text", text="return a + b")
+
+    provider = SlowThenFast()
+    result = await generate_inline_edit_resilient(
+        provider, {"mode": "edit", "selected": "return a - b"}, timeout_sec=0.05, attempts=2
+    )
+    assert result["ok"] is True
+    assert result["text"] == "return a + b"
+    assert result["attempts"] == 2
+    assert provider.calls == 2
+    assert result["latency_ms"] >= result["attempt_latency_ms"]

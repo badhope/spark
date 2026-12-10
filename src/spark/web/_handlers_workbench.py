@@ -1,4 +1,5 @@
 """HTTP surface for the task workbench and delivery ledger."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -130,8 +131,8 @@ def handle_inline_edit(handler: HandlerBase, body: dict) -> None:
             text = state.sandbox.resolve(path).read_text(encoding="utf-8", errors="replace")
             if text.count(selected) == 1:
                 idx = text.find(selected)
-                request["prefix"] = text[max(0, idx - 3000):idx]
-                request["suffix"] = text[idx + len(selected):idx + len(selected) + 3000]
+                request["prefix"] = text[max(0, idx - 3000) : idx]
+                request["suffix"] = text[idx + len(selected) : idx + len(selected) + 3000]
                 request["language"] = str(body.get("language") or _language_for_path(path))
         except Exception:
             # Preview can still run from the selection alone; apply will reject a
@@ -145,9 +146,12 @@ def handle_inline_edit(handler: HandlerBase, body: dict) -> None:
         inline_model = str(getattr(state.cfg.provider, "inline_model", "") or "").strip()
         if inline_model and hasattr(provider, "model"):
             provider.model = inline_model
-        from spark.inline_edit import generate_inline_edit
+        from spark.inline_edit import generate_inline_edit_resilient
 
-        result = run_coroutine_sync(generate_inline_edit(provider, request), timeout=120)
+        result = run_coroutine_sync(
+            generate_inline_edit_resilient(provider, request, timeout_sec=7.0, attempts=2),
+            timeout=25,
+        )
     except Exception as exc:  # noqa: BLE001 — surface the model/transport failure
         handler._json(502, {"ok": False, "error": f"inline edit failed: {exc}"})
         return
@@ -183,7 +187,13 @@ def handle_inline_edit_warmup(handler: HandlerBase, body: dict) -> None:
         result = run_coroutine_sync(
             generate_inline_edit(
                 provider,
-                {"mode": "nes", "path": "", "language": "python", "prefix": "x = 1\n", "suffix": "\n"},
+                {
+                    "mode": "nes",
+                    "path": "",
+                    "language": "python",
+                    "prefix": "x = 1\n",
+                    "suffix": "\n",
+                },
             ),
             timeout=120,
         )
@@ -213,7 +223,9 @@ def handle_inline_edit_apply(handler: HandlerBase, body: dict) -> None:
     from spark.web.device_admin import is_device_admin
 
     if not getattr(handler, "_is_loopback", lambda: False)() and not is_device_admin(handler):
-        handler._json(403, {"error": "applying an inline edit requires local control or device_admin"})
+        handler._json(
+            403, {"error": "applying an inline edit requires local control or device_admin"}
+        )
         return
     state = _route_state(handler)
     path = str(body.get("path") or "").strip()
@@ -245,7 +257,10 @@ def handle_inline_edit_apply(handler: HandlerBase, body: dict) -> None:
         if hashlib.sha256(target.read_bytes()).hexdigest() != base_sha256:
             handler._json(
                 409,
-                {"error": "file changed since the preview; generate a fresh preview", "stale": True},
+                {
+                    "error": "file changed since the preview; generate a fresh preview",
+                    "stale": True,
+                },
             )
             return
     count = before.count(selected)

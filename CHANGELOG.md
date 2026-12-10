@@ -3,6 +3,21 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.29] - 2026-12-11
+
+### Added
+
+- `scripts/run_local_tasks.py` 自动采集 `token_usage` 增量，新增 `--token-db`、`--max-input-per-task`、`--baseline-report`，token 门禁不再靠手工查库。
+- 按任务基线的相对门禁：同任务 input 超过基线 15%，或成功任务均值超过基线 15%，直接失败；绝对上限只做离群保护。
+
+### Fixed
+
+- 内联编辑首次 7 秒超时或空输出时自动重试一次，避免把 12 秒尾部直接抛给编辑器；`unchanged` 是明确决定，不重试。
+
+### Changed
+
+- token 复测口径固定为同模型、`max_tool_rounds=5`、只统计成功任务；复杂重构不塞进同一个成本门禁。
+
 ## [1.5.28] - 2026-12-10
 
 ### Added

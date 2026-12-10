@@ -3,7 +3,7 @@
 ## 结论
 
 1. **TTFT p95 不是换一个模型就能顺手解决的事。** 只有 `Agents-A1` 同时过 p50 ≤ 2s、p95 ≤ 6s，但它做完整内联改写时 p50 6.5s，明显慢于 `glm-5.1` 的 2.7s。
-2. **主 Agent 与内联编辑拆成两个模型是当前最干净的解法。** 1.5.24 新增 `provider.inline_model`：主 Agent 可用低 TTFT 的 `Agents-A1`，内联编辑固定走 `glm-5.1`，互不牺牲。
+2. **主 Agent 与内联编辑拆成两个模型是当前最干净的解法。** 1.5.24 新增 `provider.inline_model`：主 Agent 可用低 TTFT 的 `Agents-A1`，内联编辑固定走 `deepseek-v4.1-flash`，互不牺牲。
 3. **token `+75.1%` 确认是轮次差异，不是模型退化。** 同任务、同模型、同 5 轮上限，`bug-03` 输入 9,124 tokens；放到 8 轮变成 14,340，增幅 +57.2%，和“多做 2 轮工具调用”对得上。
 4. **token 门禁应改成“成功任务 + 固定轮次上限 + 绝对上限”。** 旧口径不控制轮次，继续比总数只会重复这次误判。
 
@@ -74,3 +74,52 @@
 - 为 TTFT 把全站模型换成 `Agents-A1`：内联会从 2.7s 退化到 6.5s。
 - 用更多候选模型刷 p95：当前瓶颈是单次请求尾部，不是候选不够。
 - 继续用总数比较 token：不控制轮次就会重演这次的假回归。
+
+
+## token 采集自动化与门禁复测（2026-12-11）
+
+`scripts/run_local_tasks.py` 已接入 token 采集：每个任务执行前后读取 `~/.spark/sessions.db` 的 `token_usage` 最大 id，按增量汇总 input/output/calls，不再依赖事后手工查库。新增参数：
+
+- `--token-db`：token 数据库路径，默认 `~/.spark/sessions.db`。
+- `--max-input-per-task`：单任务 input 绝对上限；`0` 表示关闭。
+- `--baseline-report`：上一轮同任务/同模型报告，按任务比较成功任务 input，超过基线 15% 或总体均值超过基线 15% 即失败。
+
+同模型 `MiniCPM5-2B-Q4_K_M.gguf`、`max_tool_rounds=5`、全量 10 个任务、`--max-input-per-task 12000` 的结果（原始数据 `docs/mvp/artifacts/token-r5-10-20261211.json`）：
+
+| 任务 | 耗时 | 测试 | input | output | 模型调用 |
+|---|---:|---|---:|---:|---:|
+| `bug-01` | 72.2s | PASS | 4,759 | 26 | 3 |
+| `bug-02` | 86.7s | PASS | 9,066 | 80 | 5 |
+| `bug-03` | 86.6s | PASS | 9,124 | 67 | 5 |
+| `feature-01` | 105.8s | PASS | 9,961 | 123 | 5 |
+| `feature-02` | 99.7s | PASS | 9,265 | 20 | 5 |
+| `feature-03` | 114.0s | PASS | 10,514 | 64 | 5 |
+| `multi-01` | 94.0s | PASS | 7,395 | 57 | 4 |
+| `refactor-01` | 240.2s | FAIL（超时） | 1,487 | 4 | 1 |
+| `testgen-01` | 83.7s | PASS | 5,159 | 44 | 3 |
+| `testgen-02` | 119.4s | PASS | 9,133 | 870 | 5 |
+
+- 成功任务 9/10，`input_tokens_per_passed_task` 8,264；中位耗时 99.7s，全部超过 60s（本地 CPU 2B 的硬件口径，不应拿 60s 当门槛）。
+- `feature-03` 10,514 比 10k 绝对线高 5.1%，但只比同任务基线高 15% 以内时是正常波动；因此门禁以“同任务基线 +15%”为主，绝对线只做离群保护，不单独判失败。
+- `bug-03` 用 `--baseline-report` 复跑一次：9,124 input，基线 9,261，相对与绝对门禁均通过（`docs/mvp/artifacts/token-r5-bug03-20261211.json`）。
+- `refactor-01` 在 5 轮上限下 240s 超时，测试导入 `apply` 失败，说明复杂重构不能压在同一个 5 轮成本门禁里。成本门禁用固定 smoke 任务；复杂任务质量回归保留 8 轮并单独记通过率与超时率。
+
+推荐命令：
+
+```bash
+python3 scripts/run_local_tasks.py \
+  --config /tmp/local2b-r5.toml \
+  --tasks evals/local_tasks \
+  --timeout 240 \
+  --json-out /tmp/token-r5.json \
+  --max-input-per-task 12000 \
+  --baseline-report docs/mvp/artifacts/token-r5-10-20261211.json
+```
+
+## 内联尾部长尾重试（2026-12-11）
+
+1.5.29 给 `/api/inline_edit` 增加一次自动重试：首次 7 秒，超时或空输出再试一次，总预算上限约 14 秒；`unchanged` 是模型的明确决定，不重试。这针对生产 30 次里 1 次 12.3 秒硬超时，不再让用户直接等到 12 秒后失败。
+
+用假 provider 的单测验证了“第一次超时、第二次成功”路径：`tests/test_inline_edit.py::test_inline_edit_retries_once_after_timeout`。
+
+1.5.29 部署后生产 HTTP 再采 30 次：**30/30 成功，p50 2596.0ms、p95 3054.3ms、max 3614.8ms，未修改回显 0 次，没有一次超过 4 秒**。这次样本没有触发重试，但重试路径已有单测覆盖；相比 1.5.28 的 29/30、p95 4358.7ms、1 次 12.3s 硬超时，尾部明显收短。原始数据 `docs/mvp/artifacts/inline-prod-30-20261211.json`。

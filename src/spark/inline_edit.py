@@ -11,6 +11,7 @@ The model is asked to return code only. Spark still treats the output as untrust
 the extension shows it as an inline diff and only applies it after an explicit
 accept, so a hallucinated block cannot silently overwrite a file.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -59,9 +60,7 @@ _CODE_SHAPE = (
     r"|<\?php"
     r")"
 )
-_CODE_START = re.compile(
-    r"^\s*(?:" + _CODE_SHAPE + r"|import |from |return |if |for |while |[{}])"
-)
+_CODE_START = re.compile(r"^\s*(?:" + _CODE_SHAPE + r"|import |from |return |if |for |while |[{}])")
 # Prose and code sometimes share a line: "Simple fix: ... .def add(...)".
 # Require a code shape (name/paren/assignment), not just the word "function"
 # in an English sentence like "function to do addition".
@@ -94,7 +93,7 @@ def _drop_leading_prose(text: str) -> str:
         # The model may glue prose to code: "...to a+bdef add(...)".
         glued = re.search(r"(?:def|function|fn|func|class)\s+\w+\s*\(", text)
         if glued and glued.start() > 0:
-            return text[glued.start():].lstrip()
+            return text[glued.start() :].lstrip()
         return text
     matches.sort(key=lambda m: m.start())
     start = matches[0].start()
@@ -180,9 +179,7 @@ def _messages(request: dict) -> list[Any]:
     ]
 
 
-async def generate_inline_edit(
-    provider: Any, request: dict, timeout_sec: float = 12.0
-) -> dict:
+async def generate_inline_edit(provider: Any, request: dict, timeout_sec: float = 12.0) -> dict:
     """Run one bounded model call; raise only for provider/transport failures."""
     started = time.monotonic()
     mode = "nes" if str(request.get("mode") or "") == "nes" else "edit"
@@ -230,3 +227,45 @@ async def generate_inline_edit(
         "latency_ms": latency_ms,
         "usage": usage or {},
     }
+
+
+async def generate_inline_edit_resilient(
+    provider: Any,
+    request: dict,
+    timeout_sec: float = 7.0,
+    attempts: int = 2,
+) -> dict:
+    """Retry a timed-out/empty inline call once with a fresh bounded attempt.
+
+    The production tail showed ~3% hard timeouts at 12s. Waiting the full 12s
+    and then retrying would double the user-visible worst case, so the first
+    attempt gets a shorter budget; a timeout or empty body is retried once.
+    Unchanged output is a valid model decision, not a transport failure, and is
+    returned immediately.
+    """
+    started = time.monotonic()
+    last: dict = {}
+    for attempt in range(max(1, attempts)):
+        try:
+            result = await generate_inline_edit(provider, request, timeout_sec=timeout_sec)
+        except Exception as exc:  # noqa: BLE001 — provider failures are retryable here
+            last = {
+                "ok": False,
+                "mode": "nes" if str(request.get("mode") or "") == "nes" else "edit",
+                "text": "",
+                "unchanged": False,
+                "error": str(exc)[:300],
+                "latency_ms": 0,
+                "usage": {},
+            }
+            continue
+        result["attempts"] = attempt + 1
+        result["attempt_latency_ms"] = result.get("latency_ms", 0)
+        result["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
+        if result.get("ok") or result.get("unchanged") or str(result.get("text") or "").strip():
+            return result
+        last = result
+    last["attempts"] = max(1, attempts)
+    last["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
+    last["error"] = str(last.get("error") or "inline edit returned no code")
+    return last

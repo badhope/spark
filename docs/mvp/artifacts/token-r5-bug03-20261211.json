@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "model_config": "/tmp/local2b-r5.toml",
+  "model": "/home/user/models/MiniCPM5-2B-Q4_K_M.gguf",
+  "max_tool_rounds": 5,
+  "tasks": 1,
+  "passed": 1,
+  "passed_under_60s": 0,
+  "median_seconds": 97.9,
+  "token_measured_tasks": 1,
+  "success_input_tokens": 9124,
+  "input_tokens_per_passed_task": 9124.0,
+  "token_gate": {
+    "max_input_per_task": 12000,
+    "baseline_report": "/tmp/token-r5-bug03-v2.json",
+    "baseline_input_per_task": 9261.0,
+    "relative_limit": "baseline * 1.15",
+    "absolute_violations": [],
+    "relative_violations": [],
+    "aggregate_violation": false,
+    "violations": []
+  },
+  "rows": [
+    {
+      "task": "bug-03",
+      "seconds": 97.9,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "input_tokens": 9124,
+      "output_tokens": 66,
+      "token_calls": 5,
+      "output_tail": "两个测试均已通过。`greet.py` 已修改：`greet(None)` 现在返回 `'Hello, stranger!'`，而正常名称仍按原逻辑返回 `'Hello, <name>!'`。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.04s\n"
+    }
+  ]
+}

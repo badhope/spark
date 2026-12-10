@@ -1,0 +1,212 @@
+[
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2772.7,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 1762.3,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2478.2,
+    "text": "def add(a, b):\n    return a + b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2170.8,
+    "text": "def add(a, b):\n    return a + b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 3054.3,
+    "text": "def add(a,b): return a+b.def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2744.1,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 3024.1,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 1984.0,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2092.1,
+    "text": "def add(a, b):\n    return a + b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2459.9,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2408.3,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2932.0,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 3614.8,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2178.0,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2047.7,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2905.5,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2367.2,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2959.8,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 3405.2,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2845.9,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2873.9,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 1937.8,
+    "text": "def add(a, b):\n    return a + b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2180.5,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2832.9,
+    "text": "def add(a, b):\n    return a + b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 1955.4,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2741.2,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 1888.9,
+    "text": "def add(a, b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2596.0,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2620.8,
+    "text": "def add(a,b):\n    return a+b"
+  },
+  {
+    "ok": true,
+    "unchanged": false,
+    "model": "deepseek-v4.1-flash",
+    "ms": 2843.6,
+    "text": "def add(a, b):\n    return a + b"
+  }
+]
