@@ -132,3 +132,9 @@
 - **发现的缺陷 2**：历史重载后工具结果以 JSON 字符串持久化，`ToolBlock.imageUrlsOf` 只接受对象，导致已展开的图片卡退化成原始 JSON、图片不渲染。修复为先尝试 `JSON.parse` 字符串；390×844 重载后 `img.naturalWidth=512`，生成图正常显示。
 - **回归**：`test_policy.py` + `test_tools_image.py` + `test_knowledge.py` + `test_mcp.py` **54 passed / 3.21s**；审批/检查点定向 **12 passed / 2.92s**；移动端任务详情/设置/交付三条 UI **3 passed / 14.32s**；`npm run build` 通过，本轮入口 `assets/index-Di42DZbs.js` / `assets/index-D2oHGe9V.css`。
 - **生产部署**：job `1796864209380` 成功；生产入口 `assets/index-Di42DZbs.js` / `assets/index-D2oHGe9V.css`，容器 `spark` 为 `healthy`；`https://spark.badhope.top/` 返回 200。
+
+### 2026-12-10 能力补测续：审批允许、图片编辑与历史预览回归
+
+- **审批允许**：同一 390×844 审批卡点「允许本次」，工具状态从「等待授权」变为「完成」，`approval-ui-probe.txt` 实际写入 `should-not-write`，历史回读 `approval=allow`、`ok=true`。
+- **图片编辑**：`edit_image` 实际向本地 `/images/edits` 桩端点提交 multipart（`image=source.png`），返回 64×64 PNG 并落盘，`payload.source=source.png`；桩端点只验编辑链路，不证明真实模型画质。
+- **回归用例**：新增 `test_mobile_image_tool_card_keeps_preview_after_history_reload`，先写入一条历史 JSON 工具结果和真实 PNG，再在 390×844 重载页面展开 `generate_image`，断言 `<img>` 数量为 1 且 `naturalWidth > 0`，防止图片预览再次退化为原始 JSON（1 passed / 5.02s）。

@@ -37,7 +37,7 @@ def _free_port() -> int:
 
 
 @contextlib.contextmanager
-def _live_server(tmp_path: Path):
+def _live_server(tmp_path: Path, store=None):
     if os.environ.get("SPARK_UI_BASE"):
         yield os.environ["SPARK_UI_BASE"]
         return
@@ -52,7 +52,8 @@ def _live_server(tmp_path: Path):
     cfg.provider.model = "mock-model"
     cfg.agent.approval = "full-auto"
     cfg.agent.sandbox_mode = "workspace"
-    store = SessionStore(tmp_path / "spark.db")
+    if store is None:
+        store = SessionStore(tmp_path / "spark.db")
     port = _free_port()
     server, state = build_web_server(
         workdir=tmp_path, cfg=cfg, store=store, host="127.0.0.1", port=port
@@ -597,3 +598,81 @@ def test_active_goal_survives_reload_and_offers_resume(page) -> None:
     banner = page.get_by_text("目标仍在进行：刷新后继续这个目标")
     assert banner.count() == 1
     assert page.get_by_role("button", name="继续推进").count() == 1
+
+def test_mobile_image_tool_card_keeps_preview_after_history_reload(tmp_path: Path) -> None:
+    """A persisted image tool result is JSON text; the reloaded card must still
+    resolve ``images[].url`` and render the generated file, not raw JSON."""
+    import base64
+    import json
+
+    from spark.models import ChatMessage, ToolCall
+    from spark.store import SessionStore
+
+    workdir = tmp_path
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    )
+    image_dir = workdir / ".spark" / "images"
+    image_dir.mkdir(parents=True)
+    (image_dir / "probe.png").write_bytes(png)
+    rel = ".spark/images/probe.png"
+    store = SessionStore(workdir / "spark.db")
+    sid = store.create_session(workdir, "mock-model", title="图片卡回归")
+    store.append_message(sid, ChatMessage(role="user", content="生成一张验收图"))
+    store.append_message(
+        sid,
+        ChatMessage(
+            role="assistant",
+            content="",
+            tool_calls=[
+                ToolCall(
+                    id="img-history",
+                    name="generate_image",
+                    arguments={"prompt": "验收图", "size": "512x512"},
+                )
+            ],
+        ),
+    )
+    store.append_message(
+        sid,
+        ChatMessage(
+            role="tool",
+            content=json.dumps(
+                {
+                    "prompt": "验收图",
+                    "images": [{"path": rel, "url": f"/api/files?path={rel}"}],
+                }
+            ),
+            tool_call_id="img-history",
+            name="generate_image",
+            tool_ok=True,
+        ),
+    )
+    store.append_message(sid, ChatMessage(role="assistant", content="图片已生成。"))
+    with _live_server(tmp_path, store=store) as base:
+        import urllib.request
+        req = urllib.request.Request(
+            f"{base}/api/sessions/switch",
+            data=json.dumps({"session_id": sid}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as response:
+            assert response.status == 200
+        with sync_playwright() as playwright:
+            browser = launch(playwright)
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            page = context.new_page()
+            page.set_default_timeout(7000)
+            try:
+                page.goto(f"{base}/?onboarding=skip", wait_until="domcontentloaded")
+                page.wait_for_timeout(700)
+                page.get_by_text("generate_image", exact=True).first.click()
+                page.wait_for_timeout(300)
+                images = page.locator("img")
+                assert images.count() == 1
+                assert images.first.evaluate("(node) => node.naturalWidth") > 0
+            finally:
+                context.close()
+                browser.close()
+
