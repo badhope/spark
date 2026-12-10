@@ -138,3 +138,12 @@
 - **审批允许**：同一 390×844 审批卡点「允许本次」，工具状态从「等待授权」变为「完成」，`approval-ui-probe.txt` 实际写入 `should-not-write`，历史回读 `approval=allow`、`ok=true`。
 - **图片编辑**：`edit_image` 实际向本地 `/images/edits` 桩端点提交 multipart（`image=source.png`），返回 64×64 PNG 并落盘，`payload.source=source.png`；桩端点只验编辑链路，不证明真实模型画质。
 - **回归用例**：新增 `test_mobile_image_tool_card_keeps_preview_after_history_reload`，先写入一条历史 JSON 工具结果和真实 PNG，再在 390×844 重载页面展开 `generate_image`，断言 `<img>` 数量为 1 且 `naturalWidth > 0`，防止图片预览再次退化为原始 JSON（1 passed / 5.02s）。
+
+### 2026-12-10 移动端内置浏览器真实视口
+
+- **问题**：手机网页页签此前一直按 Playwright 默认 `1280×800` 桌面视口截图再缩到 390 宽，页面文字约 4–6px，等于看缩略图。
+- **实现**：新增 `POST /api/browser/viewport`，复用 `browser_viewport` 的 320–3840 宽/240–2160 高夹取与快照重绘；`BrowserPanel` 在 390 手机首次打开网页页签时自动切到 `390×700`，并在状态条提供「桌面视图 / 手机视图」往返按钮。只自动切换一次，用户切回桌面后不再抢回，避免和 agent 操作打架。
+- **实测**：390×844 打开 `https://example.com/`，状态条显示「桌面视图」，`/api/browser/state` 回读 `viewport=390×700`；点按钮切回 `1280×800`，再切回 `390×700`。截图 `spark-browser-mobile-390.png`。
+- **回归**：新增 `test_mobile_browser_auto_uses_mobile_viewport`（本地 `file://` 页面，390 自动视口 + 切回桌面断言，1 passed / 8.54s）；`test_browser.py` 21 passed / 23.15s；壳层 UI 1 passed / 5.29s。
+- **构建**：`npm run build` 通过，995 i18n keys；入口 `assets/index--xYf6dPf.js` / `assets/index-D2oHGe9V.css`。
+- **生产**：job `1796865314030` 成功；生产入口 `assets/index--xYf6dPf.js`，`https://spark.badhope.top/` 200；未登录 `POST /api/browser/viewport` 返回 401。
