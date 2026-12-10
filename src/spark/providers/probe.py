@@ -11,6 +11,42 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+# Rotation-pool ordering: probe models from families that are known to follow
+# code-edit instructions before alphabetical long-tail aliases. This only
+# changes probe order; every advertised chat model remains eligible.
+_PREFERRED_EXACT = (
+    "glm-5.1",
+    "glm-5.2",
+    "glm-5.3-flash",
+    "deepseek-v4.1-flash",
+    "kimi-k3",
+    "qwen3.8-27b",
+    "claude-haiku-5-5",
+    "gpt-6.1-sol-eco",
+    "gemini-3.8-flash",
+    "agents-a1",
+)
+_PREFERRED_FAMILIES = (
+    "glm", "deepseek", "kimi", "qwen", "claude", "gpt", "gemini", "agents",
+)
+
+
+def _rotation_rank(model_id: str) -> int:
+    """Curated order from tool-call + inline-format smoke tests.
+
+    Exact ids first (fast, instruction-following), then remaining models of the
+    same families, then the alphabetically sorted long tail.
+    """
+    lowered = model_id.casefold()
+    for index, preferred in enumerate(_PREFERRED_EXACT):
+        if lowered == preferred:
+            return index
+    offset = len(_PREFERRED_EXACT)
+    for index, family in enumerate(_PREFERRED_FAMILIES):
+        if lowered.startswith(family):
+            return offset + index
+    return offset + len(_PREFERRED_FAMILIES)
+
 # 设计定位：探活刻意使用裸 httpx 而非 LiteLLM——它要验证的是端点的
 # **原始线上协议**（SSE 帧格式、finish_reason / [DONE]、非流式结构）。
 # LiteLLM 的宽容解析会掩盖不兼容端点，使 ``spark test`` / 设置页"测试连接"
@@ -584,9 +620,13 @@ async def auto_select_models(
                 m.id for m in discovery.models
                 if not any(token in m.id.casefold() for token in skip)
             ]
-            candidates = list(dict.fromkeys(all_ids))[
-                : max(1, min(max_candidates, 24))
-            ]
+            # Probe preferred code-model families first; dedupe before sorting
+            # so a duplicate alias cannot consume a candidate slot twice.
+            all_ids = sorted(
+                dict.fromkeys(all_ids),
+                key=lambda model: (_rotation_rank(model), model.casefold()),
+            )
+            candidates = all_ids[: max(1, min(max_candidates, 24))]
             if not candidates:
                 return AutoSelectResult(
                     ok=False,
@@ -601,12 +641,16 @@ async def auto_select_models(
             async def _checked(model: str) -> tuple[bool, str | None, int]:
                 started = time.monotonic()
                 ok, error = await _quick_model_check(
-                    client, url=_chat_url(base), api_key=api_key, model=model
+                    client,
+                    url=_chat_url(base),
+                    api_key=api_key,
+                    model=model,
+                    timeout_sec=8.0,
                 )
                 return ok, error, int((time.monotonic() - started) * 1000)
 
-            for start in range(0, len(candidates), 4):
-                batch = candidates[start:start + 4]
+            for start in range(0, len(candidates), 6):
+                batch = candidates[start:start + 6]
                 checked = await asyncio.gather(
                     *[_checked(model) for model in batch]
                 )
