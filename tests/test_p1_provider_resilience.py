@@ -227,3 +227,87 @@ async def test_plain_429_skips_retry_backoff(monkeypatch):
     )
     assert response is None and error is not None
     assert calls == ["primary"], "plain 429 must not be retried on the same model"
+
+
+@pytest.mark.asyncio
+async def test_stalled_stream_switches_to_fallback(monkeypatch):
+    """模型只回响应头、不吐 chunk 时，不能在 120s 请求超时里干等。"""
+    import asyncio
+
+    from spark.providers import openai_compat as mod
+
+    calls: list[str] = []
+
+    class Slow:
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            await asyncio.sleep(10)
+            raise StopAsyncIteration
+
+        async def aclose(self):
+            return None
+
+    async def fake_completion(**kwargs):
+        calls.append(str(kwargs.get("model")))
+        if len(calls) == 1:
+            return Slow()
+        return _FakeStream([_chunk("ok from backup")])
+
+    monkeypatch.setattr(mod, "_litellm", lambda: SimpleNamespace(acompletion=fake_completion))
+    provider = OpenAICompatProvider(
+        "https://x.example/v1",
+        "main-model",
+        "k",
+        max_retries=0,
+        fallback_models=["backup-model"],
+        stream_stall_timeout=0.05,
+    )
+    deltas = [
+        d
+        async for d in provider.stream(
+            [ChatMessage(role="user", content="q")], tools=[]
+        )
+    ]
+    texts = "".join(d.text or "" for d in deltas if d.type == "text")
+    assert texts == "ok from backup"
+    assert calls == ["main-model", "backup-model"]
+    assert provider.active_model == "backup-model"
+    assert provider.fallback_from == "main-model"
+
+
+@pytest.mark.asyncio
+async def test_open_timeout_caps_primary_retries_with_fallback(monkeypatch):
+    """开流卡住时只重试主模型一次就切后备，不再把 120s 超时乘三轮。"""
+    import asyncio
+
+    from spark.providers import openai_compat as mod
+
+    calls: list[str] = []
+
+    async def fake_completion(**kwargs):
+        model = str(kwargs.get("model"))
+        calls.append(model)
+        if model == "main-model":
+            await asyncio.sleep(10)
+        return _FakeStream([_chunk("ok from backup")])
+
+    monkeypatch.setattr(mod, "_litellm", lambda: SimpleNamespace(acompletion=fake_completion))
+    provider = OpenAICompatProvider(
+        "https://x.example/v1",
+        "main-model",
+        "k",
+        max_retries=3,
+        fallback_models=["backup-model"],
+        stream_stall_timeout=0.05,
+    )
+    deltas = [
+        d
+        async for d in provider.stream(
+            [ChatMessage(role="user", content="q")], tools=[]
+        )
+    ]
+    texts = "".join(d.text or "" for d in deltas if d.type == "text")
+    assert texts == "ok from backup"
+    assert calls == ["main-model", "main-model", "backup-model"]

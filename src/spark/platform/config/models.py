@@ -118,6 +118,9 @@ class ProviderConfig(BaseModel):
     small_model: str = ""
     # 内联编辑专用模型——留空 = 主模型。主 Agent 可换快模型，内联仍用代码质量更稳的模型。
     inline_model: str = ""
+    #: 流式调用的停顿保护：超过这个秒数没有任何 chunk，就切下一个模型。
+    #: 这是兜底，不是正常延迟目标；推理模型需要更长首 token 时可调大。
+    stream_stall_timeout_sec: int = Field(default=30, ge=5, le=300)
     #: 推理模型思考开关。``default`` 用端点默认值；``disabled`` 显式关闭，
     #: 适合批量长任务（某类端点的思考会吃光 token 预算，正文为空）。
     thinking: Literal["default", "disabled", "enabled"] = "default"

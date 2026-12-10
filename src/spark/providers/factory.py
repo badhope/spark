@@ -52,6 +52,9 @@ def create_provider(cfg: SparkConfig, mock: MockProvider | None = None) -> Provi
         key or "",
         fallback_models=getattr(cfg.provider, "fallback_models", None),
         api_keys=getattr(cfg.provider, "api_keys", None),
+        stream_stall_timeout=float(
+            getattr(cfg.provider, "stream_stall_timeout_sec", 30) or 30
+        ),
         thinking=getattr(cfg.provider, "thinking", "default"),
         native=native,
         prompt_cache=native == "anthropic",

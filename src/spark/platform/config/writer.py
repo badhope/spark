@@ -52,6 +52,8 @@ def _provider_table(cfg: SparkConfig) -> tomlkit.items.Table:
         provider.add("small_model", cfg.provider.small_model)
     if cfg.provider.inline_model:
         provider.add("inline_model", cfg.provider.inline_model)
+    if cfg.provider.stream_stall_timeout_sec != 30:
+        provider.add("stream_stall_timeout_sec", cfg.provider.stream_stall_timeout_sec)
     provider.add("capabilities", _capabilities_table(cfg.provider.capabilities))
     return provider
 

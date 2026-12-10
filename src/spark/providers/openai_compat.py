@@ -65,6 +65,10 @@ _RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 # LiteLLM/httpx exception types that indicate transient failures
 _RETRYABLE_EXCEPTIONS = (TimeoutError, ConnectionError, OSError)
 
+
+class _StreamStalled(Exception):
+    """No chunk arrived within the stream stall budget."""
+
 # ---------------------------------------------------------------------------
 # Message format conversion  (preserved verbatim from the original impl)
 # ---------------------------------------------------------------------------
@@ -241,6 +245,7 @@ class OpenAICompatProvider:
         max_retries: int = 3,
         fallback_models: list[str] | None = None,
         api_keys: list[str] | None = None,
+        stream_stall_timeout: float = 30.0,
         thinking: str = "default",
         native: str = "",
         prompt_cache: bool = False,
@@ -257,6 +262,10 @@ class OpenAICompatProvider:
         self.fallback_from: str | None = None
         self.api_key = api_key
         self.max_retries = max_retries
+        #: A stalled stream is worse than an error: it burns the task's whole
+        #: wall-clock budget. Abort after this many seconds without a chunk and
+        #: let the next model answer.
+        self.stream_stall_timeout = max(0.05, float(stream_stall_timeout))
         self.thinking = thinking
         self.max_output_tokens: int | None = None
         #: Native LiteLLM provider prefix (``anthropic`` / ``openai`` / ``gemini``
@@ -502,10 +511,17 @@ class OpenAICompatProvider:
         effective_effort = effort
         dropped_effort = False
         attempt = 0
-        while attempt <= self.max_retries:
+        # A fallback chain already provides a second route. Repeating the same
+        # dead model three times only delays the switch (and a stalled gateway
+        # can burn 30s per opening attempt). Try the primary twice, then move on.
+        retry_limit = min(self.max_retries, 1) if self.fallback_models else self.max_retries
+        while attempt <= retry_limit:
             try:
-                response = await _litellm().acompletion(
-                    **self._request_kwargs(target, messages, tools, effective_effort)
+                response = await asyncio.wait_for(
+                    _litellm().acompletion(
+                        **self._request_kwargs(target, messages, tools, effective_effort)
+                    ),
+                    timeout=self.stream_stall_timeout,
                 )
             except Exception as exc:  # aqg: top-level boundary
                 last_exc = exc
@@ -544,7 +560,7 @@ class OpenAICompatProvider:
                         and isinstance(exc, _RETRYABLE_EXCEPTIONS)
                     )
                 )
-                if is_retryable and attempt < self.max_retries:
+                if is_retryable and attempt < retry_limit:
                     backoff = 2**attempt  # 1, 2, 4 seconds
                     logger.warning(
                         "provider_retry model=%s attempt=%d/%d status=%s base_url=%s backoff=%ds error=%s",
@@ -608,6 +624,34 @@ class OpenAICompatProvider:
             self._raise_all_failed(targets, last_exc)
         return response
 
+    async def _response_chunks(self, response: Any) -> AsyncIterator[Any]:
+        """Iterate a provider stream with a no-chunk watchdog.
+
+        ``acompletion`` returns as soon as headers arrive; a gateway can then
+        hold the stream open without sending a single delta. Without this guard
+        the only timeout is LiteLLM's 120s request timeout, and a task with a
+        fallback can spend 240s before anyone sees an error.
+        """
+        iterator = response.__aiter__()
+        while True:
+            try:
+                chunk = await asyncio.wait_for(
+                    iterator.__anext__(), timeout=self.stream_stall_timeout
+                )
+            except StopAsyncIteration:
+                return
+            except asyncio.TimeoutError as exc:
+                aclose = getattr(iterator, "aclose", None)
+                if aclose is not None:
+                    try:
+                        await asyncio.wait_for(aclose(), timeout=2.0)
+                    except Exception:  # pragma: no cover - best effort close
+                        logger.debug("stalled stream close failed", exc_info=True)
+                raise _StreamStalled(
+                    f"provider stream sent no chunk for {self.stream_stall_timeout:g}s"
+                ) from exc
+            yield chunk
+
     async def _stream_response(
         self,
         response: Any,
@@ -615,7 +659,7 @@ class OpenAICompatProvider:
         think_state: dict[str, bool],
         state: dict[str, Any],
     ) -> AsyncIterator[ChatDelta]:
-        async for chunk in response:
+        async for chunk in self._response_chunks(response):
             _collect_usage(chunk, state["usage"])
             # Guard against LiteLLM returning None/empty chunks
             if not chunk or not chunk.choices:
@@ -677,8 +721,22 @@ class OpenAICompatProvider:
             "text_seen": 0,
             "finish_reason": None,
         }
-        async for delta in self._stream_response(response, tool_acc, think_state, state):
-            yield delta
+        saw_output = False
+        try:
+            async for delta in self._stream_response(response, tool_acc, think_state, state):
+                saw_output = True
+                yield delta
+        except _StreamStalled:
+            # Only safe to switch models before any user-visible delta. Once a
+            # partial answer/tool call was emitted, retrying would duplicate it.
+            if saw_output or not self.fallback_models:
+                raise
+            logger.warning(
+                "provider_stream_stalled model=%s; trying fallback", self.model
+            )
+            async for delta in self._empty_answer_fallback(messages, tools, effort):
+                yield delta
+            return
         for delta in _tool_call_deltas(tool_acc):
             yield delta
         # Reasoning models can spend the entire completion budget on hidden

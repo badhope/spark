@@ -72,3 +72,28 @@ def test_inline_model_is_written_to_provider_table() -> None:
     cfg.provider.inline_model = "glm-5.1"
     table = _provider_table(cfg)
     assert table["inline_model"] == "glm-5.1"
+
+
+def test_stream_stall_timeout_reaches_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    """配置里的流式停顿保护必须真正传给 provider，不能只存在 TOML 里。"""
+    monkeypatch.setenv("USER_KEY", "sk-test-not-real")
+    cfg = SparkConfig()
+    cfg.provider.name = "openai_compat"
+    cfg.provider.base_url = "https://example.invalid/v1"
+    cfg.provider.model = "m"
+    cfg.provider.api_key_env = "USER_KEY"
+    cfg.provider.stream_stall_timeout_sec = 12
+    from spark.providers.factory import create_provider
+
+    provider = create_provider(cfg)
+    assert provider.stream_stall_timeout == 12.0
+
+
+def test_stream_stall_timeout_is_written_when_custom() -> None:
+    from spark.platform.config.writer import _provider_table
+
+    cfg = SparkConfig()
+    cfg.provider.stream_stall_timeout_sec = 45
+    assert _provider_table(cfg)["stream_stall_timeout_sec"] == 45
+    cfg.provider.stream_stall_timeout_sec = 30
+    assert "stream_stall_timeout_sec" not in _provider_table(cfg)
