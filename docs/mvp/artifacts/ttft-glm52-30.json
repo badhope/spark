@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "base_url": "https://xingji.badhope.top/v1",
+  "model": "glm-5.2",
+  "samples_requested": 30,
+  "samples_ok": 27,
+  "samples_failed": 3,
+  "ttft_p50_ms": 3786.0,
+  "ttft_p95_ms": 5850.3,
+  "ttft_mean_ms": 4241.5,
+  "latency_p50_ms": 4190.0,
+  "measured_at": 1796911376,
+  "samples": [
+    {
+      "ttft_ms": 2479.2,
+      "latency_ms": 2487.7,
+      "chars": 26,
+      "completion_tokens": 16,
+      "prompt_tokens": 15,
+      "error": "",
+      "index": 1
+    },
+    {
+      "ttft_ms": 2288.4,
+      "latency_ms": 2288.6,
+      "chars": 11,
+      "completion_tokens": 6,
+      "prompt_tokens": 16,
+      "error": "",
+      "index": 2
+    },
+    {
+      "ttft_ms": 2363.6,
+      "latency_ms": 2611.4,
+      "chars": 37,
+      "completion_tokens": 29,
+      "prompt_tokens": 22,
+      "error": "",
+      "index": 3
+    },
+    {
+      "ttft_ms": 2773.4,
+      "latency_ms": 3121.0,
+      "chars": 143,
+      "completion_tokens": 42,
+      "prompt_tokens": 20,
+      "error": "",
+      "index": 4
+    },
+    {
+      "ttft_ms": 2655.3,
+      "latency_ms": 3851.2,
+      "chars": 140,
+      "completion_tokens": 81,
+      "prompt_tokens": 18,
+      "error": "",
+      "index": 5
+    },
+    {
+      "ttft_ms": 2589.7,
+      "latency_ms": 2714.6,
+      "chars": 47,
+      "completion_tokens": 27,
+      "prompt_tokens": 15,
+      "error": "",
+      "index": 6
+    },
+    {
+      "ttft_ms": 2431.9,
+      "latency_ms": 3639.0,
+      "chars": 338,
+      "completion_tokens": 92,
+      "prompt_tokens": 16,
+      "error": "",
+      "index": 7
+    },
+    {
+      "ttft_ms": 2641.9,
+      "latency_ms": 2670.4,
+      "chars": 72,
+      "completion_tokens": 39,
+      "prompt_tokens": 22,
+      "error": "",
+      "index": 8
+    },
+    {
+      "ttft_ms": 3212.6,
+      "latency_ms": 3512.2,
+      "chars": 146,
+      "completion_tokens": 42,
+      "prompt_tokens": 20,
+      "error": "",
+      "index": 9
+    },
+    {
+      "ttft_ms": 2469.6,
+      "latency_ms": 4050.4,
+      "chars": 162,
+      "completion_tokens": 92,
+      "prompt_tokens": 18,
+      "error": "",
+      "index": 10
+    },
+    {
+      "ttft_ms": 3745.4,
+      "latency_ms": 3745.8,
+      "chars": 42,
+      "completion_tokens": 26,
+      "prompt_tokens": 18,
+      "error": "",
+      "index": 11
+    },
+    {
+      "ttft_ms": 3786.0,
+      "latency_ms": 3786.3,
+      "chars": 80,
+      "completion_tokens": 24,
+      "prompt_tokens": 20,
+      "error": "",
+      "index": 12
+    },
+    {
+      "ttft_ms": null,
+      "latency_ms": 30062.2,
+      "chars": 0,
+      "completion_tokens": 0,
+      "prompt_tokens": 0,
+      "error": "RemoteDisconnected: Remote end closed connection without response",
+      "index": 13
+    },
+    {
+      "ttft_ms": null,
+      "latency_ms": 30064.6,
+      "chars": 0,
+      "completion_tokens": 0,
+      "prompt_tokens": 0,
+      "error": "RemoteDisconnected: Remote end closed connection without response",
+      "index": 14
+    },
+    {
+      "ttft_ms": 5164.9,
+      "latency_ms": 5604.6,
+      "chars": 413,
+      "completion_tokens": 130,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 15
+    },
+    {
+      "ttft_ms": 5416.0,
+      "latency_ms": 5416.2,
+      "chars": 45,
+      "completion_tokens": 26,
+      "prompt_tokens": 335,
+      "error": "",
+      "index": 16
+    },
+    {
+      "ttft_ms": 4086.3,
+      "latency_ms": 4190.0,
+      "chars": 416,
+      "completion_tokens": 117,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 17
+    },
+    {
+      "ttft_ms": 4248.1,
+      "latency_ms": 7657.9,
+      "chars": 1107,
+      "completion_tokens": 382,
+      "prompt_tokens": 345,
+      "error": "",
+      "index": 18
+    },
+    {
+      "ttft_ms": 3862.0,
+      "latency_ms": 4538.9,
+      "chars": 675,
+      "completion_tokens": 180,
+      "prompt_tokens": 343,
+      "error": "",
+      "index": 19
+    },
+    {
+      "ttft_ms": 5850.3,
+      "latency_ms": 6110.9,
+      "chars": 279,
+      "completion_tokens": 103,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 20
+    },
+    {
+      "ttft_ms": 16510.2,
+      "latency_ms": 16516.4,
+      "chars": 100,
+      "completion_tokens": 64,
+      "prompt_tokens": 19,
+      "error": "",
+      "index": 21
+    },
+    {
+      "ttft_ms": 4643.3,
+      "latency_ms": 4675.0,
+      "chars": 384,
+      "completion_tokens": 101,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 22
+    },
+    {
+      "ttft_ms": null,
+      "latency_ms": 30068.9,
+      "chars": 0,
+      "completion_tokens": 0,
+      "prompt_tokens": 0,
+      "error": "RemoteDisconnected: Remote end closed connection without response",
+      "index": 23
+    },
+    {
+      "ttft_ms": 4390.3,
+      "latency_ms": 4390.7,
+      "chars": 258,
+      "completion_tokens": 69,
+      "prompt_tokens": 343,
+      "error": "",
+      "index": 24
+    },
+    {
+      "ttft_ms": 4789.6,
+      "latency_ms": 5279.1,
+      "chars": 310,
+      "completion_tokens": 117,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 25
+    },
+    {
+      "ttft_ms": 4831.9,
+      "latency_ms": 4832.2,
+      "chars": 64,
+      "completion_tokens": 39,
+      "prompt_tokens": 335,
+      "error": "",
+      "index": 26
+    },
+    {
+      "ttft_ms": 5705.5,
+      "latency_ms": 5708.3,
+      "chars": 391,
+      "completion_tokens": 112,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 27
+    },
+    {
+      "ttft_ms": 4747.4,
+      "latency_ms": 7539.9,
+      "chars": 1011,
+      "completion_tokens": 404,
+      "prompt_tokens": 345,
+      "error": "",
+      "index": 28
+    },
+    {
+      "ttft_ms": 3081.9,
+      "latency_ms": 3089.9,
+      "chars": 317,
+      "completion_tokens": 84,
+      "prompt_tokens": 343,
+      "error": "",
+      "index": 29
+    },
+    {
+      "ttft_ms": 3755.8,
+      "latency_ms": 4728.8,
+      "chars": 407,
+      "completion_tokens": 148,
+      "prompt_tokens": 340,
+      "error": "",
+      "index": 30
+    }
+  ]
+}

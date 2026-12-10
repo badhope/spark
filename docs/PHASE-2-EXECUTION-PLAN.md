@@ -1,5 +1,7 @@
 # Phase 2「上下文与延迟」执行计划
 
+> **2026-12-10 审计修订：** 本文的 token `-30%` 门禁保留为原始目标，但实际 `+75.1%` 对比未控制工具轮次，已撤回；TTFT 不能用非默认模型算默认配置通过。修正与新口径见 `docs/mvp/GATE-AUDIT-2026-12-10.md`。
+
 > 制定日期：2026-12-10。依据 `docs/reviews/2026-11-23-competitive-strategy.md` 第 8 节，以及当前仓库实际能力重写。Phase 2 不新开产品线，所有能力接回 `semantic_index.py`、`providers/routing.py`、`core/loop.py`、`tools/goal.py` 与现有 Web 工作台。
 
 ## 0. 一句话目标
