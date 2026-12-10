@@ -55,6 +55,7 @@ from spark.web._handlers_workbench import (
     handle_delivery_update,
     handle_inline_edit,
     handle_inline_edit_apply,
+    handle_inline_edit_warmup,
     handle_workbench_get,
 )
 from spark.web._handlers import (
@@ -520,6 +521,7 @@ def build_handler_class(html: str):
                 "/api/deliveries/update",
                 "/api/inline_edit",
                 "/api/inline_edit/apply",
+                "/api/inline_edit/warmup",
                 "/api/code_index",
                 "/api/session/lease",
                 "/api/push/subscribe",
@@ -1428,6 +1430,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/deliveries/update": handle_delivery_update,
     "/api/inline_edit": handle_inline_edit,
     "/api/inline_edit/apply": handle_inline_edit_apply,
+    "/api/inline_edit/warmup": handle_inline_edit_warmup,
     "/api/code_index": handle_code_index_build,
     "/api/automations/cron_check": _handle_automations_cron_check,
     "/api/permissions/rules": _handle_permissions_rules,

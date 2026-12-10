@@ -159,6 +159,40 @@ def handle_inline_edit(handler: HandlerBase, body: dict) -> None:
     handler._json(200, result)
 
 
+def handle_inline_edit_warmup(handler: HandlerBase, body: dict) -> None:
+    """Warm the provider/model before the user asks for a real inline edit.
+
+    This is deliberately a separate endpoint: it produces no suggestion, writes
+    nothing, and only reports how long a tiny NES-shaped call took. The client
+    calls it once after connecting; without it the first edit pays the model
+    cold-start (measured 8.6s for agnes-3.0-flash).
+    """
+    state = _route_state(handler)
+    try:
+        from spark.inline_edit import generate_inline_edit
+        from spark.providers.factory import create_provider
+
+        provider = create_provider(state.cfg)
+        result = run_coroutine_sync(
+            generate_inline_edit(
+                provider,
+                {"mode": "nes", "path": "", "language": "python", "prefix": "x = 1\n", "suffix": "\n"},
+            ),
+            timeout=120,
+        )
+    except Exception as exc:  # noqa: BLE001 — warmup failure must not break the client
+        handler._json(200, {"ok": False, "error": str(exc)[:300]})
+        return
+    handler._json(
+        200,
+        {
+            "ok": True,
+            "latency_ms": result.get("latency_ms", 0),
+            "model": str(getattr(state.cfg.provider, "model", "") or ""),
+        },
+    )
+
+
 def handle_inline_edit_apply(handler: HandlerBase, body: dict) -> None:
     """Apply a previewed replacement after an explicit user click.
 

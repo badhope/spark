@@ -112,3 +112,26 @@ async def test_inline_edit_extracts_code_from_reasoning_prose() -> None:
 
     result = await generate_inline_edit(Chatty(), {"mode": "edit", "selected": "return x"})
     assert result["text"] == "return x + 1"
+
+
+def test_inline_edit_warmup_returns_timing_without_writing(tmp_path) -> None:
+    from types import SimpleNamespace
+
+    from spark.config import SparkConfig
+    from spark.sandbox import WorkdirSandbox
+    from spark.web._handlers_workbench import handle_inline_edit_warmup
+
+    cfg = SparkConfig()
+    cfg.provider.name = "mock"
+    state = SimpleNamespace(cfg=cfg, workdir=tmp_path, sandbox=WorkdirSandbox(tmp_path, cfg))
+    handler = SimpleNamespace(
+        server=SimpleNamespace(state=state),
+        _json=lambda status, payload: handler.responses.append((status, payload)),
+        responses=[],
+    )
+    handle_inline_edit_warmup(handler, {})
+    status, payload = handler.responses[-1]
+    assert status == 200
+    assert payload["ok"] is True
+    assert isinstance(payload["latency_ms"], (int, float))
+    assert list(tmp_path.iterdir()) == []

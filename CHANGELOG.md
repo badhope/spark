@@ -3,6 +3,15 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.22] - 2026-12-10
+
+### Added
+
+- `POST /api/inline_edit/warmup`：连接后后台预热一次内联模型，减少首次编辑的冷启动；只返回耗时，不产生建议、不写文件。
+- VS Code 扩展：连接成功后自动预热（10 分钟节流），新增 `Spark: NES 使用统计`，记录展示/接受/忽略数与接受率。
+- `extensions/vscode/build_vsix.sh`：离线生成可安装 `.vsix`，不依赖 `@vscode/vsce`。
+- `evals/inline/review.html`：载入基准 JSON，逐条接受/拒绝并导出真人接受率。
+
 ## [1.5.21] - 2026-12-10
 
 ### Added

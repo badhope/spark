@@ -10,6 +10,8 @@ const { shouldTrigger } = require('./lib/nes');
 const SECRET_COOKIE = 'spark.authCookie';
 const SECRET_CSRF = 'spark.csrf';
 const SECRET_TOKEN = 'spark.remoteToken';
+const STATS_KEY = 'spark.nesStats';
+const WARMUP_KEY = 'spark.warmupAt';
 let nesDecoration = null;
 let nesPending = null;
 let nesTimer = null;
@@ -84,6 +86,7 @@ async function pair(context) {
     await context.secrets.delete(SECRET_CSRF);
     const until = res.body.expires_at ? new Date(res.body.expires_at * 1000).toLocaleString() : '未知';
     vscode.window.showInformationMessage(`Spark 已配对，Token 有效期至 ${until}。`);
+    prewarm(context);
   } catch (error) {
     vscode.window.showErrorMessage(`Spark 配对失败：${error.message}`);
   }
@@ -102,6 +105,7 @@ async function pasteToken(context) {
   await context.secrets.delete(SECRET_COOKIE);
   await context.secrets.delete(SECRET_CSRF);
   vscode.window.showInformationMessage('Spark Token 已保存到 SecretStorage。');
+  prewarm(context);
 }
 
 function buildEditRequest(document, selection, instruction, mode) {
@@ -141,6 +145,7 @@ async function login(context) {
     await context.secrets.store(SECRET_COOKIE, cookie);
     await context.secrets.store(SECRET_CSRF, String(res.body.csrf || ''));
     vscode.window.showInformationMessage('Spark 已登录，凭据保存在 VS Code SecretStorage。');
+    prewarm(context);
   } catch (error) {
     vscode.window.showErrorMessage(`Spark 登录失败：${error.message}`);
   }
@@ -204,6 +209,38 @@ async function editSelection(context) {
 }
 
 
+async function bumpStat(context, field) {
+  const stats = context.globalState.get(STATS_KEY) || { shown: 0, accepted: 0, dismissed: 0 };
+  stats[field] = Number(stats[field] || 0) + 1;
+  await context.globalState.update(STATS_KEY, stats);
+}
+
+async function prewarm(context) {
+  const cfg = vscode.workspace.getConfiguration('spark');
+  if (!cfg.get('warmup')) return;
+  const last = Number(context.globalState.get(WARMUP_KEY) || 0);
+  if (Date.now() - last < 10 * 60 * 1000) return;
+  await context.globalState.update(WARMUP_KEY, Date.now());
+  try {
+    const baseUrl = normalizeBaseUrl(cfg.get('baseUrl'));
+    await requestJson(baseUrl, '/api/inline_edit/warmup', {}, await authHeaders(context));
+  } catch (_) {
+    // Warmup is best-effort; the first real edit still works if it fails.
+  }
+}
+
+async function dismissNes(context) {
+  const stats = context.globalState.get(STATS_KEY) || {};
+  if (nesText) await bumpStat(context, 'dismissed');
+  clearNes();
+}
+
+async function showNesStats(context) {
+  const stats = context.globalState.get(STATS_KEY) || { shown: 0, accepted: 0, dismissed: 0 };
+  const rate = stats.shown ? Math.round((stats.accepted / stats.shown) * 1000) / 10 : 0;
+  vscode.window.showInformationMessage(`Spark NES：展示 ${stats.shown}，接受 ${stats.accepted}，忽略 ${stats.dismissed}，接受率 ${rate}%。`);
+}
+
 function clearNes() {
   if (nesTimer) { clearTimeout(nesTimer); nesTimer = null; }
   if (nesPending) { nesPending.abort(); nesPending = null; }
@@ -266,6 +303,7 @@ async function requestNes(context, editor) {
     nesPosition = position;
     nesText = String(result.text);
     vscode.commands.executeCommand('setContext', 'spark.nesVisible', true);
+    await bumpStat(context, 'shown');
   } catch (error) {
     if (!controller.signal.aborted) clearNes();
   } finally {
@@ -273,13 +311,16 @@ async function requestNes(context, editor) {
   }
 }
 
-async function acceptNes() {
+async function acceptNes(context) {
   if (!nesText || !nesEditor || !nesPosition) return;
   const editor = nesEditor;
   const edit = new vscode.WorkspaceEdit();
   edit.insert(editor.document.uri, nesPosition, nesText);
   const applied = await vscode.workspace.applyEdit(edit);
-  if (applied) vscode.window.showInformationMessage('Spark NES 已插入，Ctrl+Z 可撤销。');
+  if (applied) {
+    await bumpStat(context, 'accepted');
+    vscode.window.showInformationMessage('Spark NES 已插入，Ctrl+Z 可撤销。');
+  }
   clearNes();
 }
 
@@ -323,6 +364,7 @@ async function configure(context) {
 }
 
 function activate(context) {
+  prewarm(context);
   context.subscriptions.push(
     vscode.commands.registerCommand('spark.login', () => login(context)),
     vscode.commands.registerCommand('spark.pair', () => pair(context)),
@@ -331,8 +373,9 @@ function activate(context) {
     vscode.commands.registerCommand('spark.editSelection', () => editSelection(context)),
     vscode.commands.registerCommand('spark.nextEdit', () => nextEdit(context)),
     vscode.commands.registerCommand('spark.toggleNes', () => toggleNes(context)),
-    vscode.commands.registerCommand('spark.acceptNes', () => acceptNes()),
-    vscode.commands.registerCommand('spark.dismissNes', () => { clearNes(); }),
+    vscode.commands.registerCommand('spark.acceptNes', () => acceptNes(context)),
+    vscode.commands.registerCommand('spark.dismissNes', () => dismissNes(context)),
+    vscode.commands.registerCommand('spark.nesStats', () => showNesStats(context)),
     vscode.window.onDidChangeTextEditorSelection((event) => scheduleNes(context, event.textEditor)),
     vscode.workspace.onDidChangeTextDocument((event) => {
       const editor = vscode.window.activeTextEditor;

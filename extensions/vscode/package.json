@@ -19,7 +19,8 @@
     "onCommand:spark.nextEdit",
     "onCommand:spark.toggleNes",
     "onCommand:spark.acceptNes",
-    "onCommand:spark.dismissNes"
+    "onCommand:spark.dismissNes",
+    "onCommand:spark.nesStats"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -59,6 +60,10 @@
       {
         "command": "spark.dismissNes",
         "title": "Spark: 忽略 NES 建议"
+      },
+      {
+        "command": "spark.nesStats",
+        "title": "Spark: NES 使用统计"
       }
     ],
     "keybindings": [
@@ -108,6 +113,11 @@
           "minimum": 200,
           "maximum": 5000,
           "description": "NES 防抖毫秒数。"
+        },
+        "spark.warmup": {
+          "type": "boolean",
+          "default": true,
+          "description": "连接后后台预热一次内联模型，减少首次编辑冷启动。"
         }
       }
     }
