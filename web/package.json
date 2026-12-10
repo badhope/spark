@@ -1,7 +1,7 @@
 {
   "name": "spark-web",
   "private": true,
-  "version": "1.5.24",
+  "version": "1.5.25",
   "license": "SEE LICENSE IN ../LICENSE",
   "type": "module",
   "scripts": {

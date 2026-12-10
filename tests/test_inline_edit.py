@@ -207,3 +207,35 @@ async def test_inline_edit_does_not_treat_prose_function_as_code() -> None:
         {"mode": "edit", "path": "a.py", "language": "python", "selected": "def add(a,b): return a-b", "instruction": "fix"},
     )
     assert result["text"] == "def add(a, b):\n    return a + b"
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_flags_unchanged_selection() -> None:
+    """模型原样回显选区时不能当成功，否则编辑器会显示一个假修改。"""
+    from spark.models import ChatDelta
+
+    class Echo:
+        async def stream(self, messages, tools, *, effort=None):
+            yield ChatDelta(type="text", text="return x")
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(Echo(), {"mode": "edit", "selected": "return x"})
+    assert result["ok"] is False
+    assert result["unchanged"] is True
+    assert result["error"] == "model returned the selection unchanged"
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_drops_prose_inside_fence() -> None:
+    """围栏里先写一段解释再给代码时，也只取代码。"""
+    from spark.models import ChatDelta
+
+    class Chatty:
+        async def stream(self, messages, tools, *, effort=None):
+            yield ChatDelta(type="text", text="```python\nWe need to change it.def add(a,b):\n    return a+b\n```")
+            yield ChatDelta(type="end")
+
+    result = await generate_inline_edit(
+        Chatty(), {"mode": "edit", "selected": "def add(a,b):\n    return a-b"}
+    )
+    assert result["text"] == "def add(a,b):\n    return a+b"

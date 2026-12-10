@@ -28,6 +28,7 @@ Rules:
 - For an edit request, return the complete replacement for the selected text, not a fragment.
 - For a next-edit request, return the smallest useful insertion or replacement; if no edit is warranted, output nothing.
 - Never invent imports or APIs that are not present or clearly required.
+- If the instruction asks for a change, never return the selected text unchanged.
 """
 
 _FENCE = re.compile(r"```[a-zA-Z0-9_+.-]*\s*\n(.*?)\n```", re.S)
@@ -88,7 +89,7 @@ def _drop_leading_prose(text: str) -> str:
         return text
     start = min(starts)
     prefix = text[:start]
-    if start and _SENTENCE_END.search(prefix):
+    if start and (_SENTENCE_END.search(prefix) or prefix.rstrip().endswith("```")):
         return text[start:].lstrip()
     return text
 
@@ -99,9 +100,9 @@ def _clean(text: str) -> str:
     m = _FENCE.search(text)
     if m:
         text = m.group(1).strip()
-    else:
-        text = _strip_reasoning_prose(text)
-        text = _drop_leading_prose(text)
+    # A fenced block can still contain a prose preamble; clean it the same way.
+    text = _strip_reasoning_prose(text)
+    text = _drop_leading_prose(text)
     text = _ECHOED_TAG.sub("", text).strip()
     return text[:MAX_OUTPUT_CHARS]
 
@@ -171,11 +172,15 @@ async def generate_inline_edit(provider: Any, request: dict) -> dict:
         if sum(len(x) for x in chunks) > MAX_OUTPUT_CHARS * 2:
             break
     text = _clean("".join(chunks))
+    selected = str(request.get("selected") or "").strip()
+    unchanged = mode == "edit" and bool(selected) and text.strip() == selected
     latency_ms = round((time.monotonic() - started) * 1000, 1)
     return {
-        "ok": bool(text) or mode == "nes",
+        "ok": (bool(text) and not unchanged) or mode == "nes",
         "mode": mode,
         "text": text,
+        "unchanged": unchanged,
+        "error": "model returned the selection unchanged" if unchanged else "",
         "latency_ms": latency_ms,
         "usage": usage or {},
     }
