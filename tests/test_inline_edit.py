@@ -257,3 +257,19 @@ def test_inline_edit_drops_short_prose_prefix() -> None:
     assert _clean("Simple edit: change a-b to a+bdef add(a,b):\n    return a+b") == (
         "def add(a,b):\n    return a+b"
     )
+
+
+@pytest.mark.asyncio
+async def test_inline_edit_times_out_instead_of_hanging() -> None:
+    import asyncio
+
+    class Slow:
+        async def stream(self, messages, tools, *, effort=None):
+            await asyncio.sleep(0.2)
+            yield None
+
+    result = await generate_inline_edit(
+        Slow(), {"mode": "edit", "selected": "x"}, timeout_sec=0.01
+    )
+    assert result["ok"] is False
+    assert "timed out" in result["error"]

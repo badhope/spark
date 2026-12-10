@@ -13,6 +13,7 @@ accept, so a hallucinated block cannot silently overwrite a file.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 import time
 from typing import Any
@@ -179,7 +180,9 @@ def _messages(request: dict) -> list[Any]:
     ]
 
 
-async def generate_inline_edit(provider: Any, request: dict) -> dict:
+async def generate_inline_edit(
+    provider: Any, request: dict, timeout_sec: float = 12.0
+) -> dict:
     """Run one bounded model call; raise only for provider/transport failures."""
     started = time.monotonic()
     mode = "nes" if str(request.get("mode") or "") == "nes" else "edit"
@@ -191,13 +194,29 @@ async def generate_inline_edit(provider: Any, request: dict) -> dict:
         provider.max_output_tokens = min(2000, max(600, selected_chars // 3 + 200))
     chunks: list[str] = []
     usage = None
-    async for delta in provider.stream(messages, [], effort=None):
-        if getattr(delta, "text", None):
-            chunks.append(str(delta.text))
-        if getattr(delta, "usage", None):
-            usage = delta.usage
-        if sum(len(x) for x in chunks) > MAX_OUTPUT_CHARS * 2:
-            break
+
+    async def _collect() -> None:
+        nonlocal usage
+        async for delta in provider.stream(messages, [], effort=None):
+            if getattr(delta, "text", None):
+                chunks.append(str(delta.text))
+            if getattr(delta, "usage", None):
+                usage = delta.usage
+            if sum(len(x) for x in chunks) > MAX_OUTPUT_CHARS * 2:
+                break
+
+    try:
+        await asyncio.wait_for(_collect(), timeout=timeout_sec)
+    except asyncio.TimeoutError:
+        return {
+            "ok": False,
+            "mode": mode,
+            "text": "",
+            "unchanged": False,
+            "error": f"inline edit timed out after {timeout_sec:g}s",
+            "latency_ms": round((time.monotonic() - started) * 1000, 1),
+            "usage": {},
+        }
     text = _clean("".join(chunks))
     selected = str(request.get("selected") or "").strip()
     unchanged = mode == "edit" and bool(selected) and text.strip() == selected
