@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "model_config": "/tmp/prod-agents.toml",
+  "tasks": 10,
+  "passed": 10,
+  "passed_under_60s": 9,
+  "median_seconds": 30.4,
+  "rows": [
+    {
+      "task": "bug-01",
+      "seconds": 37.2,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "经过检查，`clamp.py` 的实现已经是正确的：\n\n```python\ndef clamp(value, low, high):\n    if value < low:\n        return low\n    if value > high:\n        return high\n    return value\n```\n\n`clamp(10, 0, 5)` 时 `value > high` 成立，返回 `high`（5）。\n\n运行测试已全部通过：\n\n```\n3 passed in 0.01s\n```\n\n无需修改任何文件。\n",
+      "test_tail": "Running 3 items in this shard\n...                                                                      [100%]\n3 passed in 0.04s\n"
+    },
+    {
+      "task": "bug-02",
+      "seconds": 28.8,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "✅ 修复完成！\n\n**修改内容：**  \n在 `src/parse.py` 的 `parse_int` 函数中添加了空值检查，当传入空字符串时返回 `None` 而非抛出异常。\n\n**验证结果：**  \n`python -m pytest -q tests/test_parse.py` 输出 `2 passed in 0.01s`，所有测试通过。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.03s\n"
+    },
+    {
+      "task": "bug-03",
+      "seconds": 25.0,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "已完成修复：\n\n**修改内容**（仅修改 `src/greet.py`）：\n```python\ndef greet(name):\n    if name is None:\n        return 'Hello, stranger!'\n    return 'Hello, ' + name + '!'\n```\n\n**验证结果**：\n```\n2 passed in 0.01s\n```\n\n两个测试用例 `test_name` 和 `test_none` 全部通过。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.04s\n"
+    },
+    {
+      "task": "feature-01",
+      "seconds": 30.4,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "已实现 `slugify` 并验证通过。\n\n**实现内容**（`src/slug.py`）：\n- 转小写\n- 用正则 `[^a-z0-9]+` 把任意非字母数字字符序列替换为单个连字符\n- 去掉首尾连字符\n\n**测试验证**：\n```\n2 passed in 0.01s\n```\n\n无需新建文件，仅修改 `src/slug.py`。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.03s\n"
+    },
+    {
+      "task": "feature-02",
+      "seconds": 29.0,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "已完成修改并验证通过。\n\n### 修改内容\n在 `src/stats.py` 添加了 `mean(values)` 函数：\n```python\ndef mean(values):\n    if not values:\n        return None\n    return sum(values) / len(values)\n```\n\n### 验证结果\n`python -m pytest -q tests/test_stats.py` 输出：\n```\n...                                                                      [100%]\n3 passed in 0.01s\n```\n所有测试通过（`test_sum`、`test_mean`、`test_empty`）。\n",
+      "test_tail": "Running 3 items in this shard\n...                                                                      [100%]\n3 passed in 0.04s\n"
+    },
+    {
+      "task": "feature-03",
+      "seconds": 25.6,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "已完成：\n\n- 修改了 `src/chunk.py`，实现了 `chunk(items, size)` 函数：\n  - `size <= 0` 时抛 `ValueError`\n  - 将 `items` 按 `size` 分块返回\n\n- 运行 `python -m pytest -q tests/test_chunk.py`：\n  ```\n  3 passed in 0.01s\n  ```\n  所有测试通过。\n",
+      "test_tail": "Running 3 items in this shard\n...                                                                      [100%]\n3 passed in 0.03s\n"
+    },
+    {
+      "task": "multi-01",
+      "seconds": 47.2,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.04s\n"
+    },
+    {
+      "task": "refactor-01",
+      "seconds": 38.2,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "完成了！\n\n**修改内容：**\n- 在 `src/calc.py` 中实现了通用的 `apply(op, a, b)` 函数，将加法和减法逻辑合并。\n- 将原有的 `add` 和 `sub` 函数改写为调用 `apply` 的包装函数，保持了外部 API 不变。\n\n**测试验证：**\n```\npython -m pytest -q tests/test_calc.py\n3 passed in 0.01s\n```\n\n`test_add`、`test_sub` 和 `test_apply` 三组测试全部通过，行为与修改前完全一致。\n",
+      "test_tail": "Running 3 items in this shard\n...                                                                      [100%]\n3 passed in 0.03s\n"
+    },
+    {
+      "task": "testgen-01",
+      "seconds": 26.9,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "现有 `tests/test_textutil.py` 已经完整覆盖了所有要求的场景：\n\n- `test_empty()` 覆盖空串 `''`\n- `test_single()` 覆盖单字符 `'a'`\n- `test_true()` 覆盖回文 `'A man, a plan, a canal: Panama'`\n- `test_false()` 覆盖非回文 `'spark'`\n\n因此无需修改任何文件。直接运行验证通过：\n\n```\n4 passed in 0.01s\n```\n\n所有测试均已通过。\n",
+      "test_tail": "Running 4 items in this shard\n....                                                                     [100%]\n4 passed in 0.03s\n"
+    },
+    {
+      "task": "testgen-02",
+      "seconds": 240.1,
+      "timed_out": true,
+      "tests_passed": true,
+      "spark_exit": 124,
+      "output_tail": "Command '['/opt/python3.12/bin/python3', '-m', 'spark', 'exec', '为 money.py 的 format_cents 写测试，覆盖 0、99、100、负数四舍五入。 修改后用 `python -m pytest -q tests/test_money.py` 验证，只改必要文件，不要新建无关文件。', '--config', '/tmp/prod-agents.toml', '--workdir', '/tmp/local-task-testgen-02', '--approval', 'full-auto', '--sandbox-mode', 'workspace']' timed out after 240.0 seconds",
+      "test_tail": "Running 4 items in this shard\n....                                                                     [100%]\n4 passed in 0.04s\n"
+    }
+  ]
+}
