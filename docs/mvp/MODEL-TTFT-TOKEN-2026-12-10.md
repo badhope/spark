@@ -9,7 +9,7 @@
 
 ## TTFT 实测
 
-所有数据来自生产端点 `https://xingji.badhope.top/v1`，`scripts/bench_ttft.py`，首 token 计时。
+所有数据来自生产端点 `https://xingji.badhope.top/v1`，`scripts/bench_ttft.py`，首 token 计时。`Agents-A1` 的 30 次原始数据在 `docs/mvp/artifacts/ttft-agents-a1-30.json`。
 
 | 模型 | 样本 | p50 | p95 | p50≤2s | p95≤6s |
 |---|---:|---:|---:|---|---|
@@ -18,7 +18,7 @@
 | `deepseek-v4.1-flash` | 15 | 2718.8ms | 7038.4ms | 不过 | 不过 |
 | `gpt-6.1-sol-eco` | 14/15 | 3974.4ms | 9550.2ms | 不过 | 不过 |
 | `glm-5.3-flash` | 15 | 3807.0ms | 4858.2ms | 不过 | 过 |
-| `Agents-A1` | 15 | 1039.8ms | 2232.4ms | 过 | 过 |
+| `Agents-A1` | 30 | 1103.5ms | 1983.9ms | 过 | 过 |
 | `agnes-2.5-flash` | 15 | 2142.9ms | 6931.6ms | 不过 | 不过 |
 
 ## 内联完整生成对比
@@ -57,7 +57,7 @@
 - `ProviderConfig.inline_model`：内联编辑独立模型，留空复用主模型。
 - 设置页“模型 → 高级”新增“内联编辑模型”。
 - `/api/inline_edit` 与预热接口都走该模型；返回的 `model` 字段是实际使用的模型。
-- 生产建议：主模型 `Agents-A1`，`inline_model = "glm-5.1"`；若 `Agents-A1` 工具调用质量不稳，回滚主模型只改一行，不影响内联。
+- 生产已切：主模型 `Agents-A1`，`inline_model = "glm-5.1"`；`/api/config` 已确认。若 `Agents-A1` 工具调用质量不稳，回滚主模型只改一行，不影响内联。
 
 ## 不值得现在做
 
