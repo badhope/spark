@@ -41,7 +41,7 @@ def test_v13_database_adds_effort_reason(tmp_path: Path) -> None:
     store.close()
 
     upgraded = SessionStore(path)
-    assert upgraded.schema_version() == upgraded.SCHEMA_VERSION == 14
+    assert upgraded.schema_version() == upgraded.SCHEMA_VERSION == 16
     cols = [row[1] for row in upgraded._conn.execute("PRAGMA table_info(token_usage)")]
     assert "effort_reason" in cols
     upgraded.close()

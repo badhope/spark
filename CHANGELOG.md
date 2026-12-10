@@ -3,6 +3,21 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.15] - 2026-12-10
+
+### Added
+
+- 免费模型自动检测：`POST /api/models/auto-select` 从端点声明的 free 模型中逐个真实探活，选中第一个可用并其余可用设为 fallback；设置页新增「自动检测可用模型」按钮。单模型 `free_quota_exhausted` 429 继续扫下一个，普通 429 停止。
+- Phase 2 检索增强：查询侧领域同义词、意图识别、路径先验与标识符加权，50 条冻结查询 `recall@10` 从 62% 提升到 86%。
+- 模型记分牌：每次调用持久化 `ttft_ms`（schema v15），`GET /api/models/scoreboard` 与设置页展示本地实测 p50/p95；路由在同能力档内按 TTFT 重排并返回理由。
+- Goal 自动续跑：`GoalRunner` 带连续两轮无进展、最大轮次、预算、取消等停止条件；`goals` 表新增 `last_run_at/stop_reason/evidence_json/auto_turns`（schema v16）；Web 横幅只提示，用户点「继续」后才后台推进。
+- 本地任务集：`evals/local_tasks/` 10 个夹具，覆盖单文件修复、双文件功能、测试生成、重构与跨文件 CLI。
+
+### Fixed
+
+- `.pypirc` 未在沙箱敏感文件名中，真实凭据可能被读入上下文；已补入 `_SENSITIVE_NAMES` 并由 `tests/test_privacy_ten_repos.py` 守住。
+- `generate_image` / `edit_image` 未归入写工具，full-auto 下出现 `no approver`；历史重载后工具结果 JSON 字符串使图片卡退化，已在 `ToolBlock.imageUrlsOf` 解析字符串。
+
 ## [1.5.14] - 2026-12-08
 
 ### Added

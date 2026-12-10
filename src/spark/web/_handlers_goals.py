@@ -13,6 +13,7 @@ import time
 from typing import Any
 
 from spark.core.goal_runner import GoalRunner, GoalTurn
+from spark.web._handlers_auth import auth_principal
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 
@@ -39,7 +40,13 @@ def _goal_payload(goal: dict | None) -> dict | None:
 
 def handle_goals_get(handler: HandlerBase) -> None:
     state = _route_state(handler)
-    resumable = state.store.list_resumable_goals()
+    principal = auth_principal(handler) or {}
+    owner = str(principal.get("owner_id") or "admin")
+    resumable = [
+        item
+        for item in state.store.list_resumable_goals()
+        if state.session_owned_by(str(item.get("session_id") or ""), owner)
+    ]
     current = state.store.get_active_goal(state.session_id) if state.session_id else None
     handler._json(
         200,
@@ -144,7 +151,9 @@ def handle_goals_continue(handler: HandlerBase, body: dict) -> None:
     if not session_id:
         handler._json(400, {"error": "session_id required"})
         return
-    if state.runtime_for(session_id) is None and session_id != state.session_id:
+    principal = auth_principal(handler) or {}
+    owner = str(principal.get("owner_id") or "admin")
+    if state.store.get_session(session_id) is None or not state.session_owned_by(session_id, owner):
         handler._json(404, {"error": "unknown session"})
         return
     goal = state.store.get_active_goal(session_id)
