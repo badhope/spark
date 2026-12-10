@@ -952,6 +952,19 @@ export async function browserShot(): Promise<string> {
 }
 
 /** Close the shared browser so a failed install/CDP setup can be retried. */
+export async function browserViewport(
+  width: number,
+  height: number,
+): Promise<{ ok: boolean; error?: string; revision?: number }> {
+  return readJson(
+    await fetchWithTimeout("/api/browser/viewport", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ width, height }),
+    }),
+  )
+}
+
 export async function browserClose(): Promise<{ ok: boolean; closed: boolean; revision: number }> {
   return readJson(
     await fetchWithTimeout("/api/browser/close", {

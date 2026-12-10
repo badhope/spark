@@ -599,6 +599,53 @@ def test_active_goal_survives_reload_and_offers_resume(page) -> None:
     assert banner.count() == 1
     assert page.get_by_role("button", name="继续推进").count() == 1
 
+def test_mobile_browser_auto_uses_mobile_viewport(tmp_path: Path) -> None:
+    """Opening the web tab on a 390px screen must reflow the shared Playwright
+    page to a phone viewport, and the toggle must restore the desktop size."""
+    import json
+    import urllib.request
+
+    html = tmp_path / "probe.html"
+    html.write_text(
+        "<html><body><h1>Browser viewport probe</h1><p>readable text</p></body></html>",
+        encoding="utf-8",
+    )
+    with _live_server(tmp_path) as base:
+        req = urllib.request.Request(
+            f"{base}/api/browser/navigate",
+            data=json.dumps({"url": html.as_uri()}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as response:
+            assert response.status == 200
+        with sync_playwright() as playwright:
+            browser = launch(playwright)
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            page = context.new_page()
+            page.set_default_timeout(8000)
+            try:
+                page.goto(f"{base}/?onboarding=skip", wait_until="domcontentloaded")
+                page.wait_for_timeout(500)
+                page.locator('button[aria-label="网页"]').first.click()
+                page.wait_for_timeout(1600)
+                toggle = page.get_by_test_id("browser-viewport-toggle")
+                assert toggle.inner_text() == "桌面视图"
+                state = json.loads(
+                    urllib.request.urlopen(f"{base}/api/browser/state", timeout=5).read()
+                )
+                assert state["viewport"]["width"] == 390
+                toggle.click()
+                page.wait_for_timeout(900)
+                state = json.loads(
+                    urllib.request.urlopen(f"{base}/api/browser/state", timeout=5).read()
+                )
+                assert state["viewport"]["width"] == 1280
+            finally:
+                context.close()
+                browser.close()
+
+
 def test_mobile_image_tool_card_keeps_preview_after_history_reload(tmp_path: Path) -> None:
     """A persisted image tool result is JSON text; the reloaded card must still
     resolve ``images[].url`` and render the generated file, not raw JSON."""

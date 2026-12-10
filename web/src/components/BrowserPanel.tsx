@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
 import {
   browserAction,
   browserClose,
   browserNavigate,
   browserShot,
   browserState,
+  browserViewport,
   type BrowserLiveState,
 } from "../api"
 import { IconChevronDown, IconChevronRight, IconExternal, IconGlobe, IconRefresh, IconSend, IconX } from "./icons"
@@ -38,12 +39,44 @@ export function BrowserPanel({
   const shotRev = useRef(-1)
   const shotRef = useRef("")
   const homeStarted = useRef(false)
+  const autoViewport = useRef(false)
+  const compactScreen = useRef(
+    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches,
+  )
   const urlRef = useRef<HTMLInputElement>(null)
+
+  const changeViewport = useCallback(
+    async (width: number, height: number): Promise<void> => {
+      setBusy(true)
+      setError("")
+      shotRev.current = -1
+      try {
+        const result = await browserViewport(width, height)
+        if (!result.ok) throw new Error(result.error || t("browser.viewportFailed", lang))
+        setLive((prev) => (prev ? { ...prev, viewport: { width, height } } : prev))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
+      } finally {
+        setBusy(false)
+      }
+    },
+    [lang],
+  )
 
   useEffect(() => {
     if (!live?.url || document.activeElement === urlRef.current) return
     setUrl(live.url)
   }, [live?.url])
+
+  // 手机首次打开网页页签时收窄真实 Playwright 视口。只做一次：用户手动切回
+  // 桌面视图后不再抢回去，避免和 agent 的页面操作互相打架。
+  useEffect(() => {
+    if (!active || autoViewport.current || !compactScreen.current) return
+    const width = live?.viewport?.width
+    if (!live?.active || !width || width <= 640) return
+    autoViewport.current = true
+    void changeViewport(390, 700)
+  }, [active, live?.active, live?.viewport?.width, changeViewport])
 
   // 离开网页页签时恢复展开，避免下一次进入时页签头仍被折叠吞掉。
   useEffect(() => {
@@ -244,6 +277,34 @@ export function BrowserPanel({
       <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-[10px] text-ink3">
         <span className={clsDot(live?.active, hasError)} />
         <span className="min-w-0 flex-1 truncate">{title}</span>
+        {live?.active && (
+          <button
+            type="button"
+            data-testid="browser-viewport-toggle"
+            title={
+              (live.viewport?.width ?? 1280) <= 640
+                ? t("browser.desktopView", lang)
+                : t("browser.mobileView", lang)
+            }
+            aria-label={
+              (live.viewport?.width ?? 1280) <= 640
+                ? t("browser.desktopView", lang)
+                : t("browser.mobileView", lang)
+            }
+            onClick={() =>
+              void changeViewport(
+                (live.viewport?.width ?? 1280) <= 640 ? 1280 : 390,
+                (live.viewport?.width ?? 1280) <= 640 ? 800 : 700,
+              )
+            }
+            disabled={busy}
+            className="h-6 shrink-0 rounded-md border border-line px-1.5 text-[9.5px] text-ink3 hover:border-accent hover:text-accent disabled:opacity-40"
+          >
+            {(live.viewport?.width ?? 1280) <= 640
+              ? t("browser.desktopView", lang)
+              : t("browser.mobileView", lang)}
+          </button>
+        )}
         {live?.url && (
           <a
             href={live.url}

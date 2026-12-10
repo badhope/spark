@@ -67,6 +67,26 @@ def handle_browser_navigate(handler: Any, body: dict) -> None:
     handler._json(200, {"ok": True, **result.payload, "revision": live.get("revision", 0)})
 
 
+def handle_browser_viewport(handler: Any, body: dict) -> None:
+    state = _route_state(handler)
+    if not _device_write_allowed(handler, state):
+        return
+    try:
+        width = int(body.get("width") or 1280)
+        height = int(body.get("height") or 800)
+    except (TypeError, ValueError):
+        handler._json(400, {"error": "invalid viewport size"})
+        return
+    result = browser.browser_viewport(
+        _ctx(state), browser.BrowserViewportArgs(width=width, height=height)
+    )
+    live = browser.live_state(state.sandbox.root, state.cfg)
+    if not result.ok:
+        handler._json(200, {"ok": False, **result.payload, "revision": live.get("revision", 0)})
+        return
+    handler._json(200, {"ok": True, **result.payload, "revision": live.get("revision", 0)})
+
+
 def handle_browser_close(handler: Any, body: dict) -> None:
     state = _route_state(handler)
     if not _device_write_allowed(handler, state):

@@ -119,12 +119,13 @@ from spark.web._handlers_auth import (
     handle_auth_me,
 )
 from spark.web._routing import _route_state, resolve_workdir_image  # noqa: E402
-from spark.web.browser_api import (
+from spark.web.browser_api import (  # noqa: E402
     handle_browser_action,
     handle_browser_close,
     handle_browser_navigate,
     handle_browser_shot,
     handle_browser_state,
+    handle_browser_viewport,
 )
 
 logger = logging.getLogger(__name__)
@@ -503,6 +504,7 @@ def build_handler_class(html: str):
                 "/api/cancel",
                 "/api/browser/navigate",
                 "/api/browser/action",
+                "/api/browser/viewport",
                 "/api/browser/close",
                 "/api/sessions/new",
                 "/api/sessions/switch",
@@ -1448,6 +1450,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/shell": _handle_shell,
     "/api/browser/navigate": handle_browser_navigate,
     "/api/browser/action": handle_browser_action,
+    "/api/browser/viewport": handle_browser_viewport,
     "/api/browser/close": handle_browser_close,
     "/api/pair/code": handle_pair_code,
     "/api/pair/claim": handle_pair_claim,
