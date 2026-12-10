@@ -65,7 +65,18 @@ function looksLikeDiff(text: string): boolean {
 }
 
 function imageUrlsOf(tool: ToolCallState): string[] {
-  const result = tool.result as unknown
+  let result = tool.result as unknown
+  // History reloads persist tool output as JSON text, while a live SSE
+  // frame carries the already-decoded payload. Parse the former so an
+  // expanded image card still previews its result after a reload instead
+  // of falling back to the raw JSON block.
+  if (typeof result === "string") {
+    try {
+      result = JSON.parse(result)
+    } catch {
+      return []
+    }
+  }
   if (!result || typeof result !== "object") return []
   const payload = (result as { payload?: unknown }).payload ?? result
   const images = (payload as { images?: unknown }).images

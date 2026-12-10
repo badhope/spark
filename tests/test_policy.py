@@ -43,6 +43,25 @@ def test_full_auto_allows_builtin() -> None:
     )
 
 
+def test_image_tools_follow_write_approval_semantics() -> None:
+    # Image generation writes a file and calls a paid endpoint. In full-auto
+    # there is no approver, so it must be classified before the prompt
+    # fallthrough or the tool always fails with "no approver".
+    for name in ("generate_image", "edit_image"):
+        assert (
+            decide("suggest", _call(name), allow_always=set(), readonly_mcp=set())
+            == "prompt"
+        )
+        assert (
+            decide("auto-edit", _call(name), allow_always=set(), readonly_mcp=set())
+            == "allow"
+        )
+        assert (
+            decide("full-auto", _call(name), allow_always=set(), readonly_mcp=set())
+            == "allow"
+        )
+
+
 def test_full_auto_allows_browser_tools_without_approver() -> None:
     # full-auto deliberately installs no approver; browser actions must be
     # decided before the final "prompt" fallthrough or every call fails with

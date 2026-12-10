@@ -81,6 +81,8 @@ WRITE_TOOLS = {
     "apply_patch",
     "apply_edit",
     "notebook_edit",
+    "generate_image",
+    "edit_image",
     "git_add",
     "git_commit",
     "task_step_commit",

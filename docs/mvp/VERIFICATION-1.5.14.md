@@ -119,3 +119,15 @@
 - 非 UI 与 UI 套件分两次 pytest 进程执行；没有把两者混在同一个完整套件单进程里跑。
 - `api-types.ts` 已消费 `CheckpointRow`；`ModelProfile` / `SessionRow` 等手写运行时类型比 OpenAPI 合同更完整，暂不强行替换为可选字段，避免用生成契约弱化 UI 类型。
 - 生产域名、DNSPod 解析与管理员登录已在 2026-12-09 复核通过；后续部署仍需按 `VERIFICATION` 记录重新验证，不要用版本 tag 代替实测。
+
+## 2026-12-10 增量：能力链路补测与两处真实缺陷
+
+- **审批拒绝**：本地 `suggest` 会话触发 `write_file`，SSE 发出 `approval_needed`；在手机 390×844 打开审批卡后通过 `/api/approval` 回 `deny` 并附原因。工具结果为 `approved=deny`，文件 `approval-ui-probe.txt` 未生成，历史保留 `denied by user` 回执。
+- **检查点回滚**：真实写入 `checkpoint-probe.txt` 生成检查点；把文件改脏、额外创建 `checkpoint-extra.txt`、再追加一轮对话后回滚。结果 `restored_files=26`、`removed_new_files=1`、`removed_messages=2`，文件恢复原文、额外文件被清理、后续两条消息被删除。
+- **图片生成**：通过会话内 `generate_image` 工具实际调用本地 OpenAI 兼容 `/images/generations` 桩端点，落盘 512×512 PNG，工具卡在手机 390×844 可展开预览。桩端点只验证链路与渲染，真实图片质量仍取决于用户配置的图片模型。
+- **联网搜索**：`web_search` 实际走 Bing 返回 3 条结果（`spark.apache.org` 等），`fetch_page` 对 `https://example.com/` 返回标题 `Example Domain`。
+- **MCP**：本地 stdio MCP server `probe` 注册为 `mcp__probe__echo`，会话内调用返回 `MCP-ECHO:mobile-probe`。
+- **知识库**：导入 `knowledge-probe.md`（唯一标记 `SPARK-KB-PROBE-7319`），`/api/knowledge` 检索命中；`AgentLoop._knowledge_context` 实际返回 `<knowledge_base>` 注入块，包含该片段。
+- **发现的缺陷 1**：`generate_image` / `edit_image` 未归入 `WRITE_TOOLS`，`full-auto` 下仍走 `prompt` 分支，而 full-auto 按设计不安装 approver，结果每次图片生成都以 `no approver` 拒绝。修复后 `suggest/auto-edit/full-auto` 分别为 `prompt/allow/allow`，并补 `test_image_tools_follow_write_approval_semantics`。
+- **发现的缺陷 2**：历史重载后工具结果以 JSON 字符串持久化，`ToolBlock.imageUrlsOf` 只接受对象，导致已展开的图片卡退化成原始 JSON、图片不渲染。修复为先尝试 `JSON.parse` 字符串；390×844 重载后 `img.naturalWidth=512`，生成图正常显示。
+- **回归**：`test_policy.py` + `test_tools_image.py` + `test_knowledge.py` + `test_mcp.py` **54 passed / 3.21s**；审批/检查点定向 **12 passed / 2.92s**；移动端任务详情/设置/交付三条 UI **3 passed / 14.32s**；`npm run build` 通过，本轮入口 `assets/index-Di42DZbs.js` / `assets/index-D2oHGe9V.css`。
