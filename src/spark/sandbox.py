@@ -77,6 +77,7 @@ _SENSITIVE_NAMES = {
     ".env.development",
     ".netrc",
     ".npmrc",
+    ".pypirc",
     ".git-credentials",
     "id_rsa",
     "id_ed25519",
