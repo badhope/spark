@@ -3,6 +3,18 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.16] - 2026-12-10
+
+### Added
+
+- Phase 3 编辑器桥接起步：`extensions/vscode/` 无构建步骤的 VS Code 扩展，支持登录、选中代码自然语言改写、左右 diff 预览、显式接受后走 `POST /api/inline_edit/apply`，以及手动 NES 插入；凭据存 SecretStorage，远程地址只允许 https。
+- Phase 3 执行计划：`docs/PHASE-3-EXECUTION-PLAN.md`，先做内联编辑与 NES，完整 Tab 补全继续押后。
+- Phase 2 过门裁决：`docs/mvp/PHASE2-GATE-DECISION.md`，记录 CPU 参考机标定、agnes TTFT 达标与 token -30% 的明确未达标。
+
+### Changed
+
+- Phase 2 收口：检索、TTFT（路由到 agnes-3.0-flash）、Goal、全量测试通过；token 成本作为 P0 风险带入 Phase 3，不再宣称 -30%。
+
 ## [1.5.15] - 2026-12-10
 
 ### Added

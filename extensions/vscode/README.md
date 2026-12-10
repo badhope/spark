@@ -1,0 +1,32 @@
+# Spark Inline Edit（VS Code）
+
+选中代码，用一句自然语言改；模型只产出替换片段，先给你看左右 diff，点“应用”才写文件。NES 只在命令面板手动触发，不会在你打字时自动弹。
+
+## 安装
+
+```bash
+cd extensions/vscode
+npx @vscode/vsce package --no-dependencies
+code --install-extension spark-inline-0.1.0.vsix
+```
+
+还没有 `vsce` 时，也可以直接把本目录复制到 `~/.vscode/extensions/spark-inline`，重启 VS Code。
+
+## 连接
+
+1. 启动 Spark Web（本机默认 `http://127.0.0.1:8765`）。
+2. 命令面板运行 `Spark: 登录`，输入地址、用户名、密码。
+3. 凭据存进 VS Code SecretStorage；密码不落盘。
+4. 远程 Spark 必须用 `https`；本机才允许 `http://127.0.0.1`。
+
+## 用法
+
+- 选中代码 → `Ctrl+Alt+E`（macOS `Cmd+Alt+E`）→ 输入“加上空值保护” → 看 diff → 应用。
+- 命令面板 `Spark: 建议下一处编辑`：在光标处给一个小插入，`Ctrl+Z` 可撤销，不自动保存。
+- 手动 Cookie 模式：`Spark: 手动配置连接`，适合 CI 或临时调试。
+
+## 边界
+
+- 不做全量 Tab 补全；没有自动触发，避免偷上下文和误报。
+- 应用前后端会校验 `base_sha256` 和选中片段唯一性；文件变了会 409，让你重新生成。
+- 扩展不写文件；写操作仍走 Spark 的 sandbox/policy/approval。

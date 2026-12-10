@@ -1,0 +1,72 @@
+{
+  "name": "spark-inline",
+  "displayName": "Spark Inline Edit",
+  "description": "选中代码用自然语言改，模型只给 diff，接受后才落盘。",
+  "version": "0.1.0",
+  "publisher": "badhope",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:spark.login",
+    "onCommand:spark.editSelection",
+    "onCommand:spark.nextEdit"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "spark.login",
+        "title": "Spark: 登录"
+      },
+      {
+        "command": "spark.configure",
+        "title": "Spark: 手动配置连接"
+      },
+      {
+        "command": "spark.editSelection",
+        "title": "Spark: 用自然语言改选中代码"
+      },
+      {
+        "command": "spark.nextEdit",
+        "title": "Spark: 建议下一处编辑"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "spark.editSelection",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "editorHasSelection"
+      }
+    ],
+    "configuration": {
+      "title": "Spark",
+      "properties": {
+        "spark.baseUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8765",
+          "description": "Spark Web 地址；只允许本机 http 或 https。"
+        },
+        "spark.authCookie": {
+          "type": "string",
+          "default": "",
+          "description": "浏览器登录后的 Cookie 值（spark_auth=...），保存在 VS Code SecretStorage。"
+        },
+        "spark.csrf": {
+          "type": "string",
+          "default": "",
+          "description": "登录接口返回的 csrf，写操作需要。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "node --check extension.js && node --test test/*.test.js"
+  },
+  "license": "MIT"
+}

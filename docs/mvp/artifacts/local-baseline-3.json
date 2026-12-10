@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "model_config": "/tmp/local2b.toml",
+  "tasks": 3,
+  "passed": 2,
+  "passed_under_60s": 0,
+  "median_seconds": 87.0,
+  "rows": [
+    {
+      "task": "bug-03",
+      "seconds": 92.5,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "两个测试均已通过。`src/greet.py` 修改为：当 `name is None` 时返回 `'Hello, stranger!'`，否则对正常名称执行原来的拼接逻辑。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.07s\n"
+    },
+    {
+      "task": "multi-01",
+      "seconds": 84.4,
+      "timed_out": false,
+      "tests_passed": true,
+      "spark_exit": 0,
+      "output_tail": "两处代码已按语义索引要求完成：\n\n- `src/files.py`：保留 `read_text(path)`，可 import。- `main.py`：保留 CLI 入口 `main(argv)`，可 import。- `tests/test_files.py`：保留原有测试用例。验证命令 `python -m pytest -q tests/test_files.py` 已通过（2 passed），无需修改任何文件。\n",
+      "test_tail": "Running 2 items in this shard\n..                                                                       [100%]\n2 passed in 0.13s\n"
+    },
+    {
+      "task": "refactor-01",
+      "seconds": 87.0,
+      "timed_out": false,
+      "tests_passed": false,
+      "spark_exit": 1,
+      "output_tail": "",
+      "test_tail": "n _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_calc.py:1: in <module>\n    from src.calc import add, apply, sub\nE   ImportError: cannot import name 'apply' from 'src.calc' (/tmp/local-task-refactor-01/src/calc.py)\n=========================== short test summary info ============================\nERROR tests/test_calc.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.15s\n"
+    }
+  ]
+}

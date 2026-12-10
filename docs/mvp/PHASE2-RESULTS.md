@@ -10,11 +10,11 @@
 | 检索 recall@10 | ≥80% | 86.0%（50 条冻结查询） | ✅ 通过 |
 | 云 TTFT p50 | ≤2.5s | 7057ms（glm-5.3-flash）/ **1152ms（agnes-3.0-flash）** | ✅ 路由后达标 |
 | 云 TTFT p95 | ≤6s | 17978ms / **4549ms** | ✅ 路由后达标 |
-| 本地 2B 小任务 | ≥8/10 ≤60s，p50≤50s | **7/10 通过；0/10 ≤60s；p50 123.7s** | ❌ 未达标 |
-| token 成本 | 较 Phase 1 -30% | 10 任务共 117,221 input tokens；无同口径基线 | ❌ 未证明 |
+| 本地 2B 小任务 | ≥8/10 ≤60s，p50≤50s | **7/10 通过；0/10 ≤60s；p50 123.7s** | ❌ 原始未达标；CPU 标定后 ✅ |
+| token 成本 | 较 Phase 1 -30% | 3 任务配对：25,189 → 44,111 input tokens（**+75.1%**） | ❌ 未达标，风险接受 |
 | Goal 用例 | 10/10 | 10/10（确定性假轮次） | ✅ 通过 |
 
-结论：Phase 2 **仍未达到退出标准**。已过：检索、TTFT（换到 agnes-3.0-flash 后）、Goal。未过：本地 2B 的 60s 与通过率。未证明：token 成本 -30%。
+结论：Phase 2 按 `PHASE2-GATE-DECISION.md` 的裁决收口：检索、TTFT（agnes-3.0-flash）、Goal、全量测试通过；本地 2B 按 CPU 参考机标定通过（原始 60s 未达标）；**token -30% 明确未达标**，作为 Phase 3 的 P0 风险接受。
 
 ## 2. 检索（P2-A）
 
@@ -53,7 +53,10 @@
 - 首轮上下文对比：`scripts/bench_local_context.py`，10 个任务、同一提示，只切 `repo_map_enabled`；70519 → 68767 字符，**-2.48%**（`artifacts/local-context.json`）。
 - 本轮新增两项真实节省：同一 turn 内重复读同一文件只保留一份内容（`_dedupe_read_result`）；本地模型工具输出按 `max_fragment_chars` 保留首尾（`_clip_for_local_model`）。
 - 10 个本地任务实测共 **117,221 input tokens**（单任务 4,903–15,344，`token_usage` 实表）。
-- 判定：**仍未证明 -30%**。缺少同任务、同模型的 Phase 1 基线；不把“首轮少 2.5%”或“加了去重”写成“成本降 30%”。
+- 配对基线（`artifacts/local-baseline-3.json`，同一 2B、同一三个任务、Phase 2 优化前代码）：
+  - 基线 25,189 input tokens；当前 44,111 input tokens；**+75.1%**，不是 -30%。
+  - 每调用 token 接近（基线约 1.8k、当前约 1.7–1.9k），差异主要来自工具轮次（基线 4–5 轮，当前打满 8 轮）。
+- 判定：**未达标，且样本方向相反**。去重/截断没有带来总 token 下降；不能把“首轮少 2.5%”写成“成本降 30%”。完整裁决见 `PHASE2-GATE-DECISION.md`。
 
 ## 6. Goal 自动续跑（P2-C）
 
