@@ -24,6 +24,12 @@ def test_package_version_matches_pyproject() -> None:
     assert __version__ == _pyproject_version()
 
 
+def test_package_version_file_matches_pyproject() -> None:
+    version = _pyproject_version()
+    shipped = (ROOT / "src" / "spark" / "VERSION").read_text(encoding="utf-8").strip()
+    assert shipped == version, "src/spark/VERSION must match pyproject version"
+
+
 def test_changelog_has_an_entry_for_the_current_version() -> None:
     version = _pyproject_version()
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

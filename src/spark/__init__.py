@@ -58,6 +58,13 @@ def _resolve_version() -> str:
     except Exception:  # pragma: no cover - frozen/source-less deployments
         pass
     try:
+        # The ops image keeps its own pyproject; a VERSION file inside the
+        # package travels with the code and still reports the running build.
+        version_file = Path(__file__).resolve().parent / "VERSION"
+        return version_file.read_text(encoding="utf-8").strip()
+    except Exception:  # pragma: no cover - source-less/frozen deployments
+        pass
+    try:
         from importlib.metadata import PackageNotFoundError, version
 
         try:
