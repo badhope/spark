@@ -43,11 +43,20 @@ _force_utf8_stdio()
 def _resolve_version() -> str:
     """Single source of truth: the source tree's pyproject.toml.
 
-    The container ships a pre-built dependency tree whose ``spark-agent``
-    metadata can lag behind the code (built once, reused across releases).
-    Reading pyproject first keeps the reported version equal to the code that
-    is actually running; installed metadata stays as a last resort.
+    The container ships a pre-built dependency tree and its own pyproject,
+    both of which can lag behind the code. The package-local VERSION file is
+    written by the release step, travels with ``src``, and therefore wins;
+    pyproject and installed metadata stay as fallbacks for source checkouts.
     """
+    try:
+        # A VERSION file inside the package travels with the code; the ops
+        # image keeps its own (older) pyproject, so this must win.
+        from pathlib import Path
+
+        version_file = Path(__file__).resolve().parent / "VERSION"
+        return version_file.read_text(encoding="utf-8").strip()
+    except Exception:  # pragma: no cover - source-less/frozen deployments
+        pass
     try:
         import tomllib
         from pathlib import Path
@@ -56,13 +65,6 @@ def _resolve_version() -> str:
         with pyproject.open("rb") as fh:
             return str(tomllib.load(fh)["project"]["version"])
     except Exception:  # pragma: no cover - frozen/source-less deployments
-        pass
-    try:
-        # The ops image keeps its own pyproject; a VERSION file inside the
-        # package travels with the code and still reports the running build.
-        version_file = Path(__file__).resolve().parent / "VERSION"
-        return version_file.read_text(encoding="utf-8").strip()
-    except Exception:  # pragma: no cover - source-less/frozen deployments
         pass
     try:
         from importlib.metadata import PackageNotFoundError, version
