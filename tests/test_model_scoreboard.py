@@ -49,6 +49,8 @@ def test_build_scoreboard_keeps_unmeasured_models_visible() -> None:
     # Ordered by measured TTFT, unmeasured last.
     assert [m.model for m in board.models][0] == "fast"
     assert board.models[-1].model == "legacy"
+    capped = build_scoreboard(_rows() * 5, window=2)
+    assert capped.by_model()["fast"].samples == 2, "per-model window must be honoured"
 
 
 def test_rank_candidates_reports_reason_and_keeps_order_for_unmeasured() -> None:

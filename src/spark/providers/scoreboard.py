@@ -88,7 +88,9 @@ def build_scoreboard(rows: Iterable[dict[str, Any]], *, window: int = DEFAULT_SA
         model = str(row.get("model") or "").strip()
         if not model:
             continue
-        grouped.setdefault(model, []).append(row)
+        bucket = grouped.setdefault(model, [])
+        if len(bucket) < max(1, window):
+            bucket.append(row)
 
     scores: list[ModelScore] = []
     for model, items in grouped.items():
