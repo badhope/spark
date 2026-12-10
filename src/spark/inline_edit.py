@@ -90,6 +90,10 @@ def _strip_reasoning_prose(text: str) -> str:
 def _drop_leading_prose(text: str) -> str:
     matches = list(_CODE_START.finditer(text)) + list(_CODE_INLINE.finditer(text))
     if not matches:
+        # The model may glue prose to code: "...to a+bdef add(...)".
+        glued = re.search(r"(?:def|function|fn|func|class)\s+\w+\s*\(", text)
+        if glued and glued.start() > 0:
+            return text[glued.start():].lstrip()
         return text
     matches.sort(key=lambda m: m.start())
     start = matches[0].start()
@@ -101,8 +105,19 @@ def _drop_leading_prose(text: str) -> str:
         if _PROSE_HINT.search(between):
             return text[last:].lstrip()
     prefix = text[:start]
-    if start and (_SENTENCE_END.search(prefix) or prefix.rstrip().endswith("```")):
-        return text[start:].lstrip()
+    if start:
+        stripped = prefix.strip()
+        prose_like = (
+            _SENTENCE_END.search(prefix)
+            or prefix.rstrip().endswith("```")
+            or (
+                len(stripped.split()) >= 4
+                and not stripped.startswith(("@", "#", "//", "/*", "*"))
+                and not any(ch in stripped for ch in "=(){}[];")
+            )
+        )
+        if prose_like:
+            return text[start:].lstrip()
     return text
 
 

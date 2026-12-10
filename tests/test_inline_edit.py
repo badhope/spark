@@ -249,3 +249,11 @@ def test_inline_edit_keeps_last_code_after_prose_aside() -> None:
         "Preserve indentation. Output just code.def add(a,b):\n    return a+b"
     )
     assert _clean(raw) == "def add(a,b):\n    return a+b"
+
+
+def test_inline_edit_drops_short_prose_prefix() -> None:
+    from spark.inline_edit import _clean
+
+    assert _clean("Simple edit: change a-b to a+bdef add(a,b):\n    return a+b") == (
+        "def add(a,b):\n    return a+b"
+    )
