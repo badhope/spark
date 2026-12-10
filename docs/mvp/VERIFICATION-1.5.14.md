@@ -71,6 +71,17 @@
 - **构建**：`npm run build` 通过，本轮入口 `assets/index-6-hSbScl.js` / `assets/index-CiaQtC5b.css`。
 - **生产**：部署 job `1796860218129` 成功；生产入口已切到同一对资源，容器 `spark healthy`；未登录 `/api/queue`、`/api/workbench` 均为 401。
 
+
+## 2026-12-10 增量：移动端其他页面巡检
+
+- 巡检范围：移动端首页/对话、会话抽屉、新建会话空态、设置（模型/Agent/记忆/知识库/展示/权限）、终端、网页、交付账本、交付确认弹窗、登录页，统一 390×844 视口。
+- 修复设置页在手机上仍保留桌面式 `p-4` 模糊边：移动端改为全宽 390，桌面 `sm` 以上保持原弹窗边距；演示模式状态卡改为标题在上、按钮通栏在下，“当前：Mock 展示模式”不再被截成省略号。
+- 设置页内容底部留白从 `pb-10` 提到 `pb-24`，滚动到底部时「模型档案 / 高级设置」最后一张卡不再被固定保存栏遮住。
+- 交付卡操作栏在手机端拆成两行：审批/成本/检查点一行，导出与接受/拒绝一行；拒绝按钮不再被挤到第二行单独悬挂。
+- 自动化：移动端任务详情、交付空态、设置全宽三条 UI 用例 **3 passed / 16.05s**；设置控件往返 **8 passed / 115.91s**；桌面队列接受链路仍通过。
+- 截图：`spark-mobile-session-drawer.png`、`spark-mobile-settings.png`、`spark-mobile-delivery-actions.png`。
+- **构建**：`npm run build` 通过，本轮入口 `assets/index-C5Tu3HGa.js` / `assets/index-D2oHGe9V.css`。
+
 ## 自动化验证
 
 | 检查 | 结果 |

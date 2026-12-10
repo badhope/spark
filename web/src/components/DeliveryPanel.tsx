@@ -435,29 +435,35 @@ export default function DeliveryPanel({ active = true, compact = false }: { acti
                         </div>
                       </div>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-[10px] text-ink3">
-                        <span>{t("delivery.approvalCount", lang, { n: (row.approvals ?? []).length })}</span>
-                        <span>{t("delivery.costLine", lang, { calls, cost: costUsd })}</span>
-                        {row.checkpoint_id != null && <span className="font-mono">#{String(row.checkpoint_id).slice(0, 8)}</span>}
-                        <button
-                          type="button"
-                          onClick={() => void exportOne(row)}
-                          disabled={exporting === row.id}
-                          className="ml-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
-                        >
-                          {exporting === row.id ? <Spinner size={10} /> : <IconDownload size={11} />}
-                          {t(exporting === row.id ? "delivery.exporting" : "delivery.export", lang)}
-                        </button>
-                        {row.status === "review" && (
-                          <>
-                            <Button size="sm" variant="soft" onClick={() => askStatus(row, "accepted")} disabled={updating === row.id}>
-                              {t("delivery.accept", lang)}
-                            </Button>
-                            <Button size="sm" variant="danger" onClick={() => askStatus(row, "rejected")} disabled={updating === row.id}>
-                              {t("delivery.reject", lang)}
-                            </Button>
-                          </>
-                        )}
+                      <div className={cls("mt-2 border-t border-line pt-2", compact ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-2")}>
+                        <div className={cls("flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ink3", compact ? "text-[10.5px]" : "text-[10px]")}>
+                          <span>{t("delivery.approvalCount", lang, { n: (row.approvals ?? []).length })}</span>
+                          <span>{t("delivery.costLine", lang, { calls, cost: costUsd })}</span>
+                          {row.checkpoint_id != null && <span className="font-mono">#{String(row.checkpoint_id).slice(0, 8)}</span>}
+                        </div>
+                        <div className={cls("flex items-center gap-2", compact ? "w-full" : "ml-auto")}>
+                          <button
+                            type="button"
+                            onClick={() => void exportOne(row)}
+                            disabled={exporting === row.id}
+                            className={cls("flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40", compact && "mr-auto")}
+                          >
+                            {exporting === row.id ? <Spinner size={10} /> : <IconDownload size={11} />}
+                            {t(exporting === row.id ? "delivery.exporting" : "delivery.export", lang)}
+                          </button>
+                          <div className="flex items-center gap-2">
+                            {row.status === "review" && (
+                              <>
+                                <Button size="sm" variant="soft" onClick={() => askStatus(row, "accepted")} disabled={updating === row.id}>
+                                  {t("delivery.accept", lang)}
+                                </Button>
+                                <Button size="sm" variant="danger" onClick={() => askStatus(row, "rejected")} disabled={updating === row.id}>
+                                  {t("delivery.reject", lang)}
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}

@@ -500,10 +500,54 @@ def test_mobile_task_detail_keeps_layout(page) -> None:
     detail = panel.get_by_test_id("delivery-task-detail")
     detail.wait_for()
     assert long_prompt in detail.inner_text()
+    queue = panel.get_by_test_id("delivery-task-queue")
+    assert "排队 0" in queue.inner_text()
+    assert "失败 0" in queue.inner_text()
+    assert page.evaluate(
+        "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+    )
+
+    # 交付卡操作栏在手机上必须把接受/拒绝放在同一行，不能把拒绝挤到第二行。
+    delivery = panel.get_by_test_id("delivery-row").first
+    delivery.click()
+    page.wait_for_timeout(250)
+    accept = delivery.get_by_role("button", name="接受", exact=True)
+    reject = delivery.get_by_role("button", name="拒绝", exact=True)
+    accept.wait_for()
+    reject.wait_for()
+    accept_box = accept.bounding_box()
+    reject_box = reject.bounding_box()
+    assert accept_box and reject_box
+    assert abs(accept_box["y"] - reject_box["y"]) <= 4
     assert page.evaluate(
         "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
     )
     page.get_by_role("button", name="关闭交付账本").click()
+
+
+def test_mobile_settings_uses_full_viewport(page) -> None:
+    """Phone settings must not leave a desktop-style blurred gutter."""
+    page, base = page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{base}/?onboarding=skip&panel=settings&tab=model", wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    dialog = page.get_by_role("dialog")
+    dialog.wait_for(state="visible")
+    box = dialog.bounding_box()
+    assert box and box["x"] == 0 and box["width"] == 390
+    text = dialog.inner_text()
+    assert "当前：Mock 展示模式" in text
+    assert "退出演示，恢复真实模型" in text
+    assert page.evaluate(
+        "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+    )
+    content = _settings_content(dialog)
+    content.evaluate("e => { e.scrollTop = e.scrollHeight - e.clientHeight }")
+    page.wait_for_timeout(200)
+    assert page.evaluate(
+        "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+    )
+    page.get_by_title("关闭").first.click()
 
 
 def test_composer_vim_keys_are_real(page) -> None:

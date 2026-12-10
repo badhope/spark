@@ -634,7 +634,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   ]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 backdrop-blur-[2px] sm:p-4" onClick={onClose}>
       <aside
         className="settings-shell anim-fade flex h-[100dvh] w-full flex-col overflow-hidden border-0 bg-canvas sm:h-[min(92vh,680px)] sm:w-[min(96vw,920px)] sm:rounded-2xl sm:border sm:border-line sm:shadow-[var(--shadow)]"
         onClick={(e) => e.stopPropagation()}
@@ -776,7 +776,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
             </div>
 
         {/* 内容 */}
-        <div className="flex-1 overflow-y-auto p-4 pb-10 sm:pb-4">
+        <div className="flex-1 overflow-y-auto p-4 pb-24 sm:pb-4">
           {notice && (
             <div className="mb-3 flex items-start justify-between gap-2 rounded-lg border border-line bg-panel2 px-3 py-2 text-xs text-ink2">
               <span className="break-words">{notice}</span>
@@ -789,7 +789,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           {tab === "model" && (
             <div className="flex flex-col gap-4">
               <section className="flex flex-col gap-1 rounded-xl border border-line bg-panel px-3 py-2.5" data-testid="demo-mode-switch">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span className={cls("h-1.5 w-1.5 shrink-0 rounded-full", cfg?.provider.name === "mock" ? "bg-warn" : "bg-ok")} />
                     <span className="truncate text-[12.5px] font-semibold text-ink">
@@ -800,7 +800,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   data-testid="demo-mode-toggle"
                   variant={cfg?.provider.name === "mock" ? "primary" : "ghost"}
                   disabled={demoBusy}
-                  className="shrink-0 whitespace-nowrap"
+                  className="w-full shrink-0 whitespace-nowrap sm:w-auto"
                   onClick={() => {
                     const next = !(cfg?.provider.name === "mock")
                     setDemoBusy(true)
@@ -823,7 +823,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     : (lang === "zh" ? "进入 Mock 展示模式" : "Enter Mock demo mode")}
                   </Button>
                 </div>
-                <p className="truncate text-[10.5px] text-ink3" title={lang === "zh" ? "Mock 只用脚本演示界面，不会伪装成真实回答。进入/退出都不丢配置；缺 Key、模型未下载、连接失败会如实报错。" : "Mock only scripts the UI; it never pretends to be a real reply. Switching preserves config; missing keys, models and connections are reported honestly."}>
+                <p className="text-[10.5px] leading-relaxed text-ink3" title={lang === "zh" ? "Mock 只用脚本演示界面，不会伪装成真实回答。进入/退出都不丢配置；缺 Key、模型未下载、连接失败会如实报错。" : "Mock only scripts the UI; it never pretends to be a real reply. Switching preserves config; missing keys, models and connections are reported honestly."}>
                   {cfg?.provider.name === "mock"
                     ? (lang === "zh" ? "脚本回复，退出恢复真实模型" : "Scripted replies; exit restores the live model")
                     : (lang === "zh" ? "Mock 仅演示界面，不改真实配置" : "Mock UI only; the live config stays untouched")}
