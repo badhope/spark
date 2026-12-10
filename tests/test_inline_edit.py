@@ -239,3 +239,13 @@ async def test_inline_edit_drops_prose_inside_fence() -> None:
         Chatty(), {"mode": "edit", "selected": "def add(a,b):\n    return a-b"}
     )
     assert result["text"] == "def add(a,b):\n    return a+b"
+
+
+def test_inline_edit_keeps_last_code_after_prose_aside() -> None:
+    from spark.inline_edit import _clean
+
+    raw = (
+        "def add(a,b): return a-b. We need replacement to return a+b. "
+        "Preserve indentation. Output just code.def add(a,b):\n    return a+b"
+    )
+    assert _clean(raw) == "def add(a,b):\n    return a+b"

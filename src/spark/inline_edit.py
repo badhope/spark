@@ -66,6 +66,10 @@ _CODE_START = re.compile(
 # in an English sentence like "function to do addition".
 _CODE_INLINE = re.compile(r"(?<![\w])" + _CODE_SHAPE)
 _SENTENCE_END = re.compile(r"[.!?。！？:：]")
+_PROSE_HINT = re.compile(
+    r"\b(?:we|the user|replacement|output|need|preserve|instruction)\b|需要|替换|输出|保持",
+    re.I,
+)
 
 
 def _strip_reasoning_prose(text: str) -> str:
@@ -84,10 +88,18 @@ def _strip_reasoning_prose(text: str) -> str:
 
 
 def _drop_leading_prose(text: str) -> str:
-    starts = [m.start() for m in (_CODE_START.search(text), _CODE_INLINE.search(text)) if m]
-    if not starts:
+    matches = list(_CODE_START.finditer(text)) + list(_CODE_INLINE.finditer(text))
+    if not matches:
         return text
-    start = min(starts)
+    matches.sort(key=lambda m: m.start())
+    start = matches[0].start()
+    # A model may emit code, then a prose aside, then the actual replacement.
+    # When a prose hint sits between two code starts, keep the last one.
+    if len(matches) > 1:
+        last = matches[-1].start()
+        between = text[start:last]
+        if _PROSE_HINT.search(between):
+            return text[last:].lstrip()
     prefix = text[:start]
     if start and (_SENTENCE_END.search(prefix) or prefix.rstrip().endswith("```")):
         return text[start:].lstrip()
