@@ -81,6 +81,7 @@
 - 自动化：移动端任务详情、交付空态、设置全宽三条 UI 用例 **3 passed / 16.05s**；设置控件往返 **8 passed / 115.91s**；桌面队列接受链路仍通过。
 - 截图：`spark-mobile-session-drawer.png`、`spark-mobile-settings.png`、`spark-mobile-delivery-actions.png`。
 - **构建**：`npm run build` 通过，本轮入口 `assets/index-C5Tu3HGa.js` / `assets/index-D2oHGe9V.css`。
+- **生产**：部署 job `1796862102156` 成功；生产入口已切到同一对资源，容器 `spark healthy`；未登录 `/api/queue` 仍为 401。管理员登录态复核 `/api/auth/me`、`/api/queue`、`/api/deliveries` 均为 200。
 
 ## 自动化验证
 
