@@ -5,12 +5,19 @@ const https = require('https');
 const vscode = require('vscode');
 const { normalizeBaseUrl } = require('./lib/url');
 const { chooseAuth } = require('./lib/auth');
+const { shouldTrigger } = require('./lib/nes');
 
 const SECRET_COOKIE = 'spark.authCookie';
 const SECRET_CSRF = 'spark.csrf';
 const SECRET_TOKEN = 'spark.remoteToken';
+let nesDecoration = null;
+let nesPending = null;
+let nesTimer = null;
+let nesEditor = null;
+let nesPosition = null;
+let nesText = '';
 
-function requestRaw(baseUrl, path, body, headers) {
+function requestRaw(baseUrl, path, body, headers, signal) {
   return new Promise((resolve, reject) => {
     const url = new URL(path, baseUrl);
     const payload = Buffer.from(JSON.stringify(body || {}));
@@ -34,14 +41,18 @@ function requestRaw(baseUrl, path, body, headers) {
       });
     });
     req.on('timeout', () => req.destroy(new Error('请求超时（120s）')));
+    if (signal) {
+      if (signal.aborted) { req.destroy(new Error('aborted')); }
+      else signal.addEventListener('abort', () => req.destroy(new Error('aborted')), { once: true });
+    }
     req.on('error', reject);
     req.write(payload);
     req.end();
   });
 }
 
-async function requestJson(baseUrl, path, body, headers) {
-  const res = await requestRaw(baseUrl, path, body, headers);
+async function requestJson(baseUrl, path, body, headers, signal) {
+  const res = await requestRaw(baseUrl, path, body, headers, signal);
   if (res.status >= 200 && res.status < 300) return res.body;
   throw Object.assign(new Error(res.body.error || `HTTP ${res.status}`), { status: res.status, payload: res.body });
 }
@@ -192,6 +203,94 @@ async function editSelection(context) {
   }
 }
 
+
+function clearNes() {
+  if (nesTimer) { clearTimeout(nesTimer); nesTimer = null; }
+  if (nesPending) { nesPending.abort(); nesPending = null; }
+  if (nesDecoration) { nesDecoration.dispose(); nesDecoration = null; }
+  nesEditor = null;
+  nesPosition = null;
+  nesText = '';
+  vscode.commands.executeCommand('setContext', 'spark.nesVisible', false);
+}
+
+function scheduleNes(context, editor) {
+  const cfg = vscode.workspace.getConfiguration('spark');
+  if (!cfg.get('nes.enabled')) { clearNes(); return; }
+  if (!editor || editor !== vscode.window.activeTextEditor) { clearNes(); return; }
+  if (!editor.selection.isEmpty) { clearNes(); return; }
+  const delay = Math.max(200, Number(cfg.get('nes.debounceMs') || 700));
+  if (nesTimer) clearTimeout(nesTimer);
+  nesTimer = setTimeout(() => { nesTimer = null; requestNes(context, editor); }, delay);
+}
+
+async function requestNes(context, editor) {
+  if (!editor || editor !== vscode.window.activeTextEditor || !editor.selection.isEmpty) return;
+  const document = editor.document;
+  const position = editor.selection.active;
+  const text = document.getText();
+  const offset = document.offsetAt(position);
+  const guard = shouldTrigger({
+    enabled: vscode.workspace.getConfiguration('spark').get('nes.enabled'),
+    language: document.languageId,
+    text,
+    offset,
+    hasSelection: false,
+    lineText: document.lineAt(position.line).text,
+  });
+  if (!guard.ok) { clearNes(); return; }
+  if (nesPending) nesPending.abort();
+  const controller = new AbortController();
+  nesPending = controller;
+  const baseUrl = normalizeBaseUrl(vscode.workspace.getConfiguration('spark').get('baseUrl'));
+  try {
+    const result = await requestJson(
+      baseUrl,
+      '/api/inline_edit',
+      buildEditRequest(document, new vscode.Selection(position, position), '', 'nes'),
+      await authHeaders(context),
+      controller.signal,
+    );
+    if (controller.signal.aborted || !result.text || !result.text.trim()) return;
+    if (editor !== vscode.window.activeTextEditor || !editor.selection.isEmpty) return;
+    if (document.offsetAt(editor.selection.active) !== offset) return;
+    nesDecoration = vscode.window.createTextEditorDecorationType({
+      after: {
+        contentText: String(result.text).slice(0, 500).replace(/\n/g, ' ⏎ '),
+        color: new vscode.ThemeColor('editorGhostText.foreground'),
+        fontStyle: 'italic',
+      },
+    });
+    editor.setDecorations(nesDecoration, [{ range: new vscode.Range(position, position) }]);
+    nesEditor = editor;
+    nesPosition = position;
+    nesText = String(result.text);
+    vscode.commands.executeCommand('setContext', 'spark.nesVisible', true);
+  } catch (error) {
+    if (!controller.signal.aborted) clearNes();
+  } finally {
+    if (nesPending === controller) nesPending = null;
+  }
+}
+
+async function acceptNes() {
+  if (!nesText || !nesEditor || !nesPosition) return;
+  const editor = nesEditor;
+  const edit = new vscode.WorkspaceEdit();
+  edit.insert(editor.document.uri, nesPosition, nesText);
+  const applied = await vscode.workspace.applyEdit(edit);
+  if (applied) vscode.window.showInformationMessage('Spark NES 已插入，Ctrl+Z 可撤销。');
+  clearNes();
+}
+
+async function toggleNes(context) {
+  const cfg = vscode.workspace.getConfiguration('spark');
+  const next = !cfg.get('nes.enabled');
+  await cfg.update('nes.enabled', next, vscode.ConfigurationTarget.Global);
+  clearNes();
+  vscode.window.showInformationMessage(next ? 'Spark NES 已开启：停笔 0.7s 后给建议，Tab 接受，Esc 忽略。' : 'Spark NES 已关闭。');
+}
+
 async function nextEdit(context) {
   const editor = vscode.window.activeTextEditor;
   if (!editor) return;
@@ -231,6 +330,18 @@ function activate(context) {
     vscode.commands.registerCommand('spark.configure', () => configure(context)),
     vscode.commands.registerCommand('spark.editSelection', () => editSelection(context)),
     vscode.commands.registerCommand('spark.nextEdit', () => nextEdit(context)),
+    vscode.commands.registerCommand('spark.toggleNes', () => toggleNes(context)),
+    vscode.commands.registerCommand('spark.acceptNes', () => acceptNes()),
+    vscode.commands.registerCommand('spark.dismissNes', () => { clearNes(); }),
+    vscode.window.onDidChangeTextEditorSelection((event) => scheduleNes(context, event.textEditor)),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      const editor = vscode.window.activeTextEditor;
+      if (editor && event.document === editor.document) scheduleNes(context, editor);
+    }),
+    vscode.window.onDidChangeActiveTextEditor(() => clearNes()),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('spark.nes')) clearNes();
+    }),
   );
 }
 

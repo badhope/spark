@@ -258,6 +258,7 @@ class OpenAICompatProvider:
         self.api_key = api_key
         self.max_retries = max_retries
         self.thinking = thinking
+        self.max_output_tokens: int | None = None
         #: Native LiteLLM provider prefix (``anthropic`` / ``openai`` / ``gemini``
         #: / ``azure`` / ``bedrock``); empty means the OpenAI-compatible path.
         self.native = native.strip().lower()
@@ -464,6 +465,8 @@ class OpenAICompatProvider:
             # LiteLLM's MCP handler is never what we want here.
             _skip_mcp_handler=True,
         )
+        if self.max_output_tokens:
+            completion_kwargs["max_tokens"] = int(self.max_output_tokens)
         if provider_hint:
             completion_kwargs["custom_llm_provider"] = provider_hint
         if self.thinking in {"disabled", "enabled"}:

@@ -16,7 +16,10 @@
     "onCommand:spark.token",
     "onCommand:spark.login",
     "onCommand:spark.editSelection",
-    "onCommand:spark.nextEdit"
+    "onCommand:spark.nextEdit",
+    "onCommand:spark.toggleNes",
+    "onCommand:spark.acceptNes",
+    "onCommand:spark.dismissNes"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -44,6 +47,18 @@
       {
         "command": "spark.nextEdit",
         "title": "Spark: 建议下一处编辑"
+      },
+      {
+        "command": "spark.toggleNes",
+        "title": "Spark: 开关 NES"
+      },
+      {
+        "command": "spark.acceptNes",
+        "title": "Spark: 接受 NES 建议"
+      },
+      {
+        "command": "spark.dismissNes",
+        "title": "Spark: 忽略 NES 建议"
       }
     ],
     "keybindings": [
@@ -52,6 +67,16 @@
         "key": "ctrl+alt+e",
         "mac": "cmd+alt+e",
         "when": "editorHasSelection"
+      },
+      {
+        "command": "spark.acceptNes",
+        "key": "tab",
+        "when": "spark.nesVisible && editorTextFocus"
+      },
+      {
+        "command": "spark.dismissNes",
+        "key": "escape",
+        "when": "spark.nesVisible && editorTextFocus"
       }
     ],
     "configuration": {
@@ -71,6 +96,18 @@
           "type": "string",
           "default": "",
           "description": "登录接口返回的 csrf，写操作需要。"
+        },
+        "spark.nes.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "停笔后自动请求下一处编辑建议；默认关闭。"
+        },
+        "spark.nes.debounceMs": {
+          "type": "number",
+          "default": 700,
+          "minimum": 200,
+          "maximum": 5000,
+          "description": "NES 防抖毫秒数。"
         }
       }
     }

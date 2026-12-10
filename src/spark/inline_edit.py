@@ -91,6 +91,11 @@ async def generate_inline_edit(provider: Any, request: dict) -> dict:
     started = time.monotonic()
     mode = "nes" if str(request.get("mode") or "") == "nes" else "edit"
     messages = _messages({**request, "mode": mode})
+    # Inline edits are short by contract. A low ceiling keeps a reasoning
+    # model from spending ten seconds on hidden tokens before the code.
+    if hasattr(provider, "max_output_tokens"):
+        selected_chars = len(str(request.get("selected") or ""))
+        provider.max_output_tokens = min(2000, max(600, selected_chars // 3 + 200))
     chunks: list[str] = []
     usage = None
     async for delta in provider.stream(messages, [], effort=None):

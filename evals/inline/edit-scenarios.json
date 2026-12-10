@@ -1,0 +1,308 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "py-01",
+      "language": "python",
+      "path": "mathx.py",
+      "selected": "def add(a, b):\n    return a - b",
+      "instruction": "改成加法",
+      "expect": [
+        "return a + b"
+      ]
+    },
+    {
+      "id": "py-02",
+      "language": "python",
+      "path": "greet.py",
+      "selected": "def greet(name):\n    return 'Hello, ' + name",
+      "instruction": "name 为 None 时返回 'Hello, stranger!'",
+      "expect": [
+        "stranger"
+      ]
+    },
+    {
+      "id": "py-03",
+      "language": "python",
+      "path": "clamp.py",
+      "selected": "def clamp(x):\n    return min(10, max(0, x))",
+      "instruction": "上限改成 100",
+      "expect": [
+        "min(100"
+      ]
+    },
+    {
+      "id": "py-04",
+      "language": "python",
+      "path": "parse.py",
+      "selected": "def parse(text):\n    return int(text)",
+      "instruction": "空字符串返回 0",
+      "expect": [
+        "if not text",
+        "return 0"
+      ]
+    },
+    {
+      "id": "py-05",
+      "language": "python",
+      "path": "biggest.py",
+      "selected": "def biggest(xs):\n    return min(xs)",
+      "instruction": "改成返回最大值",
+      "expect": [
+        "max(xs)"
+      ]
+    },
+    {
+      "id": "py-06",
+      "language": "python",
+      "path": "area.py",
+      "selected": "def area(r):\n    return 3.14 * r * r",
+      "instruction": "加返回类型注解 float",
+      "expect": [
+        "-> float"
+      ]
+    },
+    {
+      "id": "py-07",
+      "language": "python",
+      "path": "valid.py",
+      "selected": "if not valid:\n    pass",
+      "instruction": "改成抛 ValueError('invalid')",
+      "expect": [
+        "ValueError"
+      ]
+    },
+    {
+      "id": "py-08",
+      "language": "python",
+      "path": "loop.py",
+      "selected": "for i in range(len(items)):\n    print(items[i])",
+      "instruction": "改用 enumerate",
+      "expect": [
+        "enumerate"
+      ]
+    },
+    {
+      "id": "py-09",
+      "language": "python",
+      "path": "read.py",
+      "selected": "f = open(path)\ndata = f.read()",
+      "instruction": "用 with 自动关闭文件",
+      "expect": [
+        "with open"
+      ]
+    },
+    {
+      "id": "py-10",
+      "language": "python",
+      "path": "even.py",
+      "selected": "def is_even(n):\n    return n % 2 == 1",
+      "instruction": "修正奇偶判断",
+      "expect": [
+        "% 2 == 0"
+      ]
+    },
+    {
+      "id": "ts-01",
+      "language": "typescript",
+      "path": "eq.ts",
+      "selected": "if (a == b) {",
+      "instruction": "改成严格相等",
+      "expect": [
+        "==="
+      ]
+    },
+    {
+      "id": "ts-02",
+      "language": "typescript",
+      "path": "user.ts",
+      "selected": "return user.name;",
+      "instruction": "user 可能为空，用可选链",
+      "expect": [
+        "user?.name"
+      ]
+    },
+    {
+      "id": "ts-03",
+      "language": "typescript",
+      "path": "load.ts",
+      "selected": "return Promise.resolve(null);",
+      "instruction": "失败时 reject Error",
+      "expect": [
+        "reject",
+        "Error"
+      ]
+    },
+    {
+      "id": "ts-04",
+      "language": "typescript",
+      "path": "add.ts",
+      "selected": "function add(a, b) { return a + b; }",
+      "instruction": "给参数和返回值加 number 类型",
+      "expect": [
+        "number"
+      ]
+    },
+    {
+      "id": "ts-05",
+      "language": "typescript",
+      "path": "count.ts",
+      "selected": "return items.length;",
+      "instruction": "items 可能为空，加空值保护",
+      "expect": [
+        "items?.length"
+      ]
+    },
+    {
+      "id": "ts-06",
+      "language": "typescript",
+      "path": "names.ts",
+      "selected": "const active = users.filter(u => u.active);",
+      "instruction": "改成取 name 数组",
+      "expect": [
+        "map"
+      ]
+    },
+    {
+      "id": "ts-07",
+      "language": "typescript",
+      "path": "fetch.ts",
+      "selected": "function load() { return fetch(url); }",
+      "instruction": "改成 async/await",
+      "expect": [
+        "await"
+      ]
+    },
+    {
+      "id": "ts-08",
+      "language": "typescript",
+      "path": "kind.ts",
+      "selected": "switch (kind) { case 'a': return 1; }",
+      "instruction": "加 default 分支抛错",
+      "expect": [
+        "default"
+      ]
+    },
+    {
+      "id": "ts-09",
+      "language": "typescript",
+      "path": "name.ts",
+      "selected": "let name = 'x';",
+      "instruction": "改成不可变常量",
+      "expect": [
+        "const"
+      ]
+    },
+    {
+      "id": "ts-10",
+      "language": "typescript",
+      "path": "fail.ts",
+      "selected": "throw 'failed';",
+      "instruction": "抛 Error 对象",
+      "expect": [
+        "new Error"
+      ]
+    },
+    {
+      "id": "go-01",
+      "language": "go",
+      "path": "err.go",
+      "selected": "if err != nil { return nil }",
+      "instruction": "把错误返回出去",
+      "expect": [
+        "err"
+      ]
+    },
+    {
+      "id": "go-02",
+      "language": "go",
+      "path": "div.go",
+      "selected": "func div(a, b int) int { return a / b }",
+      "instruction": "返回 error，处理除零",
+      "expect": [
+        "error"
+      ]
+    },
+    {
+      "id": "go-03",
+      "language": "go",
+      "path": "file.go",
+      "selected": "f, _ := os.Open(path)",
+      "instruction": "加 defer 关闭文件",
+      "expect": [
+        "defer f.Close()"
+      ]
+    },
+    {
+      "id": "go-04",
+      "language": "go",
+      "path": "bad.go",
+      "selected": "return errors.New(\"bad\")",
+      "instruction": "用 fmt.Errorf 包一层",
+      "expect": [
+        "fmt.Errorf"
+      ]
+    },
+    {
+      "id": "go-05",
+      "language": "go",
+      "path": "each.go",
+      "selected": "for i := 0; i < len(xs); i++ { fmt.Println(xs[i]) }",
+      "instruction": "改用 range",
+      "expect": [
+        "range xs"
+      ]
+    },
+    {
+      "id": "go-06",
+      "language": "go",
+      "path": "get.go",
+      "selected": "func get(url string) {}",
+      "instruction": "加 context.Context 参数",
+      "expect": [
+        "context.Context"
+      ]
+    },
+    {
+      "id": "go-07",
+      "language": "go",
+      "path": "join.go",
+      "selected": "s := \"\"; for _, x := range xs { s += x }",
+      "instruction": "改用 strings.Builder",
+      "expect": [
+        "strings.Builder"
+      ]
+    },
+    {
+      "id": "go-08",
+      "language": "go",
+      "path": "readf.go",
+      "selected": "data, _ := os.ReadFile(path)",
+      "instruction": "检查 err",
+      "expect": [
+        "if err != nil"
+      ]
+    },
+    {
+      "id": "go-09",
+      "language": "go",
+      "path": "clone.go",
+      "selected": "copy := xs",
+      "instruction": "做一份独立切片",
+      "expect": [
+        "append(",
+        "Clone("
+      ]
+    },
+    {
+      "id": "go-10",
+      "language": "go",
+      "path": "inc.go",
+      "selected": "func inc() { count++ }",
+      "instruction": "加互斥锁保护",
+      "expect": [
+        "Lock()"
+      ]
+    }
+  ]
+}

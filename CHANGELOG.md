@@ -3,6 +3,18 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.21] - 2026-12-10
+
+### Added
+
+- VS Code 自动 NES（默认关闭）：停笔 700ms 后在普通代码行给灰色建议，`Tab` 接受、`Esc` 忽略；注释、字符串、空行、非代码文件不请求模型，切换编辑器/继续输入会中止旧请求。
+- 内联基准：`evals/inline/edit-scenarios.json`（30 个 Python/TypeScript/Go 场景）、`evals/inline/nes-negatives.json`（20 个不应触发反例）、`scripts/bench_inline.py`。
+- 首轮实测：30/30 返回、27/30 匹配、p50 855ms、p95 1004ms（预热后）；NES 反例 20/20 被拦截。
+
+### Fixed
+
+- 内联编辑按选区长度设置 `max_tokens`（600–2000），避免推理模型把预算花在隐藏思考上；长选区不再被固定 600 截断。
+
 ## [1.5.20] - 2026-12-10
 
 ### Fixed

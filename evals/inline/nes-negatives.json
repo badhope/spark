@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "neg-01",
+      "language": "python",
+      "text": "# TODO fix\nx = 1",
+      "offset": 4,
+      "lineText": "# TODO fix",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-02",
+      "language": "typescript",
+      "text": "// TODO fix\nconst x = 1",
+      "offset": 3,
+      "lineText": "// TODO fix",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-03",
+      "language": "go",
+      "text": "// TODO fix\nvar x = 1",
+      "offset": 4,
+      "lineText": "// TODO fix",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-04",
+      "language": "python",
+      "text": "s = \"hello\"",
+      "offset": 9,
+      "lineText": "s = \"hello\"",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-05",
+      "language": "typescript",
+      "text": "s = 'hello'",
+      "offset": 8,
+      "lineText": "s = 'hello'",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-06",
+      "language": "python",
+      "text": "a = 1\n\nb = 2",
+      "offset": 6,
+      "lineText": "",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-07",
+      "language": "python",
+      "text": "a = 1\n   \nb = 2",
+      "offset": 8,
+      "lineText": "   ",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-08",
+      "language": "python",
+      "text": "x = 1",
+      "offset": 3,
+      "lineText": "x = 1",
+      "hasSelection": true,
+      "enabled": true
+    },
+    {
+      "id": "neg-09",
+      "language": "markdown",
+      "text": "# title",
+      "offset": 3,
+      "lineText": "# title",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-10",
+      "language": "python",
+      "text": "x = 1",
+      "offset": 3,
+      "lineText": "x = 1",
+      "hasSelection": false,
+      "enabled": false
+    },
+    {
+      "id": "neg-11",
+      "language": "python",
+      "text": "x = 1",
+      "offset": 0,
+      "lineText": "x = 1",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-12",
+      "language": "typescript",
+      "text": "/* block */\nconst x = 1",
+      "offset": 5,
+      "lineText": "/* block */",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-13",
+      "language": "typescript",
+      "text": " * line\nconst x = 1",
+      "offset": 4,
+      "lineText": " * line",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-14",
+      "language": "python",
+      "text": "\"\"\"doc string\"\"\"",
+      "offset": 5,
+      "lineText": "\"\"\"doc string\"\"\"",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-15",
+      "language": "typescript",
+      "text": "const s = `hello`",
+      "offset": 12,
+      "lineText": "const s = `hello`",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-16",
+      "language": "go",
+      "text": "s := `hello`",
+      "offset": 8,
+      "lineText": "s := `hello`",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-17",
+      "language": "python",
+      "text": "print('it\\'s ok')",
+      "offset": 8,
+      "lineText": "print('it\\'s ok')",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-18",
+      "language": "python",
+      "text": "x = 1  # comment",
+      "offset": 8,
+      "lineText": "x = 1  # comment",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-19",
+      "language": "plaintext",
+      "text": "hello world",
+      "offset": 6,
+      "lineText": "hello world",
+      "hasSelection": false,
+      "enabled": true
+    },
+    {
+      "id": "neg-20",
+      "language": "python",
+      "text": "",
+      "offset": 0,
+      "lineText": "",
+      "hasSelection": false,
+      "enabled": true
+    }
+  ]
+}
