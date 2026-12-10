@@ -126,6 +126,51 @@ class GoalsMixin(StoreMixinSurface):
             return [self._goal_row(r) for r in rows]
 
 
+    def update_goal_run(
+        self,
+        goal_id: str,
+        *,
+        auto_turns: int,
+        last_run_at: float,
+        stop_reason: str,
+        evidence: list[dict],
+    ) -> None:
+        """记录一轮自动续跑的元信息；不改变 status，只有用户/证据门能收尾。"""
+        import json as _json
+
+        with self._lock:
+            self._conn.execute(
+                """UPDATE goals SET auto_turns = ?, last_run_at = ?, stop_reason = ?,
+                          evidence_json = ? WHERE id = ?""",
+                (
+                    max(0, int(auto_turns)),
+                    float(last_run_at),
+                    str(stop_reason or ""),
+                    _json.dumps(evidence or [], ensure_ascii=False),
+                    goal_id,
+                ),
+            )
+            self._conn.commit()
+
+
+    def list_resumable_goals(self) -> list[dict]:
+        """活跃且停过（有 stop_reason）的目标：Web 启动时只提示，不自动跑。"""
+        with self._lock:
+            rows = self._conn.execute(
+                """SELECT * FROM goals WHERE status = 'active' AND stop_reason != ''
+                   ORDER BY last_run_at DESC LIMIT 20"""
+            ).fetchall()
+        result: list[dict] = []
+        for row in rows:
+            item = self._goal_row(row)
+            try:
+                item["evidence"] = json.loads(item.pop("evidence_json", "[]") or "[]")
+            except (json.JSONDecodeError, TypeError):
+                item["evidence"] = []
+            result.append(item)
+        return result
+
+
     def close_goal(self, goal_id: str, status: str) -> dict | None:
         """终态收口（done / cancelled）；返回更新后的完整行。"""
         import time as _time

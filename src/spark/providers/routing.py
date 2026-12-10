@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from spark.config import ProviderName, SparkConfig
+from spark.providers.scoreboard import Scoreboard, rank_candidates
 
 TierId = Literal[
     "deepseek_thinking",
@@ -223,6 +224,7 @@ def decide_tier(
     available: set[str] | None = None,
     preferred: TierId | None = None,
     environ: dict[str, str] | None = None,
+    scoreboard: Scoreboard | None = None,
 ) -> RouteDecision:
     """路由主决策函数。
 
@@ -241,6 +243,9 @@ def decide_tier(
         用户显式指定的首选 tier id（仍会做可用性降级）。
     environ:
         可注入环境变量（测试用）。
+    scoreboard:
+        本地实测记分牌。只在同类候选中按 TTFT 重排，不跨能力档降级；
+        ``None`` 时行为与 Phase 1 完全一致。
     """
     target_cls = _class_for_task(task_type, budget, offline)
 
@@ -264,17 +269,26 @@ def decide_tier(
             )
         degraded.append(preferred)
 
-    # 2) 目标档位类内按偏好顺序挑第一个可用
-    for tier_id in _CLASS_PREFERRED[target_cls]:
+    # 2) 目标档位类内按偏好顺序挑第一个可用；有实测记分牌时同类内按 TTFT 重排
+    class_ids = list(_CLASS_PREFERRED[target_cls])
+    reasons: dict[str, str] = {}
+    if scoreboard is not None:
+        ranked = rank_candidates(class_ids, scoreboard)
+        class_ids = [tier_id for tier_id, _ in ranked]
+        reasons = {tier_id: why for tier_id, why in ranked}
+    for tier_id in class_ids:
         entry = MODEL_REGISTRY[tier_id]
         if usable(entry):
+            reason = f"matched:{target_cls}"
+            if tier_id in reasons:
+                reason = f"{reason};{reasons[tier_id]}"
             return RouteDecision(
                 tier=entry,
                 task_type=task_type,
                 budget=budget,
                 offline=offline,
                 degraded_from=degraded,
-                reason=f"matched:{target_cls}",
+                reason=reason,
             )
         degraded.append(tier_id)
 

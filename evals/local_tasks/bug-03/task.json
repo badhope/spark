@@ -1,0 +1,6 @@
+{
+  "id": "bug-03",
+  "prompt": "修复 greet.py：greet(None) 应返回 'Hello, stranger!'。",
+  "test_command": "python -m pytest -q tests/test_greet.py",
+  "workdir": "."
+}

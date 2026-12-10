@@ -180,6 +180,16 @@ class LLMRoundMixin(LoopMixinSurface):
             self._effort_reason = "failure"
 
 
+    def _last_round_ttft_ms(self) -> int:
+        """First-delta latency of the round that just finished, in whole ms."""
+        metrics = getattr(self, "_turn_metrics", None)
+        runs = getattr(metrics, "provider_runs", None) or []
+        if not runs:
+            return 0
+        value = runs[-1].get("first_delta_ms")
+        return int(value) if isinstance(value, (int, float)) else 0
+
+
     async def _stream_round(
         self, messages: list[ChatMessage], buffer: _RoundBuffer
     ) -> AsyncIterator[TurnEvent]:
@@ -364,6 +374,7 @@ class LLMRoundMixin(LoopMixinSurface):
                 if key
             ),
             "latency_ms": int(getattr(buffer, "latency_ms", 0) or 0),
+            "ttft_ms": self._last_round_ttft_ms(),
             "error": buffer.error or "",
             "effort": self._stream_extra.get("effort"),
             "effort_reason": self._effort_reason,

@@ -1,0 +1,6 @@
+{
+  "id": "feature-03",
+  "prompt": "在 chunk.py 增加 chunk(items, size)，size<=0 抛 ValueError；返回列表的列表。",
+  "test_command": "python -m pytest -q tests/test_chunk.py",
+  "workdir": "."
+}

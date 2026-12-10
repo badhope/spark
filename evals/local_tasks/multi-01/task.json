@@ -1,0 +1,6 @@
+{
+  "id": "multi-01",
+  "prompt": "新增 files.py 的 read_text(path) 和 main.py 的 CLI 入口，读取文件并打印；两处都要能 import。",
+  "test_command": "python -m pytest -q tests/test_files.py",
+  "workdir": "."
+}

@@ -56,6 +56,7 @@ class UsageMixin(StoreMixinSurface):
         profile_id: str = "",
         fallback_from: str = "",
         latency_ms: int = 0,
+        ttft_ms: int = 0,
         effort: str = "",
         effort_reason: str = "",
     ) -> None:
@@ -67,6 +68,7 @@ class UsageMixin(StoreMixinSurface):
         cache_read_tokens = int(cache_read_tokens)
         cache_write_tokens = int(cache_write_tokens)
         latency_ms = max(0, int(latency_ms))
+        ttft_ms = max(0, int(ttft_ms))
         total = input_tokens + output_tokens + reasoning_tokens
         if cost_usd is None and model:
             cost_usd = self._estimate_cost(
@@ -83,9 +85,9 @@ class UsageMixin(StoreMixinSurface):
                 """INSERT INTO token_usage
                    (session_id, message_id, input_tokens, output_tokens, reasoning_tokens,
                     cache_read_tokens, cache_write_tokens, total_tokens, cost_usd, model,
-                    provider, profile_id, fallback_from, latency_ms, effort,
+                    provider, profile_id, fallback_from, latency_ms, ttft_ms, effort,
                     effort_reason, source, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     session_id,
                     message_id,
@@ -101,6 +103,7 @@ class UsageMixin(StoreMixinSurface):
                     str(profile_id or ""),
                     str(fallback_from or ""),
                     latency_ms,
+                    ttft_ms,
                     str(effort or ""),
                     str(effort_reason or ""),
                     source,
@@ -243,6 +246,23 @@ class UsageMixin(StoreMixinSurface):
                 item["p95_latency_ms"] = 0
             result.append(item)
         return result
+
+
+    def recent_model_calls(self, limit: int = 2000) -> list[dict]:
+        """Newest-first call rows for the local model scoreboard.
+
+        Only aggregate fields leave this method; prompt text never enters the
+        token_usage table in the first place.
+        """
+        with self._lock:
+            rows = self._conn.execute(
+                """SELECT model, provider, latency_ms, ttft_ms, total_tokens,
+                          cost_usd, created_at
+                   FROM token_usage WHERE model != ''
+                   ORDER BY id DESC LIMIT ?""",
+                (max(1, int(limit)),),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
 
     def last_model_call(self, session_id: str) -> dict | None:

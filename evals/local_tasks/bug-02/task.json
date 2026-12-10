@@ -1,0 +1,6 @@
+{
+  "id": "bug-02",
+  "prompt": "修复 parse.py：parse_int('') 应返回 None 而不是抛异常。",
+  "test_command": "python -m pytest -q tests/test_parse.py",
+  "workdir": "."
+}

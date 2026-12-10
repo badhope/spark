@@ -1,0 +1,6 @@
+{
+  "id": "testgen-02",
+  "prompt": "为 money.py 的 format_cents 写测试，覆盖 0、99、100、负数四舍五入。",
+  "test_command": "python -m pytest -q tests/test_money.py",
+  "workdir": "."
+}

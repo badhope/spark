@@ -1,0 +1,6 @@
+{
+  "id": "feature-01",
+  "prompt": "在 slug.py 实现 slugify：转小写、空格转连字符、去掉非字母数字连字符。",
+  "test_command": "python -m pytest -q tests/test_slug.py",
+  "workdir": "."
+}

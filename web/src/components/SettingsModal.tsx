@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { AutoSelectResult, FullConfig, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
-import { autoSelectModels, discoverModels, fetchConfig, fetchProviderPresets, saveSettings, testConnection, savePermissionRules, deletePermissionRule, setDemoMode, type McpRegistryItem } from "../api"
+import { autoSelectModels, discoverModels, fetchConfig, fetchModelScoreboard, fetchProviderPresets, saveSettings, testConnection, savePermissionRules, deletePermissionRule, setDemoMode, type McpRegistryItem } from "../api"
+import type { ModelScoreboard } from "../types"
 import ShortcutsSection from "./ShortcutsSection"
 import ModelProfilesSection from "./ModelProfilesSection"
 import ModelRuntimeCard from "./ModelRuntimeCard"
@@ -160,6 +161,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [discoveryBusy, setDiscoveryBusy] = useState(false)
   const [autoBusy, setAutoBusy] = useState(false)
   const [autoResult, setAutoResult] = useState<AutoSelectResult | null>(null)
+  const [scoreboard, setScoreboard] = useState<ModelScoreboard | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState("")
   const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState<"save" | "test" | null>(null)
@@ -559,6 +561,14 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     // on every auto-fill and would create a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg?.provider.name, cfg?.provider.base_url, cfg?.provider.has_api_key, apiKeyInput, runDiscovery])
+
+  useEffect(() => {
+    let alive = true
+    void fetchModelScoreboard().then((data) => {
+      if (alive) setScoreboard(data)
+    })
+    return () => { alive = false }
+  }, [])
 
   async function handleAutoSelect() {
     if (!cfg) return
@@ -972,6 +982,26 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                       </span>
                     )}
                   </div>
+
+                  {scoreboard && scoreboard.models.length > 0 && (
+                    <div className="mt-2 rounded-lg border border-line bg-panel2/30 px-3 py-2" data-testid="model-scoreboard">
+                      <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-ink2">
+                        <span>{t("model.scoreboard", lang)}</span>
+                        <span className="text-ink3">{t("model.scoreboardWindow", lang, { n: scoreboard.window_per_model })}</span>
+                      </div>
+                      <div className="space-y-1">
+                        {scoreboard.models.slice(0, 4).map((row) => (
+                          <div key={`${row.provider}:${row.model}`} className="flex items-center justify-between gap-2 text-[10.5px] text-ink3">
+                            <span className="min-w-0 truncate font-mono" title={row.model}>{row.model}</span>
+                            <span className="shrink-0 tabular-nums">
+                              {row.ttft_p50_ms == null ? t("model.scoreboardNoData", lang) : `TTFT p50 ${Math.round(row.ttft_p50_ms)}ms · p95 ${Math.round(row.ttft_p95_ms ?? 0)}ms`}
+                              {" · "}{row.samples}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <datalist id="spark-discovered-models">
                     {discovered?.models.map((m) => (

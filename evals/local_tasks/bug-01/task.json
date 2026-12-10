@@ -1,0 +1,6 @@
+{
+  "id": "bug-01",
+  "prompt": "修复 clamp.py 的边界错误：clamp(10, 0, 5) 应返回 5。",
+  "test_command": "python -m pytest -q tests/test_clamp.py",
+  "workdir": "."
+}

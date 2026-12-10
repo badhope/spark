@@ -1,0 +1,6 @@
+{
+  "id": "refactor-01",
+  "prompt": "把 calc.py 里重复的加法和减法分支合并成通用 apply(op, a, b)，保持行为不变。",
+  "test_command": "python -m pytest -q tests/test_calc.py",
+  "workdir": "."
+}

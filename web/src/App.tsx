@@ -4,6 +4,7 @@ import { QuestionCard } from "./components/QuestionCard"
 import { Onboarding } from "./components/Onboarding"
 import Toast from "./components/Toast"
 import { ConfirmDialog } from "./components/ConfirmDialog"
+import { GoalBanner } from "./components/GoalBanner"
 import { LoginPage } from "./components/LoginPage"
 import { RemoteUnlock, hasPairFromHash } from "./components/RemoteUnlock"
 import { t } from "./i18n"
@@ -274,6 +275,7 @@ export default function App() {
         }}
       >
         {overlays}
+        <GoalBanner />
         <div className="h-full min-h-0 overflow-hidden">
           <PlatformShell mobile recovering={recovering} />
         </div>
@@ -284,6 +286,7 @@ export default function App() {
   return (
     <div className="app-frame flex h-full overflow-hidden text-ink">
       {overlays}
+      <GoalBanner />
       <PlatformShell mobile={false} recovering={recovering} />
     </div>
   )

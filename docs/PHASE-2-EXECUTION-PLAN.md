@@ -115,8 +115,9 @@
 ## 4.1 W1 已产出的基线（2026-12-10）
 
 - 50 条查询集：`evals/context/queries.jsonl`；评估脚本：`scripts/eval_recall.py`。
-- 当前仅 BM25：`recall@10 = 62.0%`（Spark 30%、itsdangerous 90%、click 70%、jsonlog 90%），未达 80%。
-- 记录：`docs/mvp/PHASE2-BASELINE.md`。W2 接 embedding/路径先验/符号扩展后复跑，不能用调低查询难度代替提升。
+- 原始 BM25：`recall@10 = 62.0%`；增强后（同义词/意图/路径先验/标识符）：**86.0%**（Spark 80%、itsdangerous 100%、click 80%、jsonlog 90%），过 80% 门禁。
+- 记录：`docs/mvp/PHASE2-BASELINE.md`；证据：`docs/mvp/artifacts/recall-50.json`。
+- 其余门禁实测见 `docs/mvp/PHASE2-RESULTS.md`：TTFT 未达标、本地 2B 未测量、成本未证明、Goal 10/10。
 
 ## 5. 四周节奏
 

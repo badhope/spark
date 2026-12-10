@@ -11,7 +11,7 @@ from spark.adapters.storage.sqlite._surface import StoreMixinSurface
 class SchemaMixin(StoreMixinSurface):
     """Schema and migration methods."""
 
-    SCHEMA_VERSION = 14
+    SCHEMA_VERSION = 16
 
     def _init(self) -> None:
         with self._lock:
@@ -86,6 +86,10 @@ class SchemaMixin(StoreMixinSurface):
                     status TEXT NOT NULL DEFAULT 'active',
                     checklist TEXT NOT NULL DEFAULT '[]',
                     note TEXT NOT NULL DEFAULT '',
+                    last_run_at REAL NOT NULL DEFAULT 0,
+                    stop_reason TEXT NOT NULL DEFAULT '',
+                    evidence_json TEXT NOT NULL DEFAULT '[]',
+                    auto_turns INTEGER NOT NULL DEFAULT 0,
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL
                 );
@@ -105,6 +109,7 @@ class SchemaMixin(StoreMixinSurface):
                     profile_id TEXT NOT NULL DEFAULT '',
                     fallback_from TEXT NOT NULL DEFAULT '',
                     latency_ms INTEGER NOT NULL DEFAULT 0,
+                    ttft_ms INTEGER NOT NULL DEFAULT 0,
                     effort TEXT NOT NULL DEFAULT '',
                     effort_reason TEXT NOT NULL DEFAULT '',
                     source TEXT NOT NULL DEFAULT 'estimated',
@@ -289,6 +294,8 @@ class SchemaMixin(StoreMixinSurface):
             (12, self._migrate_v12),
             (13, self._migrate_v13),
             (14, self._migrate_v14),
+            (15, self._migrate_v15),
+            (16, self._migrate_v16),
         ):
             if current < version:
                 step()
@@ -414,6 +421,40 @@ class SchemaMixin(StoreMixinSurface):
         except sqlite3.OperationalError:
             # Fresh databases already create the column in _init().
             pass
+
+
+    def _migrate_v15(self) -> None:
+        """v15: record first-token latency per call for the model scoreboard.
+
+        ``latency_ms`` is the whole stream, so it cannot answer "how long until
+        the user sees something". TTFT is the number the Phase 2 latency gate
+        is written against; store it beside the call rather than recomputing.
+        """
+        try:
+            self._conn.execute(
+                "ALTER TABLE token_usage ADD COLUMN ttft_ms INTEGER NOT NULL DEFAULT 0"
+            )
+        except sqlite3.OperationalError:
+            # Fresh databases already create the column in _init().
+            pass
+
+
+    def _migrate_v16(self) -> None:
+        """v16: let a goal explain, after a restart, why it is not running.
+
+        Without these columns the Web UI could only say "active", which reads
+        like "still working" even when the loop had stopped on budget.
+        """
+        for column, ddl in (
+            ("last_run_at", "REAL NOT NULL DEFAULT 0"),
+            ("stop_reason", "TEXT NOT NULL DEFAULT ''"),
+            ("evidence_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("auto_turns", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            try:
+                self._conn.execute(f"ALTER TABLE goals ADD COLUMN {column} {ddl}")
+            except sqlite3.OperationalError:
+                pass
 
 
     def _migrate_v4(self) -> None:

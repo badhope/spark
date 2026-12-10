@@ -1,0 +1,6 @@
+{
+  "id": "testgen-01",
+  "prompt": "为 textutil.py 的 is_palindrome 写测试，覆盖空串、单字符、回文与非回文。",
+  "test_command": "python -m pytest -q tests/test_textutil.py",
+  "workdir": "."
+}

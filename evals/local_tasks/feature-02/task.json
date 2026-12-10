@@ -1,0 +1,6 @@
+{
+  "id": "feature-02",
+  "prompt": "在 stats.py 增加 mean(values)，空列表返回 None；保持已有 sum_values 行为。",
+  "test_command": "python -m pytest -q tests/test_stats.py",
+  "workdir": "."
+}

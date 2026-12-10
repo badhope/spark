@@ -5,6 +5,7 @@ import type {
   ProbeResult,
   AutoSelectResult,
   ModelDiscoveryResult,
+  ModelScoreboard,
   SessionRow,
   HistoryMessage,
   FullConfig,
@@ -207,6 +208,46 @@ export async function heartbeatPresence(): Promise<{ ok: boolean; device: Remote
       body: "{}",
     }),
   )
+}
+
+export interface GoalSummary {
+  id: string
+  session_id: string
+  objective: string
+  status: string
+  checklist: { item: string; done?: boolean; evidence?: string }[]
+  note?: string
+  last_run_at?: number
+  stop_reason?: string
+  auto_turns?: number
+}
+
+export async function fetchGoals(): Promise<{ current: GoalSummary | null; resumable: GoalSummary[] }> {
+  try {
+    const res = await fetchWithTimeout("/api/goals", {}, 15000)
+    if (!res.ok) return { current: null, resumable: [] }
+    return await readJson(await Promise.resolve(res))
+  } catch {
+    return { current: null, resumable: [] }
+  }
+}
+
+export async function continueGoal(sessionId: string): Promise<{ started: boolean; error?: string }> {
+  try {
+    const res = await fetchWithTimeout(
+      "/api/goals/continue",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      },
+      15000,
+    )
+    const data = (await res.json().catch(() => ({}))) as { started?: boolean; error?: string }
+    return { started: Boolean(data.started), error: data.error ?? (res.ok ? undefined : `HTTP ${res.status}`) }
+  } catch (err) {
+    return { started: false, error: String(err) }
+  }
 }
 
 export async function setDemoMode(demo: boolean): Promise<{ ok: boolean; demo_mode: boolean; status: Status }> {
@@ -636,6 +677,16 @@ export async function discoverModels(payload: {
     }
   }
   return (await res.json()) as ModelDiscoveryResult
+}
+
+export async function fetchModelScoreboard(window = 200): Promise<ModelScoreboard | null> {
+  try {
+    const res = await fetchWithTimeout(`/api/models/scoreboard?window=${window}`, {}, 15000)
+    if (!res.ok) return null
+    return (await res.json()) as ModelScoreboard
+  } catch {
+    return null
+  }
 }
 
 export async function autoSelectModels(payload: {

@@ -1,0 +1,2864 @@
+{
+  "metrics": {
+    "recall@1": 0.32,
+    "recall@5": 0.74,
+    "recall@10": 0.86,
+    "mrr": 0.4911,
+    "queries": 50
+  },
+  "per_repo": {
+    "click": {
+      "queries": 10,
+      "recall@10": 0.8
+    },
+    "itsdangerous": {
+      "queries": 10,
+      "recall@10": 1.0
+    },
+    "jsonlog": {
+      "queries": 10,
+      "recall@10": 0.9
+    },
+    "spark": {
+      "queries": 20,
+      "recall@10": 0.8
+    }
+  },
+  "rows": [
+    {
+      "id": "spark-01",
+      "repo": "spark",
+      "query": "agent loop 在哪里把模型回复转成工具调用",
+      "expected_paths": [
+        "src/spark/core/loop.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "web/src/modelErrors.ts",
+          "start_line": 70,
+          "score": 35.9874
+        },
+        {
+          "path": "src/spark/providers/routing.py",
+          "start_line": 57,
+          "score": 31.6471
+        },
+        {
+          "path": "src/spark/core/loop.py",
+          "start_line": 118,
+          "score": 31.1556
+        },
+        {
+          "path": "web/src/modelErrors.ts",
+          "start_line": 319,
+          "score": 30.8114
+        },
+        {
+          "path": "src/spark/providers/routing.py",
+          "start_line": 93,
+          "score": 29.505
+        },
+        {
+          "path": "tests/test_loop.py",
+          "start_line": 65,
+          "score": 28.5874
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 50,
+          "score": 28.0807
+        },
+        {
+          "path": "src/spark/selfheal.py",
+          "start_line": 135,
+          "score": 27.6386
+        },
+        {
+          "path": "src/spark/control/agent_runner.py",
+          "start_line": 73,
+          "score": 27.3826
+        },
+        {
+          "path": "src/spark/core/subagent_runner.py",
+          "start_line": 54,
+          "score": 27.1924
+        }
+      ]
+    },
+    {
+      "id": "spark-02",
+      "repo": "spark",
+      "query": "恢复中断的 turn checkpoint",
+      "expected_paths": [
+        "src/spark/core/turn_store.py"
+      ],
+      "rank": 5,
+      "hits": [
+        {
+          "path": "docs/archive/CHANGELOG-0.x.md",
+          "start_line": 1142,
+          "score": 33.8621
+        },
+        {
+          "path": "tests/test_turn_recovery.py",
+          "start_line": 1,
+          "score": 31.2627
+        },
+        {
+          "path": "src/spark/core/loop.py",
+          "start_line": 652,
+          "score": 30.5308
+        },
+        {
+          "path": "src/spark/core/graph.py",
+          "start_line": 141,
+          "score": 28.7383
+        },
+        {
+          "path": "src/spark/core/turn_store.py",
+          "start_line": 1,
+          "score": 25.7477
+        },
+        {
+          "path": "src/spark/core/graph.py",
+          "start_line": 1,
+          "score": 25.3767
+        },
+        {
+          "path": "src/spark/transport/cli/commands/autopilot_commands.py",
+          "start_line": 228,
+          "score": 24.0247
+        },
+        {
+          "path": "src/spark/core/turn_store.py",
+          "start_line": 150,
+          "score": 23.112
+        },
+        {
+          "path": "tests/test_turn_recovery.py",
+          "start_line": 153,
+          "score": 22.4032
+        },
+        {
+          "path": "src/spark/core/turn_store.py",
+          "start_line": 60,
+          "score": 22.2779
+        }
+      ]
+    },
+    {
+      "id": "spark-03",
+      "repo": "spark",
+      "query": "审批策略如何决定要不要询问用户",
+      "expected_paths": [
+        "src/spark/policy.py"
+      ],
+      "rank": 4,
+      "hits": [
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 40,
+          "score": 22.6138
+        },
+        {
+          "path": "src/spark/otel.py",
+          "start_line": 580,
+          "score": 22.518
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 30,
+          "score": 20.5548
+        },
+        {
+          "path": "src/spark/policy.py",
+          "start_line": 1,
+          "score": 19.0007
+        },
+        {
+          "path": "src/spark/acp_server.py",
+          "start_line": 46,
+          "score": 18.7634
+        },
+        {
+          "path": "src/spark/tools/registry_parts/base.py",
+          "start_line": 151,
+          "score": 18.4308
+        },
+        {
+          "path": "src/spark/workbench.py",
+          "start_line": 304,
+          "score": 18.1567
+        },
+        {
+          "path": "src/spark/platform/config/models.py",
+          "start_line": 383,
+          "score": 17.2324
+        },
+        {
+          "path": "src/spark/mcp_expose.py",
+          "start_line": 1,
+          "score": 15.4938
+        },
+        {
+          "path": "src/spark/web/_handlers_governance.py",
+          "start_line": 197,
+          "score": 14.8945
+        }
+      ]
+    },
+    {
+      "id": "spark-04",
+      "repo": "spark",
+      "query": "沙箱为什么拒绝读取 .env 和私钥",
+      "expected_paths": [
+        "src/spark/sandbox.py"
+      ],
+      "rank": 5,
+      "hits": [
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 50,
+          "score": 38.6979
+        },
+        {
+          "path": "tests/test_privacy_ten_repos.py",
+          "start_line": 40,
+          "score": 20.6358
+        },
+        {
+          "path": "src/spark/plugins.py",
+          "start_line": 439,
+          "score": 19.785
+        },
+        {
+          "path": "tests/test_sandbox.py",
+          "start_line": 58,
+          "score": 19.7289
+        },
+        {
+          "path": "src/spark/sandbox.py",
+          "start_line": 747,
+          "score": 18.7261
+        },
+        {
+          "path": "src/spark/sandbox.py",
+          "start_line": 90,
+          "score": 18.3463
+        },
+        {
+          "path": "tests/test_plugins.py",
+          "start_line": 257,
+          "score": 18.2897
+        },
+        {
+          "path": "src/spark/sandbox.py",
+          "start_line": 53,
+          "score": 17.8107
+        },
+        {
+          "path": "src/spark/builtin_content.py",
+          "start_line": 471,
+          "score": 17.5986
+        },
+        {
+          "path": "tests/test_web_security_hardening.py",
+          "start_line": 332,
+          "score": 17.5277
+        }
+      ]
+    },
+    {
+      "id": "spark-05",
+      "repo": "spark",
+      "query": "代码索引怎么做符号感知分块",
+      "expected_paths": [
+        "src/spark/semantic_index.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "src/spark/core/context.py",
+          "start_line": 284,
+          "score": 21.0059
+        },
+        {
+          "path": "src/spark/tools/symbols.py",
+          "start_line": 227,
+          "score": 20.8932
+        },
+        {
+          "path": "src/spark/wiki.py",
+          "start_line": 468,
+          "score": 20.2785
+        },
+        {
+          "path": "src/spark/symbol_graph.py",
+          "start_line": 168,
+          "score": 19.995
+        },
+        {
+          "path": "crates/index/src/lib.rs",
+          "start_line": 432,
+          "score": 19.4796
+        },
+        {
+          "path": "src/spark/tools/symbols.py",
+          "start_line": 195,
+          "score": 19.1024
+        },
+        {
+          "path": "src/spark/platform/config/models.py",
+          "start_line": 257,
+          "score": 18.979
+        },
+        {
+          "path": "src/spark/tools/registry.py",
+          "start_line": 266,
+          "score": 18.9587
+        },
+        {
+          "path": "src/spark/symbol_graph.py",
+          "start_line": 524,
+          "score": 18.6145
+        },
+        {
+          "path": "src/spark/transport/cli/commands/symbols.py",
+          "start_line": 11,
+          "score": 18.5819
+        }
+      ]
+    },
+    {
+      "id": "spark-06",
+      "repo": "spark",
+      "query": "Goal 完成需要什么证据",
+      "expected_paths": [
+        "src/spark/tools/goal.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "src/spark/web/_handlers_chat.py",
+          "start_line": 435,
+          "score": 39.2768
+        },
+        {
+          "path": "src/spark/tools/goal.py",
+          "start_line": 66,
+          "score": 37.2938
+        },
+        {
+          "path": "src/spark/tools/goal.py",
+          "start_line": 52,
+          "score": 31.8146
+        },
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 630,
+          "score": 30.6204
+        },
+        {
+          "path": "src/spark/tools/goal.py",
+          "start_line": 1,
+          "score": 30.5167
+        },
+        {
+          "path": "src/spark/core/turn_control.py",
+          "start_line": 196,
+          "score": 26.2947
+        },
+        {
+          "path": "tests/test_web_slash_commands.py",
+          "start_line": 178,
+          "score": 26.0799
+        },
+        {
+          "path": "web/src/components/MessageItem.tsx",
+          "start_line": 191,
+          "score": 26.0674
+        },
+        {
+          "path": "src/spark/tools/registry_schemas/git_tool_schemas.py",
+          "start_line": 135,
+          "score": 24.7996
+        },
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 1409,
+          "score": 23.3671
+        }
+      ]
+    },
+    {
+      "id": "spark-07",
+      "repo": "spark",
+      "query": "autopilot 修复失败测试的循环",
+      "expected_paths": [
+        "src/spark/autopilot.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "tests/test_queue_autopilot.py",
+          "start_line": 237,
+          "score": 27.3641
+        },
+        {
+          "path": "tests/test_queue_autopilot.py",
+          "start_line": 204,
+          "score": 27.2791
+        },
+        {
+          "path": "tests/test_autopilot.py",
+          "start_line": 110,
+          "score": 23.7827
+        },
+        {
+          "path": "src/spark/transport/cli/commands/autopilot_commands.py",
+          "start_line": 301,
+          "score": 22.9889
+        },
+        {
+          "path": "tests/test_otel.py",
+          "start_line": 133,
+          "score": 22.6429
+        },
+        {
+          "path": "tests/test_reasoning.py",
+          "start_line": 13,
+          "score": 22.1933
+        },
+        {
+          "path": "tests/test_queue_autopilot.py",
+          "start_line": 69,
+          "score": 20.8268
+        },
+        {
+          "path": "tests/test_loop.py",
+          "start_line": 306,
+          "score": 20.8011
+        },
+        {
+          "path": "tests/test_loop.py",
+          "start_line": 291,
+          "score": 20.0668
+        },
+        {
+          "path": "tests/test_queue_autopilot.py",
+          "start_line": 136,
+          "score": 19.8857
+        }
+      ]
+    },
+    {
+      "id": "spark-08",
+      "repo": "spark",
+      "query": "交付账本怎么生成 diff 和成本",
+      "expected_paths": [
+        "src/spark/workbench.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "web/src/i18nDelivery.ts",
+          "start_line": 2,
+          "score": 54.8128
+        },
+        {
+          "path": "src/spark/workbench.py",
+          "start_line": 326,
+          "score": 45.6849
+        },
+        {
+          "path": "web/src/i18nDelivery.ts",
+          "start_line": 31,
+          "score": 43.4337
+        },
+        {
+          "path": "web/src/i18nDelivery.ts",
+          "start_line": 62,
+          "score": 39.2385
+        },
+        {
+          "path": "src/spark/workbench.py",
+          "start_line": 280,
+          "score": 38.4274
+        },
+        {
+          "path": "web/src/i18nDelivery.ts",
+          "start_line": 83,
+          "score": 37.8333
+        },
+        {
+          "path": "tests/test_ui_browser.py",
+          "start_line": 449,
+          "score": 33.9811
+        },
+        {
+          "path": "src/spark/workbench.py",
+          "start_line": 253,
+          "score": 32.9757
+        },
+        {
+          "path": "src/spark/web/_handlers_chat.py",
+          "start_line": 81,
+          "score": 31.316
+        },
+        {
+          "path": "src/spark/workbench.py",
+          "start_line": 357,
+          "score": 30.3264
+        }
+      ]
+    },
+    {
+      "id": "spark-09",
+      "repo": "spark",
+      "query": "自动检测免费模型并设置 fallback",
+      "expected_paths": [
+        "src/spark/providers/probe.py"
+      ],
+      "rank": 6,
+      "hits": [
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 200,
+          "score": 49.7598
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 30,
+          "score": 49.4407
+        },
+        {
+          "path": "docs/mvp/VERIFICATION-1.5.15.md",
+          "start_line": 1,
+          "score": 49.2442
+        },
+        {
+          "path": "docs/mvp/VERIFICATION-1.5.15.md",
+          "start_line": 25,
+          "score": 37.7258
+        },
+        {
+          "path": "tests/test_model_auto_select.py",
+          "start_line": 16,
+          "score": 31.4937
+        },
+        {
+          "path": "src/spark/providers/probe.py",
+          "start_line": 589,
+          "score": 31.1379
+        },
+        {
+          "path": "src/spark/providers/probe.py",
+          "start_line": 561,
+          "score": 30.0027
+        },
+        {
+          "path": "tests/test_model_auto_select.py",
+          "start_line": 125,
+          "score": 28.8097
+        },
+        {
+          "path": "web/src/components/SettingsModal.tsx",
+          "start_line": 84,
+          "score": 27.6664
+        },
+        {
+          "path": "scripts/probe_provider_latency.py",
+          "start_line": 33,
+          "score": 25.7399
+        }
+      ]
+    },
+    {
+      "id": "spark-10",
+      "repo": "spark",
+      "query": "provider 失败后如何切换 fallback model",
+      "expected_paths": [
+        "src/spark/providers/openai_compat.py"
+      ],
+      "rank": 9,
+      "hits": [
+        {
+          "path": "web/src/modelErrors.ts",
+          "start_line": 319,
+          "score": 34.3797
+        },
+        {
+          "path": "src/spark/providers/errors.py",
+          "start_line": 20,
+          "score": 32.7178
+        },
+        {
+          "path": "src/spark/providers/errors.py",
+          "start_line": 132,
+          "score": 29.8208
+        },
+        {
+          "path": "web/src/modelErrors.ts",
+          "start_line": 276,
+          "score": 29.677
+        },
+        {
+          "path": "src/spark/providers/errors.py",
+          "start_line": 412,
+          "score": 27.6104
+        },
+        {
+          "path": "src/spark/providers/errors.py",
+          "start_line": 353,
+          "score": 26.5972
+        },
+        {
+          "path": "src/spark/platform/config/models.py",
+          "start_line": 107,
+          "score": 26.1058
+        },
+        {
+          "path": "src/spark/control/gateway.py",
+          "start_line": 50,
+          "score": 25.4193
+        },
+        {
+          "path": "src/spark/providers/openai_compat.py",
+          "start_line": 229,
+          "score": 24.2087
+        },
+        {
+          "path": "src/spark/providers/errors.py",
+          "start_line": 190,
+          "score": 23.9118
+        }
+      ]
+    },
+    {
+      "id": "spark-11",
+      "repo": "spark",
+      "query": "Anthropic prompt cache 的 cache_control 加在哪",
+      "expected_paths": [
+        "src/spark/providers/openai_compat.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/spark/providers/openai_compat.py",
+          "start_line": 165,
+          "score": 39.3734
+        },
+        {
+          "path": "src/spark/providers/openai_compat.py",
+          "start_line": 199,
+          "score": 33.4777
+        },
+        {
+          "path": "src/spark/providers/presets.py",
+          "start_line": 115,
+          "score": 27.1754
+        },
+        {
+          "path": "src/spark/providers/openai_compat.py",
+          "start_line": 191,
+          "score": 20.2099
+        },
+        {
+          "path": "tests/test_provider_presets.py",
+          "start_line": 57,
+          "score": 19.1217
+        },
+        {
+          "path": "src/spark/web/utils.py",
+          "start_line": 380,
+          "score": 16.9347
+        },
+        {
+          "path": "src/spark/core/context.py",
+          "start_line": 31,
+          "score": 16.0243
+        },
+        {
+          "path": "src/spark/evals/competitive_tasks.py",
+          "start_line": 249,
+          "score": 15.8358
+        },
+        {
+          "path": "tests/test_provider_presets.py",
+          "start_line": 45,
+          "score": 15.809
+        },
+        {
+          "path": "src/spark/evals/competitive_tasks.py",
+          "start_line": 278,
+          "score": 15.7101
+        }
+      ]
+    },
+    {
+      "id": "spark-12",
+      "repo": "spark",
+      "query": "任务队列失败重试和每日成本上限",
+      "expected_paths": [
+        "src/spark/task_queue.py"
+      ],
+      "rank": 4,
+      "hits": [
+        {
+          "path": "src/spark/platform/config/models.py",
+          "start_line": 156,
+          "score": 48.6013
+        },
+        {
+          "path": "src/spark/transport/cli/commands/task_queue.py",
+          "start_line": 135,
+          "score": 42.614
+        },
+        {
+          "path": "web/src/i18nDelivery.ts",
+          "start_line": 2,
+          "score": 42.1403
+        },
+        {
+          "path": "src/spark/task_queue.py",
+          "start_line": 215,
+          "score": 39.2942
+        },
+        {
+          "path": "src/spark/task_queue.py",
+          "start_line": 193,
+          "score": 34.8723
+        },
+        {
+          "path": "src/spark/web/state_parts/queue.py",
+          "start_line": 424,
+          "score": 32.6854
+        },
+        {
+          "path": "src/spark/task_queue.py",
+          "start_line": 24,
+          "score": 30.8918
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 50,
+          "score": 29.2752
+        },
+        {
+          "path": "src/spark/transport/cli/commands/task_queue.py",
+          "start_line": 70,
+          "score": 28.68
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 30,
+          "score": 28.2415
+        }
+      ]
+    },
+    {
+      "id": "spark-13",
+      "repo": "spark",
+      "query": "Web 路由注册 auto-select 接口",
+      "expected_paths": [
+        "src/spark/web/routes.py"
+      ],
+      "rank": 4,
+      "hits": [
+        {
+          "path": "docs/project/module-ledger.md",
+          "start_line": 13,
+          "score": 25.7439
+        },
+        {
+          "path": "src/spark/web/_handlers_provider.py",
+          "start_line": 223,
+          "score": 24.9749
+        },
+        {
+          "path": "web/src/api.ts",
+          "start_line": 641,
+          "score": 21.4116
+        },
+        {
+          "path": "src/spark/web/routes.py",
+          "start_line": 890,
+          "score": 19.4623
+        },
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 1527,
+          "score": 19.4041
+        },
+        {
+          "path": "tests/test_routes_sweep.py",
+          "start_line": 37,
+          "score": 19.0661
+        },
+        {
+          "path": "src/spark/providers/routing.py",
+          "start_line": 170,
+          "score": 18.5717
+        },
+        {
+          "path": "src/spark/web/routes.py",
+          "start_line": 1,
+          "score": 18.5071
+        },
+        {
+          "path": "tests/test_graph_routing.py",
+          "start_line": 1,
+          "score": 17.9729
+        },
+        {
+          "path": "tests/test_hooks_api.py",
+          "start_line": 280,
+          "score": 17.1866
+        }
+      ]
+    },
+    {
+      "id": "spark-14",
+      "repo": "spark",
+      "query": "设置页自动检测可用模型按钮",
+      "expected_paths": [
+        "web/src/components/SettingsModal.tsx"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 200,
+          "score": 60.3294
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 30,
+          "score": 54.9348
+        },
+        {
+          "path": "web/src/components/SettingsModal.tsx",
+          "start_line": 905,
+          "score": 49.0543
+        },
+        {
+          "path": "web/src/components/SettingsModal.tsx",
+          "start_line": 892,
+          "score": 41.9985
+        },
+        {
+          "path": "web/src/modelErrors.ts",
+          "start_line": 43,
+          "score": 38.0916
+        },
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 124,
+          "score": 37.4635
+        },
+        {
+          "path": "web/src/modelErrors.ts",
+          "start_line": 21,
+          "score": 35.299
+        },
+        {
+          "path": "web/src/components/ModelProfilesSection.tsx",
+          "start_line": 584,
+          "score": 34.0254
+        },
+        {
+          "path": "src/spark/providers/errors.py",
+          "start_line": 190,
+          "score": 30.8748
+        },
+        {
+          "path": "src/spark/providers/presets.py",
+          "start_line": 189,
+          "score": 28.8601
+        }
+      ]
+    },
+    {
+      "id": "spark-15",
+      "repo": "spark",
+      "query": "手机端底部导航和首页入口",
+      "expected_paths": [
+        "web/src/App.tsx"
+      ],
+      "rank": 6,
+      "hits": [
+        {
+          "path": "docs/REMOTE.md",
+          "start_line": 1,
+          "score": 22.6532
+        },
+        {
+          "path": "web/src/useIsMobile.ts",
+          "start_line": 6,
+          "score": 19.718
+        },
+        {
+          "path": "docs/REMAINING.md",
+          "start_line": 93,
+          "score": 17.7199
+        },
+        {
+          "path": "docs/REMAINING.md",
+          "start_line": 66,
+          "score": 14.6973
+        },
+        {
+          "path": "docs/mvp/VERIFICATION-1.5.14.md",
+          "start_line": 77,
+          "score": 14.1645
+        },
+        {
+          "path": "web/src/App.tsx",
+          "start_line": 262,
+          "score": 13.7592
+        },
+        {
+          "path": "web/src/platform/PlatformShell.tsx",
+          "start_line": 79,
+          "score": 13.4638
+        },
+        {
+          "path": "web/src/platform/PlatformShell.tsx",
+          "start_line": 23,
+          "score": 12.904
+        },
+        {
+          "path": "docs/PROJECT_BASELINE.md",
+          "start_line": 114,
+          "score": 11.8166
+        },
+        {
+          "path": "docs/archive/CHANGELOG-0.x.md",
+          "start_line": 129,
+          "score": 11.7432
+        }
+      ]
+    },
+    {
+      "id": "spark-16",
+      "repo": "spark",
+      "query": "内置浏览器手机 viewport 接口",
+      "expected_paths": [
+        "src/spark/tools/browser.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "web/src/components/BrowserPanel.tsx",
+          "start_line": 271,
+          "score": 34.8329
+        },
+        {
+          "path": "tests/test_ui_browser.py",
+          "start_line": 602,
+          "score": 29.671
+        },
+        {
+          "path": "tests/test_ui_browser.py",
+          "start_line": 627,
+          "score": 29.0674
+        },
+        {
+          "path": "web/src/components/BrowserPanel.tsx",
+          "start_line": 54,
+          "score": 28.7156
+        },
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 501,
+          "score": 28.1025
+        },
+        {
+          "path": "web/src/i18n.ts",
+          "start_line": 1284,
+          "score": 27.8272
+        },
+        {
+          "path": "web/src/api.ts",
+          "start_line": 989,
+          "score": 26.8027
+        },
+        {
+          "path": "src/spark/web/browser_api.py",
+          "start_line": 70,
+          "score": 22.4333
+        },
+        {
+          "path": "src/spark/tools/registry_schemas/browser_tool_schemas.py",
+          "start_line": 115,
+          "score": 21.9606
+        },
+        {
+          "path": "tests/test_browser.py",
+          "start_line": 19,
+          "score": 20.0877
+        }
+      ]
+    },
+    {
+      "id": "spark-17",
+      "repo": "spark",
+      "query": "SSE chat stream 如何处理断线",
+      "expected_paths": [
+        "src/spark/web/_handlers_chat.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "scripts/prod_smoke.py",
+          "start_line": 127,
+          "score": 33.1422
+        },
+        {
+          "path": "src/spark/web/_handlers_chat.py",
+          "start_line": 884,
+          "score": 30.8782
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 50,
+          "score": 30.5939
+        },
+        {
+          "path": "scripts/prod_smoke.py",
+          "start_line": 156,
+          "score": 29.372
+        },
+        {
+          "path": "web/src/api.ts",
+          "start_line": 1077,
+          "score": 27.7223
+        },
+        {
+          "path": "src/spark/web/_handlers_chat.py",
+          "start_line": 848,
+          "score": 27.5254
+        },
+        {
+          "path": "web/src/store/chatStore.ts",
+          "start_line": 181,
+          "score": 23.4404
+        },
+        {
+          "path": "src/spark/web/session_stream.py",
+          "start_line": 1,
+          "score": 22.5114
+        },
+        {
+          "path": "src/spark/web/_handlers_chat.py",
+          "start_line": 981,
+          "score": 21.7468
+        },
+        {
+          "path": "scripts/prod_smoke.py",
+          "start_line": 64,
+          "score": 21.6469
+        }
+      ]
+    },
+    {
+      "id": "spark-18",
+      "repo": "spark",
+      "query": "上下文压缩摘要字段",
+      "expected_paths": [
+        "src/spark/core/compact.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "docs/CONFIG.md",
+          "start_line": 41,
+          "score": 31.4011
+        },
+        {
+          "path": "src/spark/transport/cli/commands/exec_commands.py",
+          "start_line": 141,
+          "score": 30.323
+        },
+        {
+          "path": "docs/API.md",
+          "start_line": 197,
+          "score": 29.5929
+        },
+        {
+          "path": "src/spark/tui/app.py",
+          "start_line": 539,
+          "score": 29.4878
+        },
+        {
+          "path": "src/spark/web/_handlers_chat.py",
+          "start_line": 485,
+          "score": 29.3698
+        },
+        {
+          "path": "docs/REMAINING.md",
+          "start_line": 95,
+          "score": 28.3014
+        },
+        {
+          "path": "docs/architecture/CONTEXT_BUDGET.md",
+          "start_line": 1,
+          "score": 26.7609
+        },
+        {
+          "path": "src/spark/semantic_index.py",
+          "start_line": 30,
+          "score": 26.516
+        },
+        {
+          "path": "docs/FEATURES.md",
+          "start_line": 45,
+          "score": 26.1083
+        },
+        {
+          "path": "tests/test_web_slash_commands.py",
+          "start_line": 281,
+          "score": 25.6446
+        }
+      ]
+    },
+    {
+      "id": "spark-19",
+      "repo": "spark",
+      "query": "repo map 支持哪些语言",
+      "expected_paths": [
+        "src/spark/repo_map.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "src/spark/code_intel.py",
+          "start_line": 54,
+          "score": 26.2453
+        },
+        {
+          "path": "src/spark/repo_map.py",
+          "start_line": 246,
+          "score": 22.943
+        },
+        {
+          "path": "tests/test_p0_repo_map.py",
+          "start_line": 55,
+          "score": 21.2101
+        },
+        {
+          "path": "src/spark/repo_map.py",
+          "start_line": 1,
+          "score": 19.9909
+        },
+        {
+          "path": "src/spark/pr.py",
+          "start_line": 87,
+          "score": 19.4872
+        },
+        {
+          "path": "tests/test_p0_repo_map.py",
+          "start_line": 38,
+          "score": 18.5037
+        },
+        {
+          "path": "src/spark/pr.py",
+          "start_line": 192,
+          "score": 14.8689
+        },
+        {
+          "path": "tests/test_p0_repo_map.py",
+          "start_line": 1,
+          "score": 14.7599
+        },
+        {
+          "path": "src/spark/transport/cli/commands/pr.py",
+          "start_line": 14,
+          "score": 13.9562
+        },
+        {
+          "path": "src/spark/repo_map.py",
+          "start_line": 38,
+          "score": 13.8
+        }
+      ]
+    },
+    {
+      "id": "spark-20",
+      "repo": "spark",
+      "query": "symbol graph 查询 callers callees",
+      "expected_paths": [
+        "src/spark/symbol_graph.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "tests/test_symbol_graph.py",
+          "start_line": 61,
+          "score": 56.6835
+        },
+        {
+          "path": "src/spark/tools/symbols.py",
+          "start_line": 195,
+          "score": 48.4046
+        },
+        {
+          "path": "src/spark/symbol_graph.py",
+          "start_line": 576,
+          "score": 48.3456
+        },
+        {
+          "path": "src/spark/transport/cli/commands/symbols.py",
+          "start_line": 37,
+          "score": 40.2781
+        },
+        {
+          "path": "src/spark/transport/cli/commands/symbols.py",
+          "start_line": 11,
+          "score": 39.5819
+        },
+        {
+          "path": "src/spark/symbol_graph.py",
+          "start_line": 599,
+          "score": 39.3342
+        },
+        {
+          "path": "src/spark/tools/registry_schemas/core_tool_schemas.py",
+          "start_line": 106,
+          "score": 35.846
+        },
+        {
+          "path": "src/spark/symbol_graph.py",
+          "start_line": 1,
+          "score": 33.741
+        },
+        {
+          "path": "tests/test_symbol_graph.py",
+          "start_line": 82,
+          "score": 32.8965
+        },
+        {
+          "path": "src/spark/symbol_graph.py",
+          "start_line": 278,
+          "score": 32.6585
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-01",
+      "repo": "itsdangerous",
+      "query": "Signer 怎么对值签名",
+      "expected_paths": [
+        "src/itsdangerous/signer.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 76,
+          "score": 8.6674
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 148,
+          "score": 7.7554
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 22,
+          "score": 7.2437
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 82,
+          "score": 7.054
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 18,
+          "score": 7.0287
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 29,
+          "score": 5.5459
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 61,
+          "score": 5.505
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 48,
+          "score": 5.112
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 1,
+          "score": 4.581
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 62,
+          "score": 4.4834
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-02",
+      "repo": "itsdangerous",
+      "query": "TimestampSigner 过期时间",
+      "expected_paths": [
+        "src/itsdangerous/timed.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 165,
+          "score": 6.4336
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 29,
+          "score": 6.3779
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 22,
+          "score": 6.3223
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 170,
+          "score": 6.1842
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 4.2582
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 1,
+          "score": 3.1924
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 61,
+          "score": 3.0
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-03",
+      "repo": "itsdangerous",
+      "query": "Serializer dumps 和 loads",
+      "expected_paths": [
+        "src/itsdangerous/serializer.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "tests/test_itsdangerous/test_serializer.py",
+          "start_line": 123,
+          "score": 19.4483
+        },
+        {
+          "path": "tests/test_itsdangerous/test_serializer.py",
+          "start_line": 67,
+          "score": 18.6846
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 255,
+          "score": 16.0228
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 96,
+          "score": 15.8988
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 312,
+          "score": 15.6204
+        },
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 72,
+          "score": 12.7075
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 26,
+          "score": 12.6482
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 35,
+          "score": 12.1371
+        },
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 79,
+          "score": 11.0211
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 170,
+          "score": 9.5107
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-04",
+      "repo": "itsdangerous",
+      "query": "URL safe serializer 怎么做 base64",
+      "expected_paths": [
+        "src/itsdangerous/url_safe.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 72,
+          "score": 33.3545
+        },
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 15,
+          "score": 32.7783
+        },
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 79,
+          "score": 31.4152
+        },
+        {
+          "path": "src/itsdangerous/encoding.py",
+          "start_line": 28,
+          "score": 24.3589
+        },
+        {
+          "path": "src/itsdangerous/encoding.py",
+          "start_line": 20,
+          "score": 19.8102
+        },
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 49,
+          "score": 17.25
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 21,
+          "score": 15.84
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 11,
+          "score": 14.56
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 12.7373
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 340,
+          "score": 11.1148
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-05",
+      "repo": "itsdangerous",
+      "query": "want_bytes 编码转换",
+      "expected_paths": [
+        "src/itsdangerous/encoding.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "tests/test_itsdangerous/test_encoding.py",
+          "start_line": 12,
+          "score": 6.6245
+        },
+        {
+          "path": "src/itsdangerous/encoding.py",
+          "start_line": 11,
+          "score": 6.2452
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 207,
+          "score": 4.3976
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 67,
+          "score": 3.9324
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 3.3038
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 312,
+          "score": 3.2064
+        },
+        {
+          "path": "tests/test_itsdangerous/test_encoding.py",
+          "start_line": 18,
+          "score": 2.8085
+        },
+        {
+          "path": "src/itsdangerous/encoding.py",
+          "start_line": 20,
+          "score": 2.6205
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 1,
+          "score": 2.5572
+        },
+        {
+          "path": "tests/test_itsdangerous/test_encoding.py",
+          "start_line": 1,
+          "score": 2.5213
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-06",
+      "repo": "itsdangerous",
+      "query": "BadSignature 异常定义",
+      "expected_paths": [
+        "src/itsdangerous/exc.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/itsdangerous/exc.py",
+          "start_line": 22,
+          "score": 5.9545
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 237,
+          "score": 4.5368
+        },
+        {
+          "path": "src/itsdangerous/exc.py",
+          "start_line": 36,
+          "score": 3.5454
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 198,
+          "score": 3.5168
+        },
+        {
+          "path": "tests/test_itsdangerous/test_serializer.py",
+          "start_line": 67,
+          "score": 3.4102
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 18,
+          "score": 3.3915
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 3.3553
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 340,
+          "score": 3.2445
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 165,
+          "score": 3.0673
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 1,
+          "score": 2.6489
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-07",
+      "repo": "itsdangerous",
+      "query": "HMACAlgorithm 签名实现",
+      "expected_paths": [
+        "src/itsdangerous/signer.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 48,
+          "score": 8.5604
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 5.5504
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 148,
+          "score": 3.556
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 1,
+          "score": 3.3587
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 95,
+          "score": 3.2743
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 82,
+          "score": 2.7933
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-08",
+      "repo": "itsdangerous",
+      "query": "key rotation fallback keys",
+      "expected_paths": [
+        "src/itsdangerous/signer.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 198,
+          "score": 13.3406
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 122,
+          "score": 12.9981
+        },
+        {
+          "path": "src/itsdangerous/serializer.py",
+          "start_line": 282,
+          "score": 12.4171
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 76,
+          "score": 10.2464
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 67,
+          "score": 9.2
+        },
+        {
+          "path": "tests/test_itsdangerous/test_serializer.py",
+          "start_line": 150,
+          "score": 5.6
+        },
+        {
+          "path": "src/itsdangerous/signer.py",
+          "start_line": 15,
+          "score": 5.0475
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 29,
+          "score": 4.5101
+        },
+        {
+          "path": "tests/test_itsdangerous/test_signer.py",
+          "start_line": 13,
+          "score": 4.2874
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 21,
+          "score": 3.7671
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-09",
+      "repo": "itsdangerous",
+      "query": "TimedSerializer 继承关系",
+      "expected_paths": [
+        "src/itsdangerous/timed.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 79,
+          "score": 9.5277
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 96,
+          "score": 7.0017
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 170,
+          "score": 6.7669
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 5.4569
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 21,
+          "score": 5.4
+        },
+        {
+          "path": "src/itsdangerous/timed.py",
+          "start_line": 198,
+          "score": 5.3641
+        },
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 1,
+          "score": 3.931
+        },
+        {
+          "path": "tests/test_itsdangerous/test_timed.py",
+          "start_line": 1,
+          "score": 3.5512
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 1,
+          "score": 1.6
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous-10",
+      "repo": "itsdangerous",
+      "query": "URLSafeTimedSerializer",
+      "expected_paths": [
+        "src/itsdangerous/url_safe.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/itsdangerous/url_safe.py",
+          "start_line": 79,
+          "score": 15.2449
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 21,
+          "score": 13.4866
+        },
+        {
+          "path": "src/itsdangerous/__init__.py",
+          "start_line": 1,
+          "score": 7.7621
+        },
+        {
+          "path": "tests/test_itsdangerous/test_url_safe.py",
+          "start_line": 1,
+          "score": 7.359
+        }
+      ]
+    },
+    {
+      "id": "click-01",
+      "repo": "click",
+      "query": "Context invoke 执行命令",
+      "expected_paths": [
+        "src/click/core.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "tests/test_custom_classes.py",
+          "start_line": 20,
+          "score": 15.4785
+        },
+        {
+          "path": "tests/test_context.py",
+          "start_line": 85,
+          "score": 12.6904
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 574,
+          "score": 10.1173
+        },
+        {
+          "path": "tests/test_context.py",
+          "start_line": 130,
+          "score": 9.6065
+        },
+        {
+          "path": "tests/test_context.py",
+          "start_line": 143,
+          "score": 9.5969
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 876,
+          "score": 9.574
+        },
+        {
+          "path": "tests/test_context.py",
+          "start_line": 698,
+          "score": 9.4399
+        },
+        {
+          "path": "docs/commands.md",
+          "start_line": 103,
+          "score": 9.3713
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 262,
+          "score": 9.0806
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 1390,
+          "score": 9.0644
+        }
+      ]
+    },
+    {
+      "id": "click-02",
+      "repo": "click",
+      "query": "Group 添加子命令",
+      "expected_paths": [
+        "src/click/core.py"
+      ],
+      "rank": 6,
+      "hits": [
+        {
+          "path": "tests/typing/typing_aliased_group.py",
+          "start_line": 10,
+          "score": 10.4198
+        },
+        {
+          "path": "tests/test_custom_classes.py",
+          "start_line": 84,
+          "score": 9.7574
+        },
+        {
+          "path": "src/click/decorators.py",
+          "start_line": 263,
+          "score": 9.6634
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 628,
+          "score": 9.6467
+        },
+        {
+          "path": "tests/test_custom_classes.py",
+          "start_line": 102,
+          "score": 9.5988
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 1871,
+          "score": 9.5947
+        },
+        {
+          "path": "src/click/decorators.py",
+          "start_line": 293,
+          "score": 9.5059
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 650,
+          "score": 9.4678
+        },
+        {
+          "path": "tests/test_custom_classes.py",
+          "start_line": 66,
+          "score": 9.4603
+        },
+        {
+          "path": "tests/test_shell_completion.py",
+          "start_line": 60,
+          "score": 9.2769
+        }
+      ]
+    },
+    {
+      "id": "click-03",
+      "repo": "click",
+      "query": "Option parser 解析参数",
+      "expected_paths": [
+        "src/click/parser.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/click/parser.py",
+          "start_line": 275,
+          "score": 19.8669
+        },
+        {
+          "path": "src/click/parser.py",
+          "start_line": 224,
+          "score": 19.5103
+        },
+        {
+          "path": "tests/test_parser.py",
+          "start_line": 27,
+          "score": 18.008
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 3074,
+          "score": 14.8646
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 3344,
+          "score": 14.7003
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 144,
+          "score": 14.0829
+        },
+        {
+          "path": "tests/test_parser.py",
+          "start_line": 22,
+          "score": 14.0672
+        },
+        {
+          "path": "src/click/parser.py",
+          "start_line": 503,
+          "score": 12.8524
+        },
+        {
+          "path": "tests/test_deprecations.py",
+          "start_line": 28,
+          "score": 12.6782
+        },
+        {
+          "path": "src/click/parser.py",
+          "start_line": 127,
+          "score": 12.012
+        }
+      ]
+    },
+    {
+      "id": "click-04",
+      "repo": "click",
+      "query": "CliRunner 测试命令",
+      "expected_paths": [
+        "src/click/testing.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 137,
+          "score": 8.9796
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 783,
+          "score": 8.5259
+        },
+        {
+          "path": "src/click/testing.py",
+          "start_line": 317,
+          "score": 8.3311
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 808,
+          "score": 8.0492
+        },
+        {
+          "path": "tests/test_stream_lifecycle.py",
+          "start_line": 1,
+          "score": 7.9927
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 585,
+          "score": 7.3931
+        },
+        {
+          "path": "src/click/testing.py",
+          "start_line": 515,
+          "score": 7.2967
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 191,
+          "score": 7.2571
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 567,
+          "score": 7.201
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 92,
+          "score": 7.128
+        }
+      ]
+    },
+    {
+      "id": "click-05",
+      "repo": "click",
+      "query": "echo 输出文本",
+      "expected_paths": [
+        "src/click/utils.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "tests/test_utils/test_echo.py",
+          "start_line": 12,
+          "score": 9.9411
+        },
+        {
+          "path": "tests/test_utils/test_echo.py",
+          "start_line": 46,
+          "score": 9.8311
+        },
+        {
+          "path": "tests/test_utils/test_echo.py",
+          "start_line": 36,
+          "score": 9.802
+        },
+        {
+          "path": "tests/test_utils/test_echo.py",
+          "start_line": 61,
+          "score": 9.7562
+        },
+        {
+          "path": "tests/test_utils/test_echo.py",
+          "start_line": 92,
+          "score": 9.7453
+        },
+        {
+          "path": "tests/test_utils/test_echo_via_pager.py",
+          "start_line": 44,
+          "score": 8.5902
+        },
+        {
+          "path": "tests/test_utils/test_echo.py",
+          "start_line": 55,
+          "score": 8.5589
+        },
+        {
+          "path": "tests/test_testing.py",
+          "start_line": 52,
+          "score": 7.6904
+        },
+        {
+          "path": "src/click/termui.py",
+          "start_line": 780,
+          "score": 7.4172
+        },
+        {
+          "path": "tests/test_utils/test_echo_via_pager.py",
+          "start_line": 231,
+          "score": 7.2
+        }
+      ]
+    },
+    {
+      "id": "click-06",
+      "repo": "click",
+      "query": "Path 参数类型转换",
+      "expected_paths": [
+        "src/click/types.py"
+      ],
+      "rank": 8,
+      "hits": [
+        {
+          "path": "tests/test_types/test_Path.py",
+          "start_line": 91,
+          "score": 12.1726
+        },
+        {
+          "path": "tests/test_types/test_Path.py",
+          "start_line": 189,
+          "score": 12.0144
+        },
+        {
+          "path": "tests/test_types/test_Path.py",
+          "start_line": 126,
+          "score": 11.8665
+        },
+        {
+          "path": "tests/test_types/test_Path.py",
+          "start_line": 161,
+          "score": 11.5033
+        },
+        {
+          "path": "tests/test_types/test_Path.py",
+          "start_line": 53,
+          "score": 10.7467
+        },
+        {
+          "path": "tests/test_types/test_Path.py",
+          "start_line": 178,
+          "score": 10.4065
+        },
+        {
+          "path": "tests/test_utils/test_open_file.py",
+          "start_line": 32,
+          "score": 9.6913
+        },
+        {
+          "path": "src/click/types.py",
+          "start_line": 1077,
+          "score": 9.6451
+        },
+        {
+          "path": "tests/test_basic.py",
+          "start_line": 471,
+          "score": 9.5423
+        },
+        {
+          "path": "tests/test_termui.py",
+          "start_line": 483,
+          "score": 9.4481
+        }
+      ]
+    },
+    {
+      "id": "click-07",
+      "repo": "click",
+      "query": "progressbar 进度条",
+      "expected_paths": [
+        "src/click/termui.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/click/termui.py",
+          "start_line": 492,
+          "score": 10.8724
+        },
+        {
+          "path": "src/click/termui.py",
+          "start_line": 403,
+          "score": 10.6468
+        },
+        {
+          "path": "tests/test_termui.py",
+          "start_line": 313,
+          "score": 9.8612
+        },
+        {
+          "path": "tests/test_termui.py",
+          "start_line": 230,
+          "score": 9.7856
+        },
+        {
+          "path": "tests/test_termui.py",
+          "start_line": 235,
+          "score": 9.7486
+        },
+        {
+          "path": "tests/test_termui.py",
+          "start_line": 114,
+          "score": 9.675
+        },
+        {
+          "path": "tests/typing/typing_progressbar.py",
+          "start_line": 1,
+          "score": 9.5786
+        },
+        {
+          "path": "tests/typing/typing_progressbar.py",
+          "start_line": 9,
+          "score": 9.5523
+        },
+        {
+          "path": "tests/typing/typing_progressbar.py",
+          "start_line": 20,
+          "score": 9.5523
+        },
+        {
+          "path": "tests/test_termui.py",
+          "start_line": 242,
+          "score": 8.9691
+        }
+      ]
+    },
+    {
+      "id": "click-08",
+      "repo": "click",
+      "query": "command 装饰器",
+      "expected_paths": [
+        "src/click/decorators.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 329,
+          "score": 8.6797
+        },
+        {
+          "path": "tests/test_command_decorators.py",
+          "start_line": 16,
+          "score": 8.6568
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 699,
+          "score": 8.6326
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 262,
+          "score": 8.473
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 8,
+          "score": 8.4632
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 349,
+          "score": 8.4207
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 24,
+          "score": 8.4072
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 279,
+          "score": 8.4038
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 311,
+          "score": 8.1542
+        },
+        {
+          "path": "tests/test_commands.py",
+          "start_line": 98,
+          "score": 7.5098
+        }
+      ]
+    },
+    {
+      "id": "click-09",
+      "repo": "click",
+      "query": "shell completion 生成补全",
+      "expected_paths": [
+        "src/click/shell_completion.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 277,
+          "score": 24.1196
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 19,
+          "score": 23.602
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 67,
+          "score": 22.9818
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 369,
+          "score": 22.6365
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 560,
+          "score": 22.5347
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 588,
+          "score": 22.2574
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 516,
+          "score": 20.3387
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 388,
+          "score": 20.107
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 479,
+          "score": 16.8377
+        },
+        {
+          "path": "src/click/shell_completion.py",
+          "start_line": 172,
+          "score": 16.7328
+        }
+      ]
+    },
+    {
+      "id": "click-10",
+      "repo": "click",
+      "query": "parameter 类型和默认值",
+      "expected_paths": [
+        "src/click/core.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/click/core.py",
+          "start_line": 2291,
+          "score": 8.7192
+        },
+        {
+          "path": "src/click/exceptions.py",
+          "start_line": 114,
+          "score": 8.6962
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 2321,
+          "score": 8.5925
+        },
+        {
+          "path": "src/click/exceptions.py",
+          "start_line": 159,
+          "score": 8.4546
+        },
+        {
+          "path": "src/click/core.py",
+          "start_line": 174,
+          "score": 7.7204
+        },
+        {
+          "path": "docs/parameter-types.md",
+          "start_line": 105,
+          "score": 7.6288
+        },
+        {
+          "path": "docs/parameter-types.md",
+          "start_line": 1,
+          "score": 7.2543
+        },
+        {
+          "path": "src/click/exceptions.py",
+          "start_line": 188,
+          "score": 7.1527
+        },
+        {
+          "path": "tests/test_utils/test_sentinel.py",
+          "start_line": 90,
+          "score": 7.0828
+        },
+        {
+          "path": "tests/test_defaults.py",
+          "start_line": 387,
+          "score": 7.0184
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-01",
+      "repo": "jsonlog",
+      "query": "JsonFormatter 格式化日志记录",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "README.md",
+          "start_line": 55,
+          "score": 5.8603
+        },
+        {
+          "path": "README.md",
+          "start_line": 73,
+          "score": 5.7457
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 119,
+          "score": 4.2795
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 85,
+          "score": 4.246
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 228,
+          "score": 2.9624
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 53,
+          "score": 2.9504
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 2.9367
+        },
+        {
+          "path": "README.md",
+          "start_line": 32,
+          "score": 2.1017
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-02",
+      "repo": "jsonlog",
+      "query": "JsonEncoder 默认序列化",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 54,
+          "score": 9.0022
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 252,
+          "score": 2.8838
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 119,
+          "score": 2.7332
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 2.6514
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-03",
+      "repo": "jsonlog",
+      "query": "merge_record_extra 合并额外字段",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 28,
+          "score": 6.755
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 299,
+          "score": 3.7721
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 166,
+          "score": 2.9549
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-04",
+      "repo": "jsonlog",
+      "query": "自定义 JSON 序列化器",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 85,
+          "score": 7.7452
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 105,
+          "score": 7.7216
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 252,
+          "score": 7.6423
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 228,
+          "score": 7.6335
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 54,
+          "score": 7.5413
+        },
+        {
+          "path": "README.md",
+          "start_line": 143,
+          "score": 5.8715
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 5.8705
+        },
+        {
+          "path": "README.md",
+          "start_line": 73,
+          "score": 5.703
+        },
+        {
+          "path": "README.md",
+          "start_line": 55,
+          "score": 5.687
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 1,
+          "score": 4.7042
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-05",
+      "repo": "jsonlog",
+      "query": "重命名字段 rename_fields",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 28,
+          "score": 4.7164
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 53,
+          "score": 3.4095
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 119,
+          "score": 3.4045
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 166,
+          "score": 3.3896
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 279,
+          "score": 2.2653
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-06",
+      "repo": "jsonlog",
+      "query": "timestamp 格式配置",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 1,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 105,
+          "score": 6.1817
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 166,
+          "score": 6.1485
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 174,
+          "score": 3.7809
+        },
+        {
+          "path": "README.md",
+          "start_line": 73,
+          "score": 2.8272
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-07",
+      "repo": "jsonlog",
+      "query": "exception info 异常堆栈",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 2,
+      "hits": [
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 200,
+          "score": 7.2644
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 215,
+          "score": 5.8165
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 54,
+          "score": 5.6446
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 123,
+          "score": 5.4861
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 3.8246
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 237,
+          "score": 2.4
+        },
+        {
+          "path": "README.md",
+          "start_line": 143,
+          "score": 1.6177
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 1,
+          "score": 1.6
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-08",
+      "repo": "jsonlog",
+      "query": "formatter 测试",
+      "expected_paths": [
+        "tests/test_jsonlogger.py"
+      ],
+      "rank": 3,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 85,
+          "score": 6.696
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 119,
+          "score": 5.6085
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 279,
+          "score": 5.0776
+        },
+        {
+          "path": "README.md",
+          "start_line": 55,
+          "score": 5.0531
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 252,
+          "score": 5.0261
+        },
+        {
+          "path": "README.md",
+          "start_line": 73,
+          "score": 4.8034
+        },
+        {
+          "path": "README.md",
+          "start_line": 32,
+          "score": 3.1273
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 2.9697
+        },
+        {
+          "path": "setup.py",
+          "start_line": 1,
+          "score": 1.781
+        },
+        {
+          "path": "README.md",
+          "start_line": 143,
+          "score": 1.3272
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-09",
+      "repo": "jsonlog",
+      "query": "pythonjsonlogger 包导出",
+      "expected_paths": [
+        "src/pythonjsonlogger/__init__.py"
+      ],
+      "rank": null,
+      "hits": [
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 237,
+          "score": 2.7029
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 54,
+          "score": 2.6013
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 191,
+          "score": 2.5667
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 2.5575
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 1,
+          "score": 2.5474
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 28,
+          "score": 2.4948
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 1,
+          "score": 1.7412
+        },
+        {
+          "path": "README.md",
+          "start_line": 32,
+          "score": 1.5634
+        },
+        {
+          "path": "setup.py",
+          "start_line": 1,
+          "score": 1.4948
+        }
+      ]
+    },
+    {
+      "id": "jsonlog-10",
+      "repo": "jsonlog",
+      "query": "JSON logger 适配器",
+      "expected_paths": [
+        "src/pythonjsonlogger/jsonlogger.py"
+      ],
+      "rank": 6,
+      "hits": [
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 228,
+          "score": 14.8335
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 53,
+          "score": 14.8214
+        },
+        {
+          "path": "tests/test_jsonlogger.py",
+          "start_line": 1,
+          "score": 10.9736
+        },
+        {
+          "path": "README.md",
+          "start_line": 95,
+          "score": 10.3759
+        },
+        {
+          "path": "README.md",
+          "start_line": 143,
+          "score": 9.5826
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 85,
+          "score": 9.5452
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 105,
+          "score": 9.5216
+        },
+        {
+          "path": "src/pythonjsonlogger/jsonlogger.py",
+          "start_line": 54,
+          "score": 9.3413
+        },
+        {
+          "path": "README.md",
+          "start_line": 1,
+          "score": 8.1432
+        },
+        {
+          "path": "setup.py",
+          "start_line": 1,
+          "score": 7.4028
+        }
+      ]
+    }
+  ]
+}

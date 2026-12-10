@@ -43,6 +43,7 @@ from spark.web.remote_api import (
 
 if TYPE_CHECKING:
     from spark.providers.routing import Budget, TaskType
+from spark.web._handlers_goals import handle_goals_continue
 from spark.web._handlers_hooks import handle_hooks, handle_hooks_get
 from spark.web._handlers_audit import handle_audit_get
 from spark.web._handlers_workbench import (
@@ -945,6 +946,19 @@ def build_handler_class(html: str):
                     },
                 )
                 return
+            if path == "/api/models/scoreboard":
+                # 只读本地调用记录；window 限制每模型样本数，避免全表聚合拖慢设置页。
+                qs = parse_qs(urlparse(self.path).query)
+                try:
+                    window = max(10, min(1000, int(qs.get("window", ["200"])[0])))
+                except ValueError:
+                    window = 200
+                from spark.providers.scoreboard import build_scoreboard
+
+                rows = state.store.recent_model_calls(limit=window * 8)
+                board = build_scoreboard(rows, window=window)
+                self._json(200, board.to_dict())
+                return
             if path == "/api/models":
                 from spark.web._handlers_models import (
                     DEMO_PROFILE_ID,
@@ -1264,6 +1278,11 @@ def build_handler_class(html: str):
                     return
                 self._json(200, {"session_id": sid, "metrics": state.store.list_turn_metrics(sid, limit=50)})
                 return
+            if path == "/api/goals":
+                from spark.web._handlers_goals import handle_goals_get
+
+                handle_goals_get(self)
+                return
             if path == "/api/queue":
                 state = _route_state(self)
                 queue = getattr(state, "queue", None)
@@ -1404,6 +1423,7 @@ _POST_HANDLERS: dict[str, Any] = {
     "/api/debug/client_log": handle_debug_client_log,
     "/api/automations": _handle_automations,
     "/api/queue": _handle_queue,
+    "/api/goals/continue": handle_goals_continue,
     "/api/deliveries": handle_delivery_create,
     "/api/deliveries/update": handle_delivery_update,
     "/api/inline_edit": handle_inline_edit,

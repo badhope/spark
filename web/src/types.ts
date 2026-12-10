@@ -437,6 +437,27 @@ export interface AutoSelectResult {
   needs_api_key?: boolean
 }
 
+export interface ModelScoreRow {
+  model: string
+  provider: string
+  samples: number
+  ttft_samples: number
+  ttft_p50_ms: number | null
+  ttft_p95_ms: number | null
+  latency_p50_ms: number | null
+  latency_p95_ms: number | null
+  avg_total_tokens: number | null
+  cost_usd: number | null
+  priced_calls: number
+}
+
+export interface ModelScoreboard {
+  version: number
+  window_per_model: number
+  calls: number
+  models: ModelScoreRow[]
+}
+
 export interface ModelDiscoveryResult {
   ok: boolean
   error?: string

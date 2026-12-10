@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "metric": "first_turn_context_chars",
+  "note": "字符数口径，不是账单 token；同一任务、同一提示，仅切换 repo_map 开关。",
+  "tasks": 10,
+  "baseline_chars": 70519,
+  "optimized_chars": 68767,
+  "reduction_pct": 2.48,
+  "rows": [
+    {
+      "baseline": {
+        "task": "bug-01",
+        "chars": 7035,
+        "messages": 2,
+        "system_chars": 6994
+      },
+      "optimized": {
+        "task": "bug-01",
+        "chars": 6863,
+        "messages": 2,
+        "system_chars": 6822
+      }
+    },
+    {
+      "baseline": {
+        "task": "bug-02",
+        "chars": 7028,
+        "messages": 2,
+        "system_chars": 6985
+      },
+      "optimized": {
+        "task": "bug-02",
+        "chars": 6865,
+        "messages": 2,
+        "system_chars": 6822
+      }
+    },
+    {
+      "baseline": {
+        "task": "bug-03",
+        "chars": 7026,
+        "messages": 2,
+        "system_chars": 6978
+      },
+      "optimized": {
+        "task": "bug-03",
+        "chars": 6870,
+        "messages": 2,
+        "system_chars": 6822
+      }
+    },
+    {
+      "baseline": {
+        "task": "feature-01",
+        "chars": 7034,
+        "messages": 2,
+        "system_chars": 6990
+      },
+      "optimized": {
+        "task": "feature-01",
+        "chars": 6870,
+        "messages": 2,
+        "system_chars": 6826
+      }
+    },
+    {
+      "baseline": {
+        "task": "feature-02",
+        "chars": 7057,
+        "messages": 2,
+        "system_chars": 6999
+      },
+      "optimized": {
+        "task": "feature-02",
+        "chars": 6884,
+        "messages": 2,
+        "system_chars": 6826
+      }
+    },
+    {
+      "baseline": {
+        "task": "feature-03",
+        "chars": 7065,
+        "messages": 2,
+        "system_chars": 7002
+      },
+      "optimized": {
+        "task": "feature-03",
+        "chars": 6889,
+        "messages": 2,
+        "system_chars": 6826
+      }
+    },
+    {
+      "baseline": {
+        "task": "multi-01",
+        "chars": 7085,
+        "messages": 2,
+        "system_chars": 7014
+      },
+      "optimized": {
+        "task": "multi-01",
+        "chars": 6895,
+        "messages": 2,
+        "system_chars": 6824
+      }
+    },
+    {
+      "baseline": {
+        "task": "refactor-01",
+        "chars": 7046,
+        "messages": 2,
+        "system_chars": 6995
+      },
+      "optimized": {
+        "task": "refactor-01",
+        "chars": 6878,
+        "messages": 2,
+        "system_chars": 6827
+      }
+    },
+    {
+      "baseline": {
+        "task": "testgen-01",
+        "chars": 7074,
+        "messages": 2,
+        "system_chars": 7023
+      },
+      "optimized": {
+        "task": "testgen-01",
+        "chars": 6877,
+        "messages": 2,
+        "system_chars": 6826
+      }
+    },
+    {
+      "baseline": {
+        "task": "testgen-02",
+        "chars": 7069,
+        "messages": 2,
+        "system_chars": 7019
+      },
+      "optimized": {
+        "task": "testgen-02",
+        "chars": 6876,
+        "messages": 2,
+        "system_chars": 6826
+      }
+    }
+  ]
+}

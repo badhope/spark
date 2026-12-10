@@ -144,3 +144,29 @@ def test_method_query_ranks_owner_class_chunk(tmp_path: Path) -> None:
     hits = index.search("check expired token")
     assert hits
     assert hits[0]["symbol"] == "SessionGuard"
+
+
+def test_search_cache_returns_same_hits_and_isolates_mutation(tmp_path: Path) -> None:
+    """同一索引版本的重复检索走缓存，但调用方改返回值不能污染缓存。"""
+    root = tmp_path / "repo"
+    root.mkdir()
+    _write(root, "cache_target.py", "def cached_lookup(value):\n    return value\n")
+    index = CodeIndex(root, tmp_path / "home")
+    index.refresh()
+
+    first = index.search("cached lookup", top_k=3)
+    assert first
+    first[0]["path"] = "tampered.py"
+    second = index.search("cached lookup", top_k=3)
+    assert second[0]["path"] == "cache_target.py"
+
+
+def test_search_cache_key_respects_top_k(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    for name in ("a.py", "b.py", "c.py"):
+        _write(root, name, f"def handler_{name[0]}():\n    return '{name}'\n")
+    index = CodeIndex(root, tmp_path / "home")
+    index.refresh()
+    assert len(index.search("handler", top_k=1)) == 1
+    assert len(index.search("handler", top_k=3)) == 3

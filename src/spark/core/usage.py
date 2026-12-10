@@ -80,6 +80,10 @@ class UsageMixin(LoopMixinSurface):
                     (getattr(self, "_last_model_call", None) or {}).get("latency_ms", 0)
                     or 0
                 ),
+                ttft_ms=int(
+                    (getattr(self, "_last_model_call", None) or {}).get("ttft_ms", 0)
+                    or 0
+                ),
                 effort=str(self._stream_extra.get("effort") or ""),
                 effort_reason=self._effort_reason,
             )
