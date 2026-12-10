@@ -1,0 +1,223 @@
+{
+  "model": "agnes-3.0-flash",
+  "base_url": "https://xingji.badhope.top/v1",
+  "scenarios": 30,
+  "ok": 30,
+  "matched": 28,
+  "match_rate": 0.9333,
+  "p50_ms": 785.2,
+  "p95_ms": 1749.4,
+  "median_ms": 796.6,
+  "rows": [
+    {
+      "id": "py-01",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 8464.6,
+      "text": "def add(a, b):\n    return a + b"
+    },
+    {
+      "id": "py-02",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 535.4,
+      "text": "def greet(name):\n    if name is None:\n        return 'Hello, stranger!'\n    return 'Hello, ' + name"
+    },
+    {
+      "id": "py-03",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 933.2,
+      "text": "def clamp(x):\n    return min(100, max(0, x))"
+    },
+    {
+      "id": "py-04",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 608.1,
+      "text": "def parse(text):\n    if not text:\n        return 0\n    return int(text)"
+    },
+    {
+      "id": "py-05",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 1049.5,
+      "text": "biggest(xs):\n    return max(xs)"
+    },
+    {
+      "id": "py-06",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 676.8,
+      "text": "def area(r):\n    return 3.14 * r * r -> float"
+    },
+    {
+      "id": "py-07",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 964.4,
+      "text": "if not valid:\n    raise ValueError('invalid')"
+    },
+    {
+      "id": "py-08",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 653.7,
+      "text": "for i, item in enumerate(items):\n    print(item)"
+    },
+    {
+      "id": "py-09",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 1000.0,
+      "text": "with open(path) as f:\n    data = f.read()"
+    },
+    {
+      "id": "py-10",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 505.3,
+      "text": "def is_even(n):\n    return n % 2 == 0"
+    },
+    {
+      "id": "ts-01",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 876.8,
+      "text": "if (a === b) {"
+    },
+    {
+      "id": "ts-02",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 619.6,
+      "text": "return user?.name;"
+    },
+    {
+      "id": "ts-03",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 990.6,
+      "text": "return Promise.reject(new Error(\"Failed to load\"));"
+    },
+    {
+      "id": "ts-04",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 504.4,
+      "text": "function add(a: number, b: number): number { return a + b; }"
+    },
+    {
+      "id": "ts-05",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 895.7,
+      "text": "return items?.length ?? 0;"
+    },
+    {
+      "id": "ts-06",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 529.1,
+      "text": "const active = names.map(name => name);"
+    },
+    {
+      "id": "ts-07",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 2148.6,
+      "text": "async function load() { return await fetch(url); }"
+    },
+    {
+      "id": "ts-08",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 767.7,
+      "text": "switch (kind) { case 'a': return 1; default: throw new Error(`Unexpected kind: ${kind}`); }"
+    },
+    {
+      "id": "ts-09",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 993.4,
+      "text": "const name = 'x';"
+    },
+    {
+      "id": "ts-10",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 624.1,
+      "text": "throw new Error('failed');"
+    },
+    {
+      "id": "go-01",
+      "ok": true,
+      "matched": false,
+      "latency_ms": 1749.4,
+      "text": "if err != nil { return nil, err }"
+    },
+    {
+      "id": "go-02",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 712.8,
+      "text": "func div(a, b int) (int, error) {\n\tif b == 0 {\n\t\treturn 0, fmt.Errorf(\"division by zero\")\n\t}\n\treturn a / b, nil\n}"
+    },
+    {
+      "id": "go-03",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 808.0,
+      "text": "f, err := os.Open(path)\nif err != nil {\n\treturn err\n}\ndefer f.Close()"
+    },
+    {
+      "id": "go-04",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 736.8,
+      "text": "return fmt.Errorf(\"bad\")"
+    },
+    {
+      "id": "go-05",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 724.8,
+      "text": "for _, x := range xs { fmt.Println(x) }"
+    },
+    {
+      "id": "go-06",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 846.8,
+      "text": "func get(ctx context.Context, url string) {\n\treturn\n}"
+    },
+    {
+      "id": "go-07",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 970.5,
+      "text": "var sb strings.Builder\nfor _, x := range xs {\n    sb.WriteString(x)\n}\ns := sb.String()"
+    },
+    {
+      "id": "go-08",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 729.5,
+      "text": "data, err := os.ReadFile(path)\nif err != nil {\n\treturn err\n}"
+    },
+    {
+      "id": "go-09",
+      "ok": true,
+      "matched": false,
+      "latency_ms": 785.2,
+      "text": "copy := slices.Clone(xs)"
+    },
+    {
+      "id": "go-10",
+      "ok": true,
+      "matched": true,
+      "latency_ms": 950.9,
+      "text": "var mu sync.Mutex\n\nfunc inc() {\n\tmu.Lock()\n\tcount++\n\tmu.Unlock()\n}"
+    }
+  ]
+}
