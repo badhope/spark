@@ -589,10 +589,18 @@ async def auto_select_models(
                     selected = model
                 elif len(fallbacks) < 2:
                     fallbacks.append(model)
-            # 429 means the gateway is rate-limiting us; continuing would only
-            # create more 429s and hide which model was healthy before it.
+            # A bare 429 means the gateway is rate-limiting us; continuing would
+            # only create more 429s.  Some gateways instead return 429 when a
+            # *specific* free model's daily quota is exhausted; in that case the
+            # next model may still be usable, so keep scanning.
             if error and "HTTP 429" in error:
-                break
+                quota_exhausted = (
+                    "free_quota_exhausted" in error
+                    or "额度已用完" in error
+                    or "quota exhausted" in error.casefold()
+                )
+                if not quota_exhausted:
+                    break
         return AutoSelectResult(
             ok=selected is not None,
             base_url=base,

@@ -119,3 +119,32 @@ async def test_auto_select_accepts_reasoning_only_answer() -> None:
 
     assert result.ok is True
     assert result.selected == "free-reasoning"
+
+
+@pytest.mark.asyncio
+async def test_auto_select_continues_after_single_model_quota_429() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/models":
+            return httpx.Response(200, json=_catalog(["free-a-quota", "free-z-good"]))
+        assert request.url.path == "/v1/chat/completions"
+        model = json.loads(request.content)["model"]
+        calls.append(model)
+        if model == "free-a-quota":
+            return httpx.Response(429, json={"error": {"type": "free_quota_exhausted"}})
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"role": "assistant", "content": "OK"}}]},
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await auto_select_models(
+            base_url="https://api.example.com/v1",
+            api_key="test-key",
+            client=client,
+        )
+
+    assert result.ok is True
+    assert result.selected == "free-z-good"
+    assert calls == ["free-a-quota", "free-z-good"]
