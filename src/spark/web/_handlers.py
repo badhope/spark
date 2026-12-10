@@ -61,6 +61,7 @@ from spark.web._handlers_models import (  # noqa: F401
     _handle_models_test,
 )
 from spark.web._handlers_provider import (  # noqa: F401
+    _handle_auto_select_models,
     _handle_discover_models,
     _handle_test,
 )
@@ -130,6 +131,7 @@ __all__ = [
     "_handle_sessions_new",
     "_handle_sessions_rename",
     "_handle_sessions_switch",
+    "_handle_auto_select_models",
     "_handle_discover_models",
     "_handle_settings",
     "_handle_shell",

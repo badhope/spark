@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { FullConfig, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
-import { discoverModels, fetchConfig, fetchProviderPresets, saveSettings, testConnection, savePermissionRules, deletePermissionRule, setDemoMode, type McpRegistryItem } from "../api"
+import type { AutoSelectResult, FullConfig, McpServer, ModelDiscoveryResult, ProbeResult, SettingsPayload, Status } from "../types"
+import { autoSelectModels, discoverModels, fetchConfig, fetchProviderPresets, saveSettings, testConnection, savePermissionRules, deletePermissionRule, setDemoMode, type McpRegistryItem } from "../api"
 import ShortcutsSection from "./ShortcutsSection"
 import ModelProfilesSection from "./ModelProfilesSection"
 import ModelRuntimeCard from "./ModelRuntimeCard"
@@ -77,6 +77,16 @@ interface Props {
   onSaved: (s: Status) => void
 }
 
+function preferredFreeModel(ids: string[]): string {
+  return ids.find((id) => /free|免费/i.test(id)) ?? ids[0] ?? ""
+}
+
+function orderedFallbackModels(ids: string[], primary: string): string[] {
+  const alternatives = ids.filter((id) => id !== primary)
+  const free = alternatives.filter((id) => /free|免费/i.test(id))
+  return [...free, ...alternatives.filter((id) => !free.includes(id))]
+}
+
 function pickSmallModel(ids: string[], primary: string): string {
   const candidates = ids.filter((id) => id !== primary)
   return candidates.find((id) => /flash|mini|small|haiku|lite|turbo/i.test(id)) ?? ""
@@ -148,6 +158,8 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [probe, setProbe] = useState<ProbeResult | null>(null)
   const [discovered, setDiscovered] = useState<ModelDiscoveryResult | null>(null)
   const [discoveryBusy, setDiscoveryBusy] = useState(false)
+  const [autoBusy, setAutoBusy] = useState(false)
+  const [autoResult, setAutoResult] = useState<AutoSelectResult | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState("")
   const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState<"save" | "test" | null>(null)
@@ -435,6 +447,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     lastDiscoveryRef.current = ""
     setApiKeyInput("")
     setDiscovered(null)
+    setAutoResult(null)
     setProbe(null)
     dirtyRef.current.cfg = false
     onSaved(status)
@@ -459,6 +472,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     if (!base) return
     setDiscoveryBusy(true)
     setDiscovered(null)
+    setAutoResult(null)
     try {
       const result = await discoverModels({ base_url: base, api_key: keyArg.trim() })
       setDiscovered(result)
@@ -467,11 +481,11 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       const currentModel = cfgRef.current?.provider.model.trim() ?? ""
       // Never overwrite a working model just because a gateway's list is
       // incomplete; only fill an empty field with the first advertised model.
-      const primary = currentModel || ids[0]
+      const primary = currentModel || preferredFreeModel(ids)
       setCfg((current) => {
         if (!current) return current
         const selected = result.models.find((m) => m.id === primary)
-        const alternatives = ids.filter((id) => id !== primary)
+        const alternatives = orderedFallbackModels(ids, primary)
         const nextSmall = current.provider.small_model || pickSmallModel(ids, primary)
         const nextFallback = current.provider.fallback_models.length > 0
           ? current.provider.fallback_models
@@ -545,6 +559,56 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     // on every auto-fill and would create a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg?.provider.name, cfg?.provider.base_url, cfg?.provider.has_api_key, apiKeyInput, runDiscovery])
+
+  async function handleAutoSelect() {
+    if (!cfg) return
+    if (cfg.provider.name === "mock" || cfg.provider.name === "llama_cpp") {
+      setNotice(t("model.discoverLocal", lang))
+      return
+    }
+    const base = cfg.provider.base_url.trim()
+    if (!base) {
+      setNotice(t("model.autoFail", lang, { error: "Base URL is empty" }))
+      return
+    }
+    setAutoBusy(true)
+    setAutoResult(null)
+    try {
+      const result = await autoSelectModels({
+        base_url: base,
+        api_key: apiKeyInput.trim(),
+        max_candidates: 4,
+      })
+      setAutoResult(result)
+      if (!result.ok || !result.selected) {
+        setNotice(t("model.autoNone", lang))
+        return
+      }
+      setCfg((current) => {
+        if (!current) return current
+        dirtyRef.current.cfg = true
+        return {
+          ...current,
+          provider: {
+            ...current.provider,
+            model: result.selected as string,
+            fallback_models: result.fallback_models ?? [],
+          },
+        }
+      })
+      setNotice(t("model.autoFound", lang, {
+        model: result.selected,
+        count: result.candidates?.filter((c) => c.ok).length ?? 1,
+      }))
+      void probeModel(base, result.selected, apiKeyInput, 1)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      setAutoResult({ ok: false, error: message, base_url: base, candidates: [] })
+      setNotice(t("model.autoFail", lang, { error: message }))
+    } finally {
+      setAutoBusy(false)
+    }
+  }
 
   async function handleTest() {
     // Mock is a local, offline provider: there is no endpoint to probe. Keep
@@ -887,6 +951,28 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                       {discoveryBusy ? <Spinner size={11} /> : t("model.discover", lang)}
                     </Button>
                   </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-testid="model-auto-select"
+                      onClick={() => void handleAutoSelect()}
+                      disabled={autoBusy || discoveryBusy || !cfg.provider.base_url.trim()}
+                    >
+                      {autoBusy ? (<><Spinner size={11} /> {t("model.autoSelecting", lang)}</>) : t("model.autoSelect", lang)}
+                    </Button>
+                    {autoResult?.ok && autoResult.selected && (
+                      <span className="text-[10.5px] text-ok">
+                        {t("model.autoFound", lang, { model: autoResult.selected, count: autoResult.candidates?.filter((c) => c.ok).length ?? 1 })}
+                      </span>
+                    )}
+                    {autoResult && !autoResult.ok && (
+                      <span className="text-[10.5px] text-err">
+                        {t("model.autoFail", lang, { error: autoResult.error ?? t("model.autoNone", lang) })}
+                      </span>
+                    )}
+                  </div>
+
                   <datalist id="spark-discovered-models">
                     {discovered?.models.map((m) => (
                       <option key={m.id} value={m.id}>

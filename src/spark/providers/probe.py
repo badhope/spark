@@ -100,6 +100,44 @@ class ModelDiscoveryResult:
         }
 
 
+@dataclass(frozen=True)
+class AutoModelCandidate:
+    """One advertised model and whether a cheap live request answered."""
+
+    id: str
+    ok: bool
+    latency_ms: int = 0
+    error: str | None = None
+
+    def public_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "ok": self.ok,
+            "latency_ms": self.latency_ms,
+            "error": self.error,
+        }
+
+
+@dataclass
+class AutoSelectResult:
+    ok: bool
+    base_url: str
+    selected: str | None = None
+    fallback_models: list[str] = field(default_factory=list)
+    candidates: list[AutoModelCandidate] = field(default_factory=list)
+    error: str | None = None
+
+    def public_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "base_url": self.base_url,
+            "selected": self.selected,
+            "fallback_models": self.fallback_models,
+            "candidates": [c.public_dict() for c in self.candidates],
+            "error": self.error,
+        }
+
+
 def _positive_int(value: Any) -> int | None:
     if isinstance(value, bool):
         return None
@@ -445,3 +483,124 @@ async def list_models(
         return []
     result = await discover_models(base_url=base_url, api_key=api_key, client=client)
     return [model.id for model in result.models] if result.ok else []
+
+
+async def _quick_model_check(
+    client: httpx.AsyncClient,
+    *,
+    url: str,
+    api_key: str,
+    model: str,
+    timeout_sec: float = 12.0,
+) -> tuple[bool, str | None]:
+    """Cheap liveness check used by auto-selection.
+
+    This deliberately does *not* score quality or run the full two-round probe:
+    it only answers “does this advertised model respond at all?”.  A 200 that
+    contains either visible content or reasoning is treated as alive; a 429 is
+    surfaced to the caller so it can stop instead of hammering the gateway.
+    """
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": "Reply with exactly: OK"}],
+        "stream": False,
+        "max_tokens": 64,
+        "temperature": 0,
+    }
+    try:
+        resp = await client.post(url, headers=_headers(api_key), json=body, timeout=timeout_sec)
+    except Exception as exc:  # noqa: BLE001 - diagnostic boundary
+        return False, f"{type(exc).__name__}: {str(exc)[:160]}"
+    if resp.status_code >= 400:
+        return False, f"HTTP {resp.status_code}: {resp.text[:160]}"
+    try:
+        payload = resp.json()
+    except (ValueError, TypeError):
+        return False, "non-JSON response"
+    choices = payload.get("choices") if isinstance(payload, dict) else None
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return False, "response has no choices"
+    message = choices[0].get("message") if isinstance(choices[0].get("message"), dict) else {}
+    content = message.get("content") if isinstance(message.get("content"), str) else ""
+    reasoning = ""
+    for key in ("reasoning_content", "reasoning"):
+        value = message.get(key)
+        if isinstance(value, str) and value:
+            reasoning = value
+            break
+    if not content.strip() and not reasoning.strip():
+        return False, "empty answer (no content or reasoning)"
+    return True, None
+
+
+async def auto_select_models(
+    *,
+    base_url: str,
+    api_key: str,
+    max_candidates: int = 4,
+    client: httpx.AsyncClient | None = None,
+) -> AutoSelectResult:
+    """Discover free models, then return the first one that actually answers.
+
+    Candidate order is the gateway's advertised order, filtered to ids that
+    contain ``free`` (case-insensitive).  Non-free models are never auto-selected
+    silently: a paid model must stay an explicit user choice.  A 429 stops the
+    scan immediately so auto-detection cannot amplify a rate limit.
+    """
+    base = base_url.strip().rstrip("/")
+    if not base:
+        return AutoSelectResult(ok=False, base_url=base, error="base_url is required")
+    if not api_key.strip():
+        return AutoSelectResult(ok=False, base_url=base, error="api_key is required")
+    own_client = client is None
+    client = client or httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0))
+    try:
+        discovery = await discover_models(base_url=base, api_key=api_key, client=client)
+        if not discovery.ok:
+            return AutoSelectResult(
+                ok=False,
+                base_url=base,
+                error=discovery.error or "model discovery failed",
+            )
+        free_ids = [
+            m.id for m in discovery.models if "free" in m.id.casefold()
+        ]
+        if not free_ids:
+            return AutoSelectResult(
+                ok=False,
+                base_url=base,
+                error="endpoint advertises no free models",
+            )
+        candidates = list(dict.fromkeys(free_ids))[: max(1, min(max_candidates, 8))]
+        results: list[AutoModelCandidate] = []
+        selected: str | None = None
+        fallbacks: list[str] = []
+        for model in candidates:
+            started = time.monotonic()
+            ok, error = await _quick_model_check(
+                client, url=_chat_url(base), api_key=api_key, model=model
+            )
+            latency_ms = int((time.monotonic() - started) * 1000)
+            results.append(
+                AutoModelCandidate(id=model, ok=ok, latency_ms=latency_ms, error=error)
+            )
+            if ok:
+                if selected is None:
+                    selected = model
+                elif len(fallbacks) < 2:
+                    fallbacks.append(model)
+            # 429 means the gateway is rate-limiting us; continuing would only
+            # create more 429s and hide which model was healthy before it.
+            if error and "HTTP 429" in error:
+                break
+        return AutoSelectResult(
+            ok=selected is not None,
+            base_url=base,
+            selected=selected,
+            fallback_models=fallbacks,
+            candidates=results,
+            error=None if selected else "no advertised free model answered",
+        )
+    finally:
+        if own_client:
+            await client.aclose()

@@ -420,6 +420,23 @@ export interface DiscoveredModel {
   created?: number | null
 }
 
+export interface AutoModelCandidate {
+  id: string
+  ok: boolean
+  latency_ms?: number
+  error?: string
+}
+
+export interface AutoSelectResult {
+  ok: boolean
+  base_url?: string
+  selected?: string | null
+  fallback_models?: string[]
+  candidates?: AutoModelCandidate[]
+  error?: string
+  needs_api_key?: boolean
+}
+
 export interface ModelDiscoveryResult {
   ok: boolean
   error?: string

@@ -3,6 +3,7 @@ import type {
   SessionPending,
   Status,
   ProbeResult,
+  AutoSelectResult,
   ModelDiscoveryResult,
   SessionRow,
   HistoryMessage,
@@ -635,6 +636,39 @@ export async function discoverModels(payload: {
     }
   }
   return (await res.json()) as ModelDiscoveryResult
+}
+
+export async function autoSelectModels(payload: {
+  base_url: string
+  api_key: string
+  max_candidates?: number
+}): Promise<AutoSelectResult> {
+  const res = await fetchWithTimeout(
+    "/api/models/auto-select",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    100000,
+  )
+  if (!res.ok) {
+    const text = await res.text()
+    let detail = text
+    try {
+      detail = (JSON.parse(text) as { error?: string }).error || text
+    } catch {
+      /* non-JSON error body */
+    }
+    return {
+      ok: false,
+      error: detail || `HTTP ${res.status}`,
+      base_url: payload.base_url,
+      selected: null,
+      candidates: [],
+    }
+  }
+  return (await res.json()) as AutoSelectResult
 }
 
 export async function testConnection(payload: {
