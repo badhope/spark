@@ -173,7 +173,7 @@ Spark 是 AI 编程应用，不是通用办公套件，也不是单一 IDE 插�
 | ID | 任务 | 现状 | 完成标准 |
 |---|---|---|---|
 | AUT-04 | 队列接入 Autopilot | ✅ 第一版 | `kind=autopilot` 由 Web 队列 worker 执行；失败重试、日配额、成本上限、暂停/恢复、崩溃续跑复用同一队列；`test_queue_autopilot.py` 覆盖真实链路 |
-| AUT-05 | 真实仓库长任务基准 | 📋 | ≥3 个外部仓库、≥20 回合任务；记录 pass@1、人工介入、恢复成功率、成本 |
+| AUT-05 | 真实仓库长任务基准 | 🟡 | 3 个外部仓库、21 任务首次 15/21（71.4%）；测试已绿但 4 个 240s 审计超时、2 个模型 500；单任务 20+ 回合未满足；详见 `mvp/PHASE1-AUT05.md` |
 | IDX-02 | 跨语言符号图与调用链 | ✅ 第一版 | Python/TS/TSX/JS/Go/Rust；`spark symbols` 与 `find_symbol` 的 callers/callees/impact；跨文件调用边与置信度；`tests/test_symbol_graph.py` 4 项 |
 | CODE-02 | 重复代码与复杂度门禁 | ✅ | 重复代码高亮已合并；58 个历史 D/E/F 已全部拆分，基线重建为空集；CI `scripts/check_complexity.py` 对任何新增 D/E/F 或增长 >3 点直接失败；vulture 6 条协议签名作为已知白名单保留 |
 | REL-01 | 发布门禁与四社区清单 | 🟡 | Release 资产、README 截图、四社区清单与发布记录已可查 |
@@ -216,7 +216,7 @@ Spark 是 AI 编程应用，不是通用办公套件，也不是单一 IDE 插�
 ### 阶段 B：可靠性加固（下一阶段）
 
 1. ✅ Autopilot 接入队列，支持暂停/恢复/重试/预算；
-2. 📋 真实仓库 20+ 回合长任务基准；
+2. 🟡 真实仓库 21 任务首次 15/21；单任务 20+ 回合与时间 -25% 仍未满足，见 `mvp/PHASE1-AUT05.md`；
 3. ✅ 无进展检测升级为调用指纹 + diff 指纹 + 测试指纹三路；
 4. ✅ 进程崩溃后的自动恢复与心跳（含真实 CLI `kill -9` 验收）；
 5. ✅ 代码索引跨语言符号图（Python/TS/Go/Rust 起）。

@@ -12,7 +12,7 @@
 
 | 能力 | 状态 | 落点 |
 |---|---|---|
-| Autopilot 无人值守闭环（AUT-01/02/03） | ✅ | `src/spark/autopilot.py` + `prompts/autopilot_*.md`：build→repair→audit→done、独立测试、失败回灌、`--resume`、轮次/超时/成本/无进展熔断；`tests/test_autopilot.py` 22 项、`test_cli_autopilot.py` 4 项、`test_autopilot_e2e.py` 1 项真实 AgentLoop 链路；120 例合成矩阵 120/120。**边界**：真实模型外部仓库 20+ 回合未验收 |
+| Autopilot 无人值守闭环（AUT-01/02/03） | ✅ | `src/spark/autopilot.py` + `prompts/autopilot_*.md`：build→repair→audit→done、独立测试、失败回灌、`--resume`、轮次/超时/成本/无进展熔断；`tests/test_autopilot.py` 22 项、`test_cli_autopilot.py` 4 项、`test_autopilot_e2e.py` 1 项真实 AgentLoop 链路；120 例合成矩阵 120/120。**边界**：21 任务首次 15/21（71.4%），4 个测试已绿但 240s 审计超时、2 个模型 500；单任务 20+ 回合未满足；详见 `docs/mvp/PHASE1-AUT05.md` |
 | Autopilot 崩溃恢复与三路指纹 | ✅ | `turn_in_progress`/`active_prompt`/`pid` 每轮开始前落盘；`--resume` 识别中断轮并重试，审计轮中断强制重审；`--heartbeat-interval` 更新状态文件 mtime；diff + 测试输出 + 工具调用指纹三路无进展；`tests/test_cli_autopilot_kill9.py` 真实 CLI 子进程 `kill -9` 后 `--resume` passed，并修复了恢复时基线 diff 误判 |
 | Autopilot 队列接入（AUT-04） | ✅ 第一版 | 队列表新增 `kind` / `options_json`（v8）；`spark queue add --kind autopilot` 与 Web 队列类型选择；`SparkWebState._run_queued_autopilot` 复用真实 `AutopilotRunner`；失败重试归档旧账本、日配额/成本上限/暂停恢复沿用队列；`tests/test_queue_autopilot.py` 3 项、`tests/test_task_queue.py` 1 项 |
 | 全仓复杂度清零（第四轮） | ✅ | 剩余 58 个 D/E/F 全部拆分：`run_shell`、`run_workflow`、`AgentLoop._llm_round`、`spawn_subtasks_parallel`、TUI `_render` 五个 E，加 CLI/Web/内存索引/Provider/relay 等 51 个 D；全仓 **0 D / 0 E / 0 F**；`complexity-baseline.json` 重建为 `{}`，门禁改为新增即失败。**边界**：保持行为不变，定向回归 + 全量 pytest 收口 |
