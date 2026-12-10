@@ -527,6 +527,11 @@ class OpenAICompatProvider:
                 refused = isinstance(exc, ConnectionRefusedError) or "connection refused" in str(exc).lower()
                 if refused:
                     break
+                # Free-quota exhaustion resets at midnight, not in 1/2/4s.
+                # Go straight to the next target so inline edit does not pay
+                # three backoffs before the fallback model answers.
+                if status == 429 and "free_quota_exhausted" in str(exc):
+                    break
                 is_retryable = (
                     status in _RETRYABLE_STATUS_CODES
                     or (

@@ -178,3 +178,26 @@ def test_provider_config_fields():
     cfg.provider.fallback_models = ["m2", "m2"]
     cfg.provider.api_keys = ["a", "a"]
     assert cfg.provider.fallback_models == ["m2", "m2"]  # 原样保存，去重在 provider 内部
+
+
+@pytest.mark.asyncio
+async def test_free_quota_429_skips_retry_backoff(monkeypatch):
+    """免费额度耗尽要立刻切 fallback，不能在 inline edit 里白等 7 秒退避。"""
+    import spark.providers.openai_compat as mod
+
+    calls: list[str] = []
+
+    class QuotaError(Exception):
+        status_code = 429
+
+    async def fake_completion(**kwargs):
+        calls.append(str(kwargs.get("model")))
+        raise QuotaError("free_quota_exhausted: 今日额度已用完")
+
+    monkeypatch.setattr(mod, "_litellm", lambda: SimpleNamespace(acompletion=fake_completion))
+    provider = OpenAICompatProvider("https://example.invalid/v1", "primary", "k", max_retries=3)
+    response, error = await provider._request_with_retries(
+        "primary", [ChatMessage(role="user", content="hi")], [], None
+    )
+    assert response is None and error is not None
+    assert calls == ["primary"], "quota exhaustion must not be retried"

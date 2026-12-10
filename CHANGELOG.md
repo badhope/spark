@@ -3,6 +3,12 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.19] - 2026-12-10
+
+### Fixed
+
+- 免费额度 429（`free_quota_exhausted`）不再走 1/2/4 秒退避重试，直接切 `fallback_models`；内联编辑从 10s 降到接近 fallback 模型自身耗时。
+
 ## [1.5.18] - 2026-12-10
 
 ### Fixed
