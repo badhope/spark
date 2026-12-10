@@ -167,6 +167,7 @@ export interface FullConfig {
     api_keys_count: number
     fallback_models: string[]
     small_model: string
+    inline_model: string
     capabilities?: ModelCapabilities
   }
   agent: {
@@ -276,6 +277,7 @@ export interface SettingsPayload {
     api_keys?: string[]
     fallback_models?: string[]
     small_model?: string
+    inline_model?: string
     /** Only sent when the backend exposes it in /api/config. */
     api_key_env?: string
   }

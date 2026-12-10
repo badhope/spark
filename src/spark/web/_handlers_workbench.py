@@ -141,13 +141,17 @@ def handle_inline_edit(handler: HandlerBase, body: dict) -> None:
         from spark.providers.factory import create_provider
 
         provider = create_provider(state.cfg)
+        # 内联编辑可单独指定模型：主 Agent 用低 TTFT 模型时，代码修改仍走质量更稳的模型。
+        inline_model = str(getattr(state.cfg.provider, "inline_model", "") or "").strip()
+        if inline_model and hasattr(provider, "model"):
+            provider.model = inline_model
         from spark.inline_edit import generate_inline_edit
 
         result = run_coroutine_sync(generate_inline_edit(provider, request), timeout=120)
     except Exception as exc:  # noqa: BLE001 — surface the model/transport failure
         handler._json(502, {"ok": False, "error": f"inline edit failed: {exc}"})
         return
-    result["model"] = str(getattr(state.cfg.provider, "model", "") or "")
+    result["model"] = str(getattr(provider, "model", "") or state.cfg.provider.model or "")
     if path:
         try:
             import hashlib
@@ -173,6 +177,9 @@ def handle_inline_edit_warmup(handler: HandlerBase, body: dict) -> None:
         from spark.providers.factory import create_provider
 
         provider = create_provider(state.cfg)
+        inline_model = str(getattr(state.cfg.provider, "inline_model", "") or "").strip()
+        if inline_model and hasattr(provider, "model"):
+            provider.model = inline_model
         result = run_coroutine_sync(
             generate_inline_edit(
                 provider,

@@ -348,6 +348,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           api_key: apiKeyInput.trim(),
           fallback_models: cfg.provider.fallback_models,
           small_model: cfg.provider.small_model,
+          inline_model: cfg.provider.inline_model,
           // 环境变量名是可编辑字段；只有用户确实改过才提交，避免把历史配置
           // 里不合法的名字在无关保存时再次送上校验。
           ...(cfg.provider.api_key_env !== undefined && cfg.provider.api_key_env !== apiKeyEnvRef.current
@@ -1116,6 +1117,17 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                             setCfg((c) => (c ? { ...c, provider: { ...c.provider, small_model: e.target.value } } : c))
                           }}
                           placeholder={t("model.smallPh", lang)}
+                          className="font-mono"
+                        />
+                      </Field>
+                      <Field label={t("model.inlineModel", lang)} hint={t("model.inlineHint", lang)}>
+                        <TextInput
+                          value={cfg.provider.inline_model}
+                          onChange={(e) => {
+                            dirtyRef.current.cfg = true
+                            setCfg((c) => (c ? { ...c, provider: { ...c.provider, inline_model: e.target.value } } : c))
+                          }}
+                          placeholder={t("model.inlinePh", lang)}
                           className="font-mono"
                         />
                       </Field>

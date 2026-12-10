@@ -528,6 +528,7 @@ def _extract_request_fields(state, body: dict) -> dict[str, Any]:
                 "api_keys": provider_in.get("api_keys"),
                 "fallback_models": provider_in.get("fallback_models"),
                 "small_model": provider_in.get("small_model"),
+                "inline_model": provider_in.get("inline_model"),
             }
             if isinstance(provider_raw, dict)
             else {}
@@ -581,6 +582,8 @@ def _apply_provider_settings(cfg: SparkConfig, fields: dict[str, Any], same_targ
         )
     if resilience.get("small_model") is not None:
         cfg.provider.small_model = str(resilience["small_model"] or "").strip()
+    if resilience.get("inline_model") is not None:
+        cfg.provider.inline_model = str(resilience["inline_model"] or "").strip()
     if cfg.provider.name != old_name or cfg.provider.model != old_model:
         # Direct-provider path has no profile to carry a manual M1 table.
         # Re-infer on target change so old model's reasoning/tool facts never leak.

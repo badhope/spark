@@ -50,6 +50,8 @@ def _provider_table(cfg: SparkConfig) -> tomlkit.items.Table:
         provider.add("fallback_models", list(cfg.provider.fallback_models))
     if cfg.provider.small_model:
         provider.add("small_model", cfg.provider.small_model)
+    if cfg.provider.inline_model:
+        provider.add("inline_model", cfg.provider.inline_model)
     provider.add("capabilities", _capabilities_table(cfg.provider.capabilities))
     return provider
 

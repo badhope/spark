@@ -610,6 +610,7 @@ export interface ModelProfilePayload {
   api_keys?: string[]
   fallback_models?: string[]
   small_model?: string
+  inline_model?: string
   capabilities?: ModelCapabilities
 }
 

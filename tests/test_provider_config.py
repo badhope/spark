@@ -62,3 +62,13 @@ def test_bare_model_gets_openai_provider_hint() -> None:
     assert p._litellm_model() == ("glm-5.3-flash", "openai")
     p2 = OpenAICompatProvider("https://api.example.com/v1", "openai/gpt-4o", "k")
     assert p2._litellm_model() == ("openai/gpt-4o", None)
+
+
+def test_inline_model_is_written_to_provider_table() -> None:
+    """主 Agent 与内联编辑可用不同模型；设置保存不能丢掉内联模型。"""
+    from spark.platform.config.writer import _provider_table
+
+    cfg = SparkConfig()
+    cfg.provider.inline_model = "glm-5.1"
+    table = _provider_table(cfg)
+    assert table["inline_model"] == "glm-5.1"

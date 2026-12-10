@@ -257,6 +257,7 @@ class StatusMixin(StateMixinSurface):
                 "api_keys_count": len(self.cfg.provider.api_keys),
                 "fallback_models": list(self.cfg.provider.fallback_models),
                 "small_model": self.cfg.provider.small_model,
+                "inline_model": self.cfg.provider.inline_model,
                 "capabilities": self.cfg.provider.capabilities.model_dump(),
             },
             "agent": {
