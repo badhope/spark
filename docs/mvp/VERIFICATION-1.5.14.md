@@ -131,3 +131,4 @@
 - **发现的缺陷 1**：`generate_image` / `edit_image` 未归入 `WRITE_TOOLS`，`full-auto` 下仍走 `prompt` 分支，而 full-auto 按设计不安装 approver，结果每次图片生成都以 `no approver` 拒绝。修复后 `suggest/auto-edit/full-auto` 分别为 `prompt/allow/allow`，并补 `test_image_tools_follow_write_approval_semantics`。
 - **发现的缺陷 2**：历史重载后工具结果以 JSON 字符串持久化，`ToolBlock.imageUrlsOf` 只接受对象，导致已展开的图片卡退化成原始 JSON、图片不渲染。修复为先尝试 `JSON.parse` 字符串；390×844 重载后 `img.naturalWidth=512`，生成图正常显示。
 - **回归**：`test_policy.py` + `test_tools_image.py` + `test_knowledge.py` + `test_mcp.py` **54 passed / 3.21s**；审批/检查点定向 **12 passed / 2.92s**；移动端任务详情/设置/交付三条 UI **3 passed / 14.32s**；`npm run build` 通过，本轮入口 `assets/index-Di42DZbs.js` / `assets/index-D2oHGe9V.css`。
+- **生产部署**：job `1796864209380` 成功；生产入口 `assets/index-Di42DZbs.js` / `assets/index-D2oHGe9V.css`，容器 `spark` 为 `healthy`；`https://spark.badhope.top/` 返回 200。
