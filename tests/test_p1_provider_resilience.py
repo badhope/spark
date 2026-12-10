@@ -192,7 +192,7 @@ async def test_free_quota_429_skips_retry_backoff(monkeypatch):
 
     async def fake_completion(**kwargs):
         calls.append(str(kwargs.get("model")))
-        raise QuotaError("free_quota_exhausted: 今日额度已用完")
+        raise QuotaError("该免费线路今日额度已用完")
 
     monkeypatch.setattr(mod, "_litellm", lambda: SimpleNamespace(acompletion=fake_completion))
     provider = OpenAICompatProvider("https://example.invalid/v1", "primary", "k", max_retries=3)

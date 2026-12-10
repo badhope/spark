@@ -530,7 +530,7 @@ class OpenAICompatProvider:
                 # Free-quota exhaustion resets at midnight, not in 1/2/4s.
                 # Go straight to the next target so inline edit does not pay
                 # three backoffs before the fallback model answers.
-                if status == 429 and "free_quota_exhausted" in str(exc):
+                if status == 429 and ("free_quota_exhausted" in str(exc) or "额度已用完" in str(exc)):
                     break
                 is_retryable = (
                     status in _RETRYABLE_STATUS_CODES
