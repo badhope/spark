@@ -55,7 +55,7 @@ Linux 的 bwrap 可用，Windows 只有 Job Object、macOS 是 sandbox-exec 的�
 
 | 优先级 | 模块 | 为什么现在做 | 不做什么 |
 |---|---|---|---|
-| **P0** | Agent Teams v1（1.5.35 已落地） | 直接补大厂最显眼的“多 Agent”差距；可复用 `task`、declared agents、subtask 事件 | 不做可视化 Team Canvas，不做无边界自治 |
+| **P0** | Agent Teams v1（1.5.35 已落地；1.5.36 补账本 HTTP/工作台） | 直接补大厂最显眼的“多 Agent”差距；可复用 `task`、declared agents、subtask 事件 | 不做可视化 Team Canvas，不做无边界自治 |
 | **P1** | 真实评测/轨迹回放 | 没有它，Teams 和长任务都无法证明变强 | 不追求公开榜单，不把 Mock 矩阵当模型能力 |
 | **P1** | 远程 worker / 持久执行 | Autopilot 已有状态机，接 worker 协议即可跨机器恢复 | 不做多租户云平台，不做账号体系 |
 | **P2** | MCP OAuth/治理 | 工具生态从“能接”到“敢给别人用” | 不做公共市场审核团队 |
@@ -72,6 +72,7 @@ Linux 的 bwrap 可用，Windows 只有 Job Object、macOS 是 sandbox-exec 的�
 4. 边界：团队最多 4 人、深度 1（成员不能再派生 team）、预算/模型/工具白名单继承父会话和声明文件；团队级独立预算留到 v2。
 5. 观测：`team_start/team_end` + 带 `team_id` 的 `subtask_*`；Web 端复用子代理卡，按成员展示摘要。
 6. 验收：先完成协议级测试与并行/顺序真实工具路径；3 个真实仓库任务（前后端拆分、测试补齐、跨模块重构）的 pass@1、人工介入、token、失败恢复，作为下一轮评测闭环的输入，不能拿 mock 测试冒充。
+7. 1.5.36 补齐只读账本查看：`GET /api/teams[?id=]` 投影 `.spark/teams/*.json`，工作台新增“团队”页；实现见 `docs/mvp/AGENT-TEAMS-LEDGER-2026-12-11.md`。
 
 ## 5. 结论
 

@@ -680,6 +680,68 @@ def test_autopilot_run_view_http(web) -> None:
     assert status == 404
 
 
+def test_team_ledger_view_http(web) -> None:
+    """Team ledgers are listed and detailed read-only; ids cannot escape the dir."""
+    base, state, _ = web
+    root = Path(state.workdir) / ".spark" / "teams"
+    root.mkdir(parents=True, exist_ok=True)
+    team_id = "00c153f96052"
+    (root / f"{team_id}.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "team_id": team_id,
+                "goal": "Create and verify team_note.txt",
+                "mode": "sequential",
+                "started_at": "2026-12-11T03:41:00+00:00",
+                "finished_at": "2026-12-11T03:42:00+00:00",
+                "members": [
+                    {
+                        "index": 0,
+                        "agent": "writer",
+                        "brief": "write",
+                        "ok": True,
+                        "summary": "done",
+                        "usage": {"input_tokens": 10, "output_tokens": 2},
+                    },
+                    {
+                        "index": 1,
+                        "agent": "checker",
+                        "brief": "verify",
+                        "ok": False,
+                        "summary": "",
+                        "error": "timeout",
+                        "usage": {"input_tokens": 5, "output_tokens": 1},
+                    },
+                ],
+                "errors": ["checker: timeout"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (root / "not-a-team.json").write_text("{}", encoding="utf-8")
+    (root / "bbbbbbbbbbbb.json").write_text("{broken", encoding="utf-8")
+    status, listed = _request(base, "/api/teams")
+    assert status == 200
+    assert len(listed["teams"]) == 1
+    row = listed["teams"][0]
+    assert row["team_id"] == team_id
+    assert row["status"] == "partial"
+    assert row["member_count"] == 2 and row["ok_count"] == 1
+    assert row["usage"]["input_tokens"] == 15
+    assert row["error_count"] == 1
+
+    status, detail = _request(base, f"/api/teams?id={team_id}")
+    assert status == 200
+    assert detail["team"]["goal"] == "Create and verify team_note.txt"
+    assert detail["summary"]["ok_count"] == 1
+    assert detail["team"]["members"][1]["error"] == "timeout"
+    status, _ = _request(base, "/api/teams?id=../route.db")
+    assert status == 400
+    status, _ = _request(base, "/api/teams?id=000000000000")
+    assert status == 404
+
+
 def test_autopilot_pid_probe_does_not_signal_self() -> None:
     """The live badge must not turn a status read into a signal."""
     import os

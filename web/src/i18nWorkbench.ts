@@ -61,6 +61,30 @@ export const autopilotZh = {
   "autopilot.status.blocked": "阻塞",
 } as const
 
+export const teamsZh = {
+  "workbench.teams": "团队",
+  "teams.title": "团队账本",
+  "teams.desc": "多专家交付的 goal、模式、成员摘要与用量；只读查看。",
+  "teams.refresh": "刷新",
+  "teams.count": "共 {count} 个团队",
+  "teams.unhealthy": "{count} 个团队有失败成员",
+  "teams.empty": "还没有团队账本",
+  "teams.emptyHint": "主 Agent 调用 team 工具后会在这里留下审计记录。",
+  "teams.members": "{count} 名成员",
+  "teams.membersOk": "{ok}/{count} 成功",
+  "teams.mode": "模式",
+  "teams.started": "开始",
+  "teams.finished": "结束",
+  "teams.usage": "用量",
+  "teams.noSummary": "（成员未返回摘要）",
+  "teams.errors": "团队错误",
+  "teams.sharedContext": "共享上下文",
+  "teams.status.ok": "全部成功",
+  "teams.status.partial": "部分成功",
+  "teams.status.failed": "全部失败",
+  "teams.status.unknown": "无成员",
+} as const
+
 export const autopilotEn = {
   "workbench.autopilot": "Auto",
   "autopilot.title": "Autopilot runs",
@@ -85,4 +109,28 @@ export const autopilotEn = {
   "autopilot.status.passed": "Passed",
   "autopilot.status.failed": "Failed",
   "autopilot.status.blocked": "Blocked",
+} as const
+
+export const teamsEn = {
+  "workbench.teams": "Teams",
+  "teams.title": "Team ledgers",
+  "teams.desc": "Goals, modes, member summaries and usage from multi-expert runs. Read-only.",
+  "teams.refresh": "Refresh",
+  "teams.count": "{count} teams",
+  "teams.unhealthy": "{count} teams with failed members",
+  "teams.empty": "No team ledgers yet",
+  "teams.emptyHint": "Call the team tool from the lead agent and its audit ledger will appear here.",
+  "teams.members": "{count} members",
+  "teams.membersOk": "{ok}/{count} ok",
+  "teams.mode": "Mode",
+  "teams.started": "Started",
+  "teams.finished": "Finished",
+  "teams.usage": "Usage",
+  "teams.noSummary": "(member returned no summary)",
+  "teams.errors": "Team errors",
+  "teams.sharedContext": "Shared context",
+  "teams.status.ok": "All ok",
+  "teams.status.partial": "Partial",
+  "teams.status.failed": "All failed",
+  "teams.status.unknown": "No members",
 } as const

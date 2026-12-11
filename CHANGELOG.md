@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.36] - 2026-12-11
+
+### Added
+
+- 新增只读团队账本 API：`GET /api/teams` 列表投影、`GET /api/teams?id=<team_id>` 详情；team_id 只接受 12 位小写十六进制，拒绝路径穿越。
+- 列表状态由成员 `ok` 推导为 `ok` / `partial` / `failed` / `unknown`，并汇总成员 usage；非规范文件名和损坏 JSON 跳过，不把列表打成 500。
+- 右侧工作台新增“团队”页：状态、goal、模式、成员成功数、个人摘要/错误/用量与折叠的 shared_context；10 秒刷新。
+
+### Tests
+
+- `tests/test_routes_sweep.py::test_team_ledger_view_http`：列表、详情、部分成功、usage 合计、损坏账本跳过、路径穿越 400、缺失 404。
+- `tests/test_teams.py + tests/test_routes_sweep.py` 79 passed；前端 `check:i18n` 1060 keys、`tsc -b`、`vite build` 通过。
+- 非 UI 全量：2137 passed、17 skipped、171 deselected，605.11s；生产验证见 `docs/mvp/VERIFICATION-1.5.36.md`。
+
 ## [1.5.35] - 2026-12-11
 
 ### Added

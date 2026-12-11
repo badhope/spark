@@ -1,13 +1,13 @@
 import { knowledgeEn, knowledgeZh } from "./i18nKnowledge"
 import { memoryEn, memoryZh } from "./i18nMemory"
-import { autopilotEn, autopilotZh, workbenchEn, workbenchZh } from "./i18nWorkbench"
+import { autopilotEn, autopilotZh, teamsEn, teamsZh, workbenchEn, workbenchZh } from "./i18nWorkbench"
 import { capabilitiesEn, capabilitiesZh } from "./i18nCapabilities"
 import { hooksEn, hooksZh } from "./i18nHooks"
 import { auditEn, auditZh } from "./i18nAudit"
 import { deliveryEn, deliveryZh } from "./i18nDelivery"
 export type Lang = "zh" | "en"
 const dict = {
-  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...autopilotZh, ...capabilitiesZh, ...hooksZh, ...auditZh, ...deliveryZh,
+  zh: { ...knowledgeZh, ...memoryZh, ...workbenchZh, ...autopilotZh, ...teamsZh, ...capabilitiesZh, ...hooksZh, ...auditZh, ...deliveryZh,
     "tab.model": "模型",
     "tab.agent": "Agent",
     "tab.security": "权限",
@@ -803,7 +803,7 @@ const dict = {
     "tool.truncated": "（截断 {n} 字符）",
   },
 
-  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...autopilotEn, ...capabilitiesEn, ...hooksEn, ...auditEn, ...deliveryEn,
+  en: { ...knowledgeEn, ...memoryEn, ...workbenchEn, ...autopilotEn, ...teamsEn, ...capabilitiesEn, ...hooksEn, ...auditEn, ...deliveryEn,
     "tab.model": "Model",
     "tab.agent": "Agent",
     "tab.security": "Security",

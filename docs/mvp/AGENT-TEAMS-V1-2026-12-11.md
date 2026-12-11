@@ -77,7 +77,7 @@
 - `tests/test_teams.py`：14 项，覆盖参数校验、未知 agent、prompt 注入、账本路径穿越、并行真实工具路径、sequential 摘要交接、schema/policy 暴露。
 - 定向回归：`test_teams.py + test_p1_04_declsubagent.py + test_polish_round2.py + test_p1_capabilities.py` 共 83 passed。
 - 前端：`check:i18n` 1039 keys、`tsc -b`、`vite build` 通过；`team` 与 `task` 共用子代理卡，团队结果按成员展示。
-- 全量非 UI 与生产验证见 `VERIFICATION-1.5.35.md`。
+- 全量非 UI 与生产验证见 `VERIFICATION-1.5.35.md`；账本视图见 `AGENT-TEAMS-LEDGER-2026-12-11.md`。
 
 ## 已知边界（不在 v1）
 
@@ -85,7 +85,7 @@
 - 没有 `team` 清单文件或团队模板市场；成员在调用参数里内联。
 - 没有团队级独立预算/模型池；成员继承父配置，声明式 agent 可各自覆盖 model。
 - 没有 Team Canvas 可视化编排；先保证协议和账本可审计。
-- 账本没有 HTTP 列表/详情接口；当前通过工具结果路径和文件审计。
+- 账本 HTTP 列表/详情已在 1.5.36 补齐：`GET /api/teams[?id=]` + 工作台“团队”页；仍不支持实时团队查看、取消或重跑。
 
 ## 真实模型冒烟
 

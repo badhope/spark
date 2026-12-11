@@ -1298,6 +1298,11 @@ def build_handler_class(html: str):
 
                 handle_autopilot_runs(self)
                 return
+            if path == "/api/teams":
+                from spark.web._handlers_teams import handle_teams
+
+                handle_teams(self)
+                return
             if path == "/api/fs/tree":
                 query = parse_qs(urlparse(self.path).query)
                 rel = (query.get("path", [""])[0] or "").strip()

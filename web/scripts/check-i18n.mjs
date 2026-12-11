@@ -45,6 +45,7 @@ const EXTRA_DICTS = [
   [MEMORY_I18N, "memoryZh", "memoryEn"],
   [WORKBENCH_I18N, "workbenchZh", "workbenchEn"],
   [WORKBENCH_I18N, "autopilotZh", "autopilotEn"],
+  [WORKBENCH_I18N, "teamsZh", "teamsEn"],
   [CAPABILITIES_I18N, "capabilitiesZh", "capabilitiesEn"],
   [HOOKS_I18N, "hooksZh", "hooksEn"],
   [AUDIT_I18N, "auditZh", "auditEn"],
