@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spark-agent"
-version = "1.5.36"
+version = "1.5.37"
 description = "Browser-native, cross-platform, source-available AI coding application with auditable guardrails"
 readme = "README.md"
 license = { text = "PolyForm-Noncommercial-1.0.0" }
@@ -168,7 +168,7 @@ spark = "spark.entrypoint:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-spark = ["prompts/*.md", "web/*.html", "web/dist/*", "web/dist/assets/*", "evals/data/*.json", "control/policies/*"]
+spark = ["prompts/*.md", "web/*.html", "web/dist/*", "web/dist/assets/*", "evals/data/*.json", "evals/scorecards/*.json", "control/policies/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

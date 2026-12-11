@@ -43,7 +43,7 @@ Spark 的检查点、队列、租约已经是地基，缺的是 worker 协议和
 
 ### E. 真实评测与轨迹回放
 
-现有 `spark.evals` 主要是 MockProvider 剧本，验证的是 harness 与解析器，不是模型在真实仓库的 pass@1。第三方基准是脚本级证据，还没有进入每次发布的回归门禁；也没有轨迹回放、失败聚类、按模型/仓库切分的分数卡。
+现有 `spark.evals` 主要是 MockProvider 剧本，验证的是 harness 与解析器，不是模型在真实仓库的 pass@1。第三方基准是脚本级证据，还没有进入每次发布的回归门禁；1.5.37 已补分数卡 API/工作台和当前会话轨迹回放，但团队矩阵与发布门禁仍未完成。
 
 这会让“Agent 变强了没有”只能靠个案判断，无法像大厂一样用评测驱动发布。
 
@@ -73,6 +73,7 @@ Linux 的 bwrap 可用，Windows 只有 Job Object、macOS 是 sandbox-exec 的�
 5. 观测：`team_start/team_end` + 带 `team_id` 的 `subtask_*`；Web 端复用子代理卡，按成员展示摘要。
 6. 验收：先完成协议级测试与并行/顺序真实工具路径；3 个真实仓库任务（前后端拆分、测试补齐、跨模块重构）的 pass@1、人工介入、token、失败恢复，作为下一轮评测闭环的输入，不能拿 mock 测试冒充。
 7. 1.5.36 补齐只读账本查看：`GET /api/teams[?id=]` 投影 `.spark/teams/*.json`，工作台新增“团队”页；实现见 `docs/mvp/AGENT-TEAMS-LEDGER-2026-12-11.md`。
+8. 1.5.37 把真实长任务报告聚合成 `GET /api/evals` 分数卡，并在工作台“证据”页接入评测卡与 turn 级轨迹回放；实现见 `docs/mvp/EVAL-EVIDENCE-2026-12-11.md`。团队矩阵与发布门禁仍待下一块。
 
 ## 5. 结论
 

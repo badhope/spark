@@ -26,6 +26,7 @@ const I18N = path.join(SRC, "i18n.ts")
 const KNOWLEDGE_I18N = path.join(SRC, "i18nKnowledge.ts")
 const MEMORY_I18N = path.join(SRC, "i18nMemory.ts")
 const WORKBENCH_I18N = path.join(SRC, "i18nWorkbench.ts")
+const EVIDENCE_I18N = path.join(SRC, "i18nEvidence.ts")
 const CAPABILITIES_I18N = path.join(SRC, "i18nCapabilities.ts")
 const HOOKS_I18N = path.join(SRC, "i18nHooks.ts")
 const AUDIT_I18N = path.join(SRC, "i18nAudit.ts")
@@ -35,6 +36,7 @@ const DICTIONARY_FILES = new Set([
   KNOWLEDGE_I18N,
   MEMORY_I18N,
   WORKBENCH_I18N,
+  EVIDENCE_I18N,
   CAPABILITIES_I18N,
   HOOKS_I18N,
   AUDIT_I18N,
@@ -46,6 +48,7 @@ const EXTRA_DICTS = [
   [WORKBENCH_I18N, "workbenchZh", "workbenchEn"],
   [WORKBENCH_I18N, "autopilotZh", "autopilotEn"],
   [WORKBENCH_I18N, "teamsZh", "teamsEn"],
+  [EVIDENCE_I18N, "evidenceZh", "evidenceEn"],
   [CAPABILITIES_I18N, "capabilitiesZh", "capabilitiesEn"],
   [HOOKS_I18N, "hooksZh", "hooksEn"],
   [AUDIT_I18N, "auditZh", "auditEn"],

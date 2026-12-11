@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { fetchFsTree, type FsEntry } from "../api"
 import { ChangesPanel } from "./ChangesPanel"
-import { IconArchive, IconChevronRight, IconCommand, IconFile, IconFileDiff, IconFolder, IconGlobe, IconLayers, IconRefresh, IconSearch, IconTerminal, IconX } from "./icons"
+import { IconArchive, IconChevronRight, IconCommand, IconFile, IconFileDiff, IconFolder, IconGlobe, IconHistory, IconLayers, IconRefresh, IconSearch, IconTerminal, IconX } from "./icons"
 import { cls } from "./ui"
 import { t } from "../i18n"
 import CodePanel from "./CodePanel"
@@ -9,6 +9,7 @@ import RunPanel from "./RunPanel"
 import DeliveryPanel from "./DeliveryPanel"
 import AutopilotPanel from "./AutopilotPanel"
 import TeamsPanel from "./TeamsPanel"
+import EvidencePanel from "./EvidencePanel"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { MVP_WORKBENCH_TABS } from "../mvp"
@@ -128,7 +129,7 @@ export const RightPanel = () => {
         aria-label={t("rightPanel.title", lang)}
         className={cls(
           "fixed inset-y-0 right-0 z-40 flex w-[min(92vw,380px)] shrink-0 flex-col border-l border-line bg-panel shadow-2xl lg:static lg:z-auto",
-          tab === "terminal" || tab === "code" || tab === "run" || tab === "delivery" || tab === "autopilot" || tab === "teams" ? "lg:w-[500px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
+          tab === "terminal" || tab === "code" || tab === "run" || tab === "delivery" || tab === "autopilot" || tab === "teams" ? "lg:w-[500px]" : tab === "evidence" ? "lg:w-[600px]" : tab === "browser" ? "lg:w-[560px]" : "lg:w-[340px]",
           "lg:shadow-none",
         )}
       >
@@ -147,6 +148,7 @@ export const RightPanel = () => {
               ["delivery", "workbench.delivery", <IconArchive key="d" size={13} />],
               ["autopilot", "workbench.autopilot", <IconRefresh key="a" size={13} />],
               ["teams", "workbench.teams", <IconLayers key="m" size={13} />],
+              ["evidence", "workbench.evidence", <IconHistory key="e" size={13} />],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -281,6 +283,8 @@ export const RightPanel = () => {
       {tab === "autopilot" && <AutopilotPanel active />}
 
       {tab === "teams" && <TeamsPanel active />}
+
+      {tab === "evidence" && <EvidencePanel active />}
 
       {tab === "changes" && <ChangesPanel active />}
 

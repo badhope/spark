@@ -1303,6 +1303,11 @@ def build_handler_class(html: str):
 
                 handle_teams(self)
                 return
+            if path == "/api/evals":
+                from spark.web._handlers_evals import handle_evals
+
+                handle_evals(self)
+                return
             if path == "/api/fs/tree":
                 query = parse_qs(urlparse(self.path).query)
                 rel = (query.get("path", [""])[0] or "").strip()

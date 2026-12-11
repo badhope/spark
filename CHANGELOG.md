@@ -3,6 +3,21 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.37] - 2026-12-11
+
+### Added
+
+- 新增只读评测分数卡 API：`GET /api/evals` 列表、`GET /api/evals?id=<id>` 详情；内置 3 个真实长任务 + kill -9 恢复的分数卡，用户可在 `.spark/evals` 覆盖。
+- 分数卡记录 pass@1、逐任务工具调用/改动文件/耗时/token、人工介入、失败分类和恢复证据；不把 Mock 结果或重试后通过算作模型能力。
+- 右侧工作台新增“证据”页：评测卡表格 + 当前会话轨迹回放；轨迹展示 prompt、usage、工具参数/结果、审批、错误与最终文本。
+- 新增 `scripts/build_eval_scorecard.py`，从 `run_autopilot_bench.py` 的 `report.json` 可重复生成分数卡。
+
+### Tests
+
+- `tests/test_routes_sweep.py::test_eval_scorecard_view_http`：列表、详情、pass@1、恢复证据、坏文件跳过、非法/缺失 id。
+- 前端 `check:i18n` 1093 keys、`tsc -b`、`vite build` 通过。
+- 非 UI 全量：2138 passed、17 skipped、171 deselected，715.90s；生产验证见 `docs/mvp/VERIFICATION-1.5.37.md`。
+
 ## [1.5.36] - 2026-12-11
 
 ### Added

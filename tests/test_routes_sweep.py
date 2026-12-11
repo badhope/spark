@@ -742,6 +742,37 @@ def test_team_ledger_view_http(web) -> None:
     assert status == 404
 
 
+def test_eval_scorecard_view_http(web) -> None:
+    """Built-in scorecards are listed, detailed and isolated from bad files."""
+    base, state, _ = web
+    status, listed = _request(base, "/api/evals")
+    assert status == 200
+    ids = {row["id"] for row in listed["scorecards"]}
+    assert "longtask-agents-a1-20261211" in ids
+    row = next(row for row in listed["scorecards"] if row["id"] == "longtask-agents-a1-20261211")
+    assert row["pass_at_1"] == 1.0
+    assert row["passed"] == 3 and row["total"] == 3
+    assert row["recovery_ok"] is True
+
+    status, detail = _request(base, "/api/evals?id=longtask-agents-a1-20261211")
+    assert status == 200
+    card = detail["scorecard"]
+    assert len(card["tasks"]) == 3
+    assert all(task["passed"] for task in card["tasks"])
+    assert card["recovery"]["recovered_interruptions"] == 1
+
+    user_root = Path(state.workdir) / ".spark" / "evals"
+    user_root.mkdir(parents=True, exist_ok=True)
+    (user_root / "broken.json").write_text("{broken", encoding="utf-8")
+    status, listed = _request(base, "/api/evals")
+    assert status == 200 and len(listed["scorecards"]) == 1
+
+    status, _ = _request(base, "/api/evals?id=../route.db")
+    assert status == 400
+    status, _ = _request(base, "/api/evals?id=missing-scorecard")
+    assert status == 404
+
+
 def test_autopilot_pid_probe_does_not_signal_self() -> None:
     """The live badge must not turn a status read into a signal."""
     import os

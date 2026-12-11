@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "longtask-agents-a1-20261211",
+  "label": "Autopilot 长任务 · Agents-A1",
+  "mode": "autopilot",
+  "model": "Agents-A1",
+  "generated_at": "2026-12-11T00:00:00+00:00",
+  "source": "docs/mvp/artifacts/longtask",
+  "pass_at_1": 1.0,
+  "passed": 3,
+  "total": 3,
+  "interventions": 0,
+  "intervention_source": "full-auto; no approval prompts recorded",
+  "tasks": [
+    {
+      "id": "shop-refactor",
+      "kind": "cross-module refactor",
+      "passed": true,
+      "status": "passed",
+      "turns": 2,
+      "tool_calls": 22,
+      "changed_files": 5,
+      "seconds": 81.4,
+      "input_tokens": 104154,
+      "output_tokens": 845,
+      "total_tokens": 107650,
+      "cost_usd": null,
+      "failure_class": "",
+      "tests_changed": []
+    },
+    {
+      "id": "ledger-normalize",
+      "kind": "shared parser consolidation",
+      "passed": true,
+      "status": "passed",
+      "turns": 2,
+      "tool_calls": 28,
+      "changed_files": 5,
+      "seconds": 125.5,
+      "input_tokens": 160138,
+      "output_tokens": 613,
+      "total_tokens": 164720,
+      "cost_usd": null,
+      "failure_class": "",
+      "tests_changed": []
+    },
+    {
+      "id": "textcase-refactor",
+      "kind": "multi-caller refactor",
+      "passed": true,
+      "status": "passed",
+      "turns": 2,
+      "tool_calls": 30,
+      "changed_files": 6,
+      "seconds": 135.7,
+      "input_tokens": 144566,
+      "output_tokens": 1170,
+      "total_tokens": 149079,
+      "cost_usd": null,
+      "failure_class": "",
+      "tests_changed": []
+    }
+  ],
+  "total_input_tokens": 408858,
+  "total_output_tokens": 2628,
+  "cost_usd": null,
+  "recovery": {
+    "task": "shop-refactor-kill9",
+    "passed": true,
+    "recovered_interruptions": 1,
+    "tool_calls": 18,
+    "changed_files": 5,
+    "seconds": 84.9,
+    "input_tokens": 90627,
+    "output_tokens": 1247
+  },
+  "failure_clusters": [],
+  "known_issues": [
+    "3 个独立夹具不是第三方开源仓库，未覆盖依赖安装、lockfile 和复杂 CI。",
+    "一次真实运行遇到模型网关 503，恢复后通过；pass@1 不把重试后通过算作首次成功。",
+    "Agents-A1 当前成本回执不可用，token 已记录，美元对账仍缺。"
+  ]
+}
