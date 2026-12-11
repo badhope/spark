@@ -27,7 +27,7 @@
 - `tests/test_routes_sweep.py::test_eval_scorecard_view_http`：现在校验内置 long-task 与 team-pilot 两张卡；通过。
 - 前端 `check:i18n`、`tsc -b`、`vite build` 通过（版本 1.5.38，入口 `assets/index-al0xrHLh.js`）。
 - 全量非 UI：**2140 passed、17 skipped、172 deselected、3 warnings，697.38s**。
-- 生产部署：**待补**。
+- 生产部署：**已完成**。Ops 作业 `1796978365385`，时间戳 `20261211-163924`；`/api/status` 返回 `version=1.5.38`、`model=Agents-A1`；前端入口 `assets/index-al0xrHLh.js`；`/api/evals` 返回 long-task 与 team-pilot 两张卡，团队卡详情 3/3、3 个 task 的 team_id/工具数/token 与报告一致。
 
 ## 质量门禁备注
 
