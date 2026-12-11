@@ -21,9 +21,13 @@
 
 - `PYTHONPATH=src python -m pytest -q tests/test_teams.py tests/test_routes_sweep.py` → **79 passed**（46.43s）。
 - `tests/test_routes_sweep.py::test_team_ledger_view_http` 覆盖列表、详情、部分成功、usage 合计、损坏账本跳过、路径穿越 400、缺失 404。
-- 前端 `npm run check:i18n` → 1060 keys aligned、982 t() calls、无硬编码中文；`npx tsc -b` 通过；`npm run build` 通过，入口 `assets/index-VWnyI27O.js`。
+- 前端 `npm run check:i18n` → 1060 keys aligned、982 t() calls、无硬编码中文；`npx tsc -b` 通过；`npm run build` 通过，入口 `assets/index-B6HRKF6q.js`。
 - 全量非 UI：`PYTHONPATH=src python -m pytest -q -k "not ui"` → **2137 passed、17 skipped、171 deselected、3 warnings，605.11s**。
-- 生产部署：**待补**。
+- 生产部署：Ops 作业 `1796970677539` 成功，时间戳 `20261211-143116`，`bash scripts/deploy-ops.sh` 返回 `deployed: https://spark.badhope.top/`。
+- 容器内管理员会话验证 `/api/status`：`version=1.5.36`、`model=Agents-A1`、`workdir=/workspace`。
+- `/api/capabilities`：`tool=83, skill=9, mcp=0`，工具列表含 `task` 与 `team`。
+- `/api/teams`：空列表返回 `200 {"teams":[]}`；`id=000000000000` 返回 `404 team not found`；`id=../x` 返回 `400 invalid team id`。
+- 生产入口 `assets/index-B6HRKF6q.js`，资源可检出 `workbench.teams`、`团队账本` 与 `1.5.36`。
 
 ## 质量门禁备注
 
