@@ -31,6 +31,7 @@
 - 容器内登录后 `/api/status`：`version=1.5.41`、`model=Agents-A1`、`workdir=/workspace`。
 - `/api/config` 的 `memory`：`enabled=True`、`auto_extract=True`、`procedure_enabled=True`、`retention_days=180`。
 - `/api/memory` 实测可新增 `type=procedure` 条目，返回 `scope=workspace:workspace:c52ddf6553`，列表回读 `type=procedure`，删除后不再出现；临时条目已清理，生产库回到 18 条（9 preference / 7 project / 2 lesson）。
+- 代码托管：Gitee / GitCode `main` 已同步到 `05a551e`；GitHub `main` 仍为 `d348296`。当前环境可用的 GitHub 令牌属主为 `Morningstar202604` / `X33834`，对 `badhope/spark` 只有读权限；`badhope` PAT 已失效。没有把“三端同步”写成已完成，需补一枚有 `badhope/spark` 写权限的 PAT 后重推。
 - 设置页截图：
   - `spark-procedure-1.5.41.png`：长期记忆页新增“程序性记忆”开关及说明。
   - `spark-procedure-list-1.5.41.png`：记忆条目区显示“流程卡”类型、临时流程卡样例与删除入口；截图后临时条目已通过 API 删除。
