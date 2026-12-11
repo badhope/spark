@@ -260,7 +260,7 @@ def _memory_updates(memory_in: Any) -> tuple[dict[str, Any], str | None]:
     try:
         if "enabled" in memory_in:
             updates["enabled"] = bool(memory_in["enabled"])
-        for key in ("top_k", "capacity"):
+        for key in ("top_k", "capacity", "retention_days"):
             if key in memory_in:
                 updates[key] = int(memory_in[key])
         if "embedding_model" in memory_in:

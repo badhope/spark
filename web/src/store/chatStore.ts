@@ -23,6 +23,8 @@ export interface SubtaskTrace {
   /** 子任务开始时间与耗时（subtask_trace 到达时冻结）。 */
   startedAt?: number
   durationMs?: number
+  /** 子调用失败后安全重试的信息（subtask_retry）。 */
+  retry?: { attempt: number; fromModel?: string; toModel?: string; reason?: string }
 }
 
 export interface ToolCallState {
@@ -786,6 +788,33 @@ export const useChatStore = create<ChatState>((set, get) => ({
                               durationMs: s.startedAt ? Math.max(0, Date.now() - s.startedAt) : undefined,
                             }
                           : s,
+                      ),
+                    },
+                  }
+                : seg,
+            ),
+          }))
+          break
+        }
+        case "subtask_retry": {
+          flush()
+          const idx = ev.data?.index ?? 0
+          const retry = {
+            attempt: Number(ev.data?.attempt ?? 2),
+            fromModel: typeof ev.data?.from_model === "string" ? ev.data.from_model : "",
+            toModel: typeof ev.data?.to_model === "string" ? ev.data.to_model : "",
+            reason: String(ev.data?.reason ?? ev.text ?? ""),
+          }
+          patchLast((it) => ({
+            ...it,
+            segments: it.segments.map((seg) =>
+              seg.kind === "tool" && isSubagentTool(seg.tool.name)
+                ? {
+                    ...seg,
+                    tool: {
+                      ...seg.tool,
+                      subtasks: (seg.tool.subtasks ?? []).map((sub) =>
+                        sub.index === idx ? { ...sub, retry } : sub,
                       ),
                     },
                   }

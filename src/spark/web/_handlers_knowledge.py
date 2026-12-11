@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from spark.memory.store import GLOBAL_SCOPE, workspace_scope
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 from spark.web.utils import _safe_agents_md_name
@@ -59,8 +60,17 @@ def _handle_memory(handler: HandlerBase, body: dict) -> None:
             importance = float(body.get("importance", 8))
         except (TypeError, ValueError):
             importance = 8.0
-        mid = state.memory.add_manual(content, mtype, importance)
-        handler._json(200, {"ok": True, "id": mid, "stats": state.memory.stats()})
+        requested_scope = str(body.get("scope") or "current").strip()
+        scope = (
+            GLOBAL_SCOPE
+            if requested_scope == "global"
+            else workspace_scope(state.workdir)
+        )
+        mid = state.memory.add_manual(content, mtype, importance, scope=scope)
+        handler._json(
+            200,
+            {"ok": True, "id": mid, "scope": scope, "stats": state.memory.stats()},
+        )
         return
     if action == "delete":
         mem_id = body.get("id")

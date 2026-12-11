@@ -332,6 +332,7 @@ class ToolRunnerMixin:
             "subtask_end",
             "subtask_progress",
             "subtask_trace",
+            "subtask_retry",
         }
     )
 

@@ -18,7 +18,7 @@ from spark.memory.extractor import (
     resolve_operations,
 )
 from spark.memory.llm import embed_texts
-from spark.memory.store import MemoryRow, MemoryStore
+from spark.memory.store import GLOBAL_SCOPE, MemoryRow, MemoryStore
 
 EXPLICIT_RE = re.compile(r"记住|请记|remember|memorize|keep in mind", re.IGNORECASE)
 
@@ -159,11 +159,16 @@ class MemoryService:
     # ---------- retrieval ----------
 
     def search(
-        self, query: str, top_k: int | None = None
+        self,
+        query: str,
+        top_k: int | None = None,
+        scopes: tuple[str, ...] | list[str] | None = None,
     ) -> list[tuple[MemoryRow, float]]:
         vecs = self._embed([query])
         q_emb = vecs[0] if vecs else None
-        hits = self.store.search(query, top_k=top_k, query_embedding=q_emb)
+        hits = self.store.search(
+            query, top_k=top_k, query_embedding=q_emb, scopes=scopes
+        )
         return self._maybe_rerank(query, hits, top_k)
 
     def _maybe_rerank(
@@ -224,11 +229,19 @@ class MemoryService:
             logger.warning("加载 reranker %s 失败，跳过重排", model_name)
             return None
 
-    def retrieve_context(self, query: str, top_k: int | None = None) -> str | None:
+    def retrieve_context(
+        self,
+        query: str,
+        top_k: int | None = None,
+        scope: str | None = None,
+    ) -> str | None:
         if not self.cfg.memory.enabled:
             return None
+        # A workspace sees its own memories plus explicit global preferences;
+        # it never sees another workspace's project memory.
+        scopes = (scope, GLOBAL_SCOPE) if scope else None
         with self._lock:
-            hits = self.search(query, top_k=top_k)
+            hits = self.search(query, top_k=top_k, scopes=scopes)
             if not hits:
                 return None
             lines = []
@@ -246,6 +259,7 @@ class MemoryService:
         assistant_text: str,
         tool_summary: str,
         session_id: str,
+        scope: str = GLOBAL_SCOPE,
     ) -> dict:
         if (
             not self.cfg.memory.enabled
@@ -265,7 +279,7 @@ class MemoryService:
             return {"extracted": 0, "ops": [], "conflicts": []}
 
         with self._lock:
-            similar = self._similar_lookup(candidates)
+            similar = self._similar_lookup(candidates, scope)
             target_versions = self._target_versions(similar)
             ops, resolve_error = self._resolve_ops(candidates, similar)
             if resolve_error:
@@ -277,7 +291,7 @@ class MemoryService:
                 }
             vec_map = self._embed_texts(ops)
             applied, conflicts, archived = self._apply_operations(
-                ops, target_versions, vec_map, session_id
+                ops, target_versions, vec_map, session_id, scope
             )
         return {
             "extracted": len(candidates),
@@ -303,11 +317,13 @@ class MemoryService:
         return list(candidates), ""
 
     def _similar_lookup(
-        self, candidates: list
+        self, candidates: list, scope: str = GLOBAL_SCOPE
     ) -> dict[int, list[tuple[MemoryRow, float]]]:
         similar: dict[int, list[tuple[MemoryRow, float]]] = {}
         for i, cand in enumerate(candidates):
-            similar[i] = self.search(cand.content, top_k=3)
+            # Consolidation is intentionally scope-exact: a project memory must
+            # not rewrite a global preference just because the text is similar.
+            similar[i] = self.search(cand.content, top_k=3, scopes=(scope,))
         return similar
 
     @staticmethod
@@ -355,6 +371,7 @@ class MemoryService:
         target_versions: dict[int, MemoryRow],
         vec_map: dict[str, list[float]],
         session_id: str,
+        scope: str = GLOBAL_SCOPE,
     ) -> tuple[list[dict], dict | None]:
         """应用单条 ADD/UPDATE，返回 (applied 条目列表, 冲突记录或 None)。
 
@@ -399,8 +416,16 @@ class MemoryService:
             if (op.content in vec_map or safe_content in vec_map)
             else None,
             source_session=session_id,
+            scope=scope,
         )
-        applied = [{"action": "ADD", "id": memory_id, "content": safe_content}]
+        applied = [
+            {
+                "action": "ADD",
+                "id": memory_id,
+                "content": safe_content,
+                "scope": scope,
+            }
+        ]
         if conflict is not None:
             conflict["fallback_id"] = memory_id
         return applied, conflict
@@ -411,6 +436,7 @@ class MemoryService:
         target_versions: dict[int, MemoryRow],
         vec_map: dict[str, list[float]],
         session_id: str,
+        scope: str = GLOBAL_SCOPE,
     ) -> tuple[list[dict], list[dict], int]:
         applied: list[dict] = []
         conflicts: list[dict] = []
@@ -421,18 +447,20 @@ class MemoryService:
                 if op.action == "UPDATE" and not op.target_id:
                     continue
                 entries, conflict = self._apply_operation(
-                    op, target_versions, vec_map, session_id
+                    op, target_versions, vec_map, session_id, scope
                 )
                 applied.extend(entries)
                 if conflict is not None:
                     conflicts.append(conflict)
-            archived = self.store.enforce_capacity()
+            archived = self.store.enforce_capacity(scopes=(scope,))
         return applied, conflicts, archived
 
     # ---------- optimization ----------
 
-    def _similarity_clusters(self) -> list[list[MemoryRow]]:
-        rows = self.store.all_active()
+    def _similarity_clusters(
+        self, scopes: tuple[str, ...] | list[str] | None = None
+    ) -> list[list[MemoryRow]]:
+        rows = self.store.all_active(scopes=scopes)
         token_sets = [set(r.keywords.split()) for r in rows]
         emb_map = {i: r.embedding for i, r in enumerate(rows) if r.embedding}
         union = _UnionFind(len(rows))
@@ -445,7 +473,9 @@ class MemoryService:
         for i in range(len(rows)):
             groups.setdefault(union.find(i), []).append(i)
         return [[rows[i] for i in idxs] for idxs in groups.values() if len(idxs) >= 2]
-    def optimize(self) -> dict:
+    def optimize(
+        self, scopes: tuple[str, ...] | list[str] | None = None
+    ) -> dict:
         report: dict = {"consolidated_groups": 0, "archived": 0, "errors": []}
         if not self.cfg.memory.enabled:
             report["error"] = "memory disabled"
@@ -453,7 +483,7 @@ class MemoryService:
         with self._lock:
             llm_ok = self._llm_ready()
             if llm_ok:
-                clusters = self._similarity_clusters()[:25]
+                clusters = self._similarity_clusters(scopes)[:25]
                 p = self.cfg.provider
                 for cluster in clusters:
                     contents = [r.content for r in cluster]
@@ -482,18 +512,23 @@ class MemoryService:
                         embedding_model=self.cfg.memory.embedding_model
                         if vecs
                         else None,
+                        scope=cluster[0].scope,
                     )
                     for row in cluster:
                         self.store.archive(row.id)
                     report["consolidated_groups"] += 1
-            report["archived"] = self.store.enforce_capacity()
-            report["stats"] = self.store.stats()
+            report["archived"] = self.store.enforce_capacity(scopes=scopes)
+            report["stats"] = self.store.stats(scopes=scopes)
         return report
 
     # ---------- management ----------
 
     def add_manual(
-        self, content: str, type: str = "general", importance: float = 8.0
+        self,
+        content: str,
+        type: str = "general",
+        importance: float = 8.0,
+        scope: str = GLOBAL_SCOPE,
     ) -> int:
         content = redact_secrets(content)
         vecs = self._embed([content])
@@ -505,19 +540,24 @@ class MemoryService:
                 embedding=vecs[0] if vecs else None,
                 embedding_model=self.cfg.memory.embedding_model if vecs else None,
                 source_session=None,
+                scope=scope,
             )
 
     def delete(self, memory_id: int) -> None:
         with self._lock:
             self.store.delete(memory_id)
 
-    def list_memories(self, limit: int = 200) -> list[dict]:
+    def list_memories(
+        self,
+        limit: int = 200,
+        scopes: tuple[str, ...] | list[str] | None = None,
+    ) -> list[dict]:
         with self._lock:
-            return [r.to_dict() for r in self.store.list_all(limit)]
+            return [r.to_dict() for r in self.store.list_all(limit, scopes=scopes)]
 
-    def stats(self) -> dict:
+    def stats(self, scopes: tuple[str, ...] | list[str] | None = None) -> dict:
         with self._lock:
-            stats = self.store.stats()
+            stats = self.store.stats(scopes=scopes)
         stats["embedding_available"] = self.embedding_available
         stats["embedding_model"] = self.cfg.memory.embedding_model
         stats["capacity"] = self.cfg.memory.capacity

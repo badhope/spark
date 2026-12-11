@@ -1,6 +1,6 @@
 # 竞品功能对比：spark vs Qoder / ZCode / opencode / Codex CLI
 
-> 调研日期：2026-10-14；**spark 侧复测 2026-11-23（第九轮）：功能真实性整改后重校——归档/恢复已落地（v6 + API + Web 分组）、插件签名升级为 manifest+代码包摘要并拒绝篡改包、Claude skills/commands 兼容、TUI `/editor`//`/vim` 可达、OTel 增补 approval/workflow/step span；Goal 已加同流自动续跑（默认 2 回合、失败熔断）、队列已加每日完成配额；Goal 跨重启改为“可见 + 一键续跑”、队列成本额度/多 worker 已落地、Composer 基础 Vim 键位已落地；完整 Tab 补全仍按门禁后置**（逐项 grep 代码并实跑验证，
+> 调研日期：2026-10-14；**spark 侧复测 2026-12-12（1.5.40）：功能真实性整改后重校——归档/恢复已落地（v6 + API + Web 分组）、插件签名升级为 manifest+代码包摘要并拒绝篡改包、Claude skills/commands 兼容、TUI `/editor`//`/vim` 可达、OTel 增补 approval/workflow/step span；Goal 已加同流自动续跑（默认 2 回合、失败熔断）、队列已加每日完成配额；Goal 跨重启改为“可见 + 一键续跑”、队列成本额度/多 worker 已落地、Composer 基础 Vim 键位已落地；完整 Tab 补全仍按门禁后置**（逐项 grep 代码并实跑验证，
 > 见 `docs/reviews/2026-10-22-full-audit.md` 与 `docs/reviews/2026-11-22-matrix-audit.md`）。竞品侧仍为公开文档/仓库声明。
 > 目的：给出 spark 与主流 AI 编程 agent 的功能差距矩阵，服务于后续路线规划。
 > 标注：✅ 已有 ｜ ⚠️ 部分/不完整 ｜ ❌ 缺失。
@@ -12,7 +12,7 @@
 
 | 产品 | 开发商 | 形态 | 开源 | 模型策略 |
 |---|---|---|---|---|
-| **spark** | badhope（本仓库） | TUI + Web + Desktop(EXE) + CLI + `mcp-serve` + `a2a-serve` + ACP | MIT | BYO（OpenAI 兼容 / Ollama / mock） |
+| **spark** | badhope（本仓库） | TUI + Web + Desktop(EXE) + CLI + `mcp-serve` + `a2a-serve` + ACP + 可选 VS Code 扩展 | PolyForm-Noncommercial-1.0.0 | BYO（OpenAI 兼容 / Ollama / mock） |
 | **Qoder** | 阿里 | VS Code 系 IDE + 独立桌面 App + CLI + Web + Mobile + JetBrains 插件 + Cloud Agents | 闭源 | 订阅 Credits；内置 Qwen/DeepSeek/GLM/Kimi 等 + BYOK |
 | **ZCode** | 智谱 Z.ai | Desktop(Electron) + Web + CLI/TUI + 手机遥控 + 飞书/微信 Bot | Apache-2.0 | GLM 系为主 + 第三方 provider |
 | **opencode** | sst | TUI + Web + 桌面 App + ACP(编辑器协议) | 开源 | models.dev 目录，任意 provider |
@@ -137,7 +137,7 @@
 |---|---|---|
 | 子代理 | ✅ `task`（最多 4 并行）+ 声明式 `.claude/agents` | codex spawn_agent（并发/深度限制/消息板）；opencode general/explore/scout；ZCode subagents（frontmatter 超集）+ workflows |
 | 子代理独立模型 | ✅ `.claude/agents/*.md` 的 `model:` 字段，按声明切 provider | ZCode subagent `model`/`thoughtLevel`；codex `default_subagent_model` |
-| 专业团队编排 | ❌ | Qoder Experts Mode（Lead + 6 专家 + Team Canvas）；ZCode Dynamic Workflows（JS 编排） |
+| 专业团队编排 | 🟡 Teams v1：Lead 分派 + sequential/parallel + 共享账本 + 子调用安全重试/父模型降级；矩阵 7/8。缺 Team Canvas、跨机器 worker 与真实 provider 全绿 | Qoder Experts Mode（Lead + 6 专家 + Team Canvas）；ZCode Dynamic Workflows（JS 编排） |
 | 主 agent 切换 | ✅ `/plan` `/build` 双档（plan-only 只读 ↔ 常规审批，复用审批档案 override） | opencode Tab 切 build/plan；codex `/agents` 指挥中心 |
 | 子会话导航 | ✅ 子代理轨迹卡片带声明名 + 任务描述 + 实时进度（`subtask_start` 事件携带 `agent`/`prompt`，UI 逐卡区分） | opencode 子会话树（leader+方向键）；codex `/subagents` |
 
@@ -160,10 +160,10 @@
 | 快捷键重绑 | ✅（`shortcuts.ts` + 设置→快捷键） | `shortcuts.ts` + 设置→快捷键：7 个动作本地重绑、恢复默认 |
 | 状态栏定制 | ✅ `agent.status_items` 有序项（模型/接口/密钥/审批/访问/目录/会话） | codex `tui.status_line` 有序项；ZCode 命令中心 |
 | 通知/远程 | ✅（`web/remote.py` + `web/web_push.py` + `MobileShell.tsx` / `tests/test_remote_access.py`） | 扫码配对（一次性链接/7 天设备令牌）、LAN/公网入口、Web Push 审批、在线心跳与仅本机审计、390×844 手机首页/固定导航/两步审批/语音输入；缺官方托管 relay |
-| IDE 集成 | ✅ VS Code 原生面板（选区/流式/内联 diff/诊断/跳转）+ Web 工作台内联编辑（预览/哈希守卫/应用）+ Neovim `<leader>si` 选中区桥 + ACP 一键接入 Zed / JetBrains 2025.3+ / Neovim CodeCompanion；JetBrains 原生 inline UI 仍走 `spark inline` External Tool（`ide.py` + `vscode-spark/` + `tests/test_ide_install.py`） | opencode 自动装 VS Code 扩展 + ACP（Zed/JetBrains/neovim）；codex `/ide`；Qoder 本尊是 IDE |
+| IDE 集成 | 🟡 Web 工作台内联编辑（预览/哈希守卫/应用）+ Neovim `<leader>si` 选中区桥 + ACP 一键接入 Zed / JetBrains 2025.3+ / Neovim CodeCompanion；`extensions/vscode` 为可选扩展源码，未做真实 GUI 验收；JetBrains 原生 inline UI 仍走 `spark inline` External Tool | opencode 自动装 VS Code 扩展 + ACP（Zed/JetBrains/neovim）；codex `/ide`；Qoder 本尊是 IDE |
 | Git PR 工作流 | ✅（`pr.py` + `tools/pr_tools.py` / `tests/test_pr.py`） | `pr_context` / `pr_view` / `pr_diff` / `pr_checks` / `pr_review`，`spark pr publish --confirm` 才写评论；GitHub / GitCode / Gitee |
 | 遥测 | 🟡 `otel.py` 已有 turn/tool/approval/workflow/step span；metric（token/延迟）与显式审计 log（审批/工具失败/工作流结束）已走 OTLP gRPC；仍缺 Python logging 全量桥接、HTTP OTLP 与采样/脱敏策略 | codex 全量 OTLP（log/trace/metrics + 审计导出） |
-| 多语言 UI | ✅ 1007 个 zh/en key 完全对齐；`check-i18n` 进 `npm run build`，en 词典无中文、957 个 `t()` 调用可解析、硬编码中文失败；浏览器实测英文主界面与模型设置 0 中文 | ZCode/Qoder 多语言完整 |
+| 多语言 UI | ✅ 1124 个 zh/en key 完全对齐；`check-i18n` 进 `npm run build`，en 词典无中文、1054 个 `t()` 调用可解析、硬编码中文失败；浏览器实测英文主界面与模型设置 0 中文 | ZCode/Qoder 多语言完整 |
 
 ## 11. spark 独有 / 领先项
 

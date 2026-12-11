@@ -326,6 +326,10 @@ class McpBridge:
         self.servers: dict[str, _McpConnection] = {}
         self.errors: list[str] = []
         self.startup_errors: list[str] = []
+        # Per-server call counters are mutated only on the bridge loop; status
+        # readers get a plain snapshot. No lock is needed for the counters
+        # because every mutation stays on one event loop.
+        self._runtime: dict[str, dict[str, Any]] = {}
         self._registry: ToolRegistry | None = None
         self._sampling_handler: Any = None
         # The SDK binds stdio streams and session tasks to the loop that opened
@@ -568,6 +572,7 @@ class McpBridge:
                     )
                 conn.tools = kept
             self.servers[cfg.name] = conn
+            self._ensure_runtime(cfg.name, cfg)
         self.register_into(registry)
         for name, conn in self.servers.items():
             _audit(
@@ -593,6 +598,103 @@ class McpBridge:
                 )
 
         return on_message
+
+    def _ensure_runtime(self, name: str, cfg: McpServerConfig) -> dict[str, Any]:
+        state = self._runtime.get(name)
+        if state is None:
+            state = {
+                "calls": 0,
+                "failures": 0,
+                "denied": 0,
+                "consecutive_failures": 0,
+                "open_until": 0.0,
+                "recent_calls": [],
+                "last_error": "",
+            }
+            self._runtime[name] = state
+        state["quota"] = int(getattr(cfg, "max_calls_per_minute", 0) or 0)
+        state["failure_threshold"] = int(getattr(cfg, "failure_threshold", 5) or 1)
+        state["cooldown_sec"] = int(getattr(cfg, "cooldown_sec", 30) or 1)
+        return state
+
+    def _gate_server(self, name: str, cfg: McpServerConfig) -> tuple[bool, dict[str, Any]]:
+        """Return (allowed, detail); circuit and rolling-minute quota live here."""
+        state = self._ensure_runtime(name, cfg)
+        now = time.time()
+        open_until = float(state.get("open_until") or 0.0)
+        if open_until > now:
+            state["denied"] += 1
+            return False, {
+                "code": "mcp_circuit_open",
+                "retry_after_sec": round(open_until - now, 1),
+                "error": (
+                    f"MCP server {name} is temporarily suspended after repeated "
+                    f"failures; retry in {round(open_until - now, 1)}s"
+                ),
+            }
+        quota = int(state.get("quota") or 0)
+        recent = [
+            ts for ts in list(state.get("recent_calls") or [])
+            if isinstance(ts, (int, float)) and now - float(ts) < 60.0
+        ]
+        state["recent_calls"] = recent
+        if quota > 0 and len(recent) >= quota:
+            state["denied"] += 1
+            retry_after = max(0.1, 60.0 - (now - float(recent[0])))
+            return False, {
+                "code": "mcp_rate_limited",
+                "retry_after_sec": round(retry_after, 1),
+                "error": (
+                    f"MCP server {name} exceeded {quota} calls/minute; "
+                    f"retry in {round(retry_after, 1)}s"
+                ),
+            }
+        recent.append(now)
+        state["recent_calls"] = recent
+        return True, {}
+
+    def _record_result(self, name: str, cfg: McpServerConfig, result: ToolResult) -> None:
+        state = self._ensure_runtime(name, cfg)
+        state["calls"] += 1
+        if result.ok:
+            state["consecutive_failures"] = 0
+            return
+        state["failures"] += 1
+        state["consecutive_failures"] = int(state.get("consecutive_failures") or 0) + 1
+        state["last_error"] = str((result.payload or {}).get("error") or "")[:300]
+        threshold = int(state.get("failure_threshold") or 5)
+        if state["consecutive_failures"] >= threshold:
+            state["open_until"] = time.time() + int(state.get("cooldown_sec") or 30)
+            _audit(
+                "mcp_server_circuit_open",
+                server=name,
+                failures=state["consecutive_failures"],
+                cooldown_sec=state.get("cooldown_sec"),
+            )
+
+    def runtime_snapshot(self) -> dict[str, dict[str, Any]]:
+        """Read-only counters for the settings/status surface."""
+        now = time.time()
+        out: dict[str, dict[str, Any]] = {}
+        for name, state in self._runtime.items():
+            recent = [
+                ts for ts in list(state.get("recent_calls") or [])
+                if isinstance(ts, (int, float)) and now - float(ts) < 60.0
+            ]
+            out[name] = {
+                "calls": int(state.get("calls") or 0),
+                "failures": int(state.get("failures") or 0),
+                "denied": int(state.get("denied") or 0),
+                "consecutive_failures": int(state.get("consecutive_failures") or 0),
+                "calls_last_minute": len(recent),
+                "quota_per_minute": int(state.get("quota") or 0),
+                "circuit_open": float(state.get("open_until") or 0.0) > now,
+                "retry_after_sec": round(
+                    max(0.0, float(state.get("open_until") or 0.0) - now), 1
+                ),
+                "last_error": str(state.get("last_error") or ""),
+            }
+        return out
 
     async def call(self, namespaced: str, arguments: dict[str, Any]) -> ToolResult:
         """Call a namespaced MCP tool: ``mcp__<server>__<tool>``."""
@@ -655,6 +757,7 @@ class McpBridge:
         # 过滤，此处再兜底一次：即使 registry 里出现了越权工具，也到不了
         # server。错误信息显式给出白名单内容，便于用户排障。
         if not mcp_tool_allowed(server.cfg.allowed_tools, tool_name):
+            self._ensure_runtime(server_name, server.cfg)["denied"] += 1
             _audit(
                 "mcp_tool_denied",
                 server=server_name,
@@ -670,8 +773,18 @@ class McpBridge:
                     )
                 },
             )
+        allowed, gate = self._gate_server(server_name, server.cfg)
+        if not allowed:
+            _audit(
+                "mcp_tool_denied",
+                server=server_name,
+                tool=tool_name,
+                reason=gate.get("code", "runtime_gate"),
+            )
+            return ToolResult(ok=False, payload=gate)
         started = time.perf_counter()
         result = await server.call(tool_name, arguments)
+        self._record_result(server_name, server.cfg, result)
         _audit(
             "mcp_tool_called",
             server=server_name,

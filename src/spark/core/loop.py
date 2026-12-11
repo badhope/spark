@@ -21,6 +21,7 @@ from spark.core.tool_runner import ToolRunnerMixin
 from spark.core.turn_control import TurnControlMixin
 from spark.core.usage import UsageMixin
 from spark.hooks import HookRegistry
+from spark.memory.store import workspace_scope
 from spark.models import (
     ApprovalDecision,
     ApprovalRequest,
@@ -530,7 +531,9 @@ class AgentLoop(
         memory_block = None
         if self.memory is not None:
             try:
-                memory_block = self.memory.retrieve_context(user_text)
+                memory_block = self.memory.retrieve_context(
+                    user_text, scope=workspace_scope(self.workdir)
+                )
                 self._notify_safe(
                     "memory_extract",
                     {"action": "retrieve", "query": user_text},
@@ -746,5 +749,6 @@ class AgentLoop(
             "subtask_end",
             "subtask_progress",
             "subtask_trace",
+            "subtask_retry",
         }
     )

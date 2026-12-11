@@ -305,6 +305,10 @@ class McpServerConfig(BaseModel):
     # 未声明的工具一律拒绝注册与调用（默认拒绝未声明项）。glob 语义同
     # policy._wildcard_match（'*' 单段、'**' 跨段、'?' 单字符）。
     allowed_tools: list[str] = Field(default_factory=list)
+    # P1-9 运行时治理：配额与熔断。0 = 不限额；阈值/冷却只对连续失败生效。
+    max_calls_per_minute: int = Field(default=120, ge=0, le=100_000)
+    failure_threshold: int = Field(default=5, ge=1, le=100)
+    cooldown_sec: int = Field(default=30, ge=1, le=3600)
 
 
 class MemoryConfig(BaseModel):
@@ -321,6 +325,8 @@ class MemoryConfig(BaseModel):
     embedding_api_key: str = ""
     auto_extract: bool = True
     rerank_model: str = ""  # 留空 = 不启用重排；填 BAAI/bge-reranker-v2-m3 等本地模型
+    #: 低重要度记忆的保留天数；0 = 不按时间淘汰。容量淘汰仍单独生效。
+    retention_days: int = Field(default=180, ge=0, le=3650)
 
 
 class ModelProfile(BaseModel):

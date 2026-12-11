@@ -3,6 +3,27 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.40] - 2026-12-12
+
+### Added
+
+- 记忆层按工作区隔离：`workspace_scope(workdir)` 用真实路径哈希生成稳定作用域，检索只注入“当前工作区 + global”，同名的不同目录不再串库；旧库无 `scope` 的记录迁移为 `global`。
+- 记忆保留期：`MemoryConfig.retention_days`（默认 180，0 = 不按时间淘汰），容量清理支持按 scope 与 stale 天数；设置页新增记忆条目管理（列表、添加、删除、类型、重要度、作用域）。
+- 团队子调用安全重试：只在子代理“未执行过工具”时重试；声明模型返回 `model_not_found/model_unavailable/provider_not_found` 时切到父模型再跑一次；已执行工具、取消、预算、上下文超长与重复循环不重试，避免重复副作用。账本记录 `retry` / `retries_by_index` / `member_retry`，Web 子任务卡显示重试徽标。
+- MCP 工具治理：每个 server 支持 `max_calls_per_minute`（默认 120，0 = 不限）、`failure_threshold`（默认 5）、`cooldown_sec`（默认 30）；滑动窗口配额、连续失败熔断、冷却后半开恢复；`mcp_status.runtime` 暴露调用/失败/拒绝/熔断剩余秒数，设置页可编辑并显示熔断状态。
+
+### Changed
+
+- `/api/memory` 支持 `scope=all|current|current+global|global`，返回 `current_scope` / `global_scope`；`POST /api/memory` 的 `add` 支持 `scope=current|global`。
+- `docs/rebuild/STATUS.md`、`docs/FEATURES.md`、`docs/competitive-comparison.md` 去掉 1.5.14、VS Code 已移除、MIT 许可、团队编排 ❌ 等过期口径；审计与 HARD-TODO 标注 1.5.40 已补/未补边界。
+
+### Tests
+
+- 新增 `tests/test_memory_scope.py`（作用域稳定、跨工作区隔离、检索注入、旧数据迁移、保留期）。
+- 新增 `tests/test_team_retry.py`（模型不存在降级父模型、已执行工具不重试）。
+- 新增 `tests/test_mcp_governance.py`（每分钟配额、连续失败熔断、成功重置）。
+- 全量 `PYTHONPATH=src python -m pytest -q` → **2324 passed, 17 skipped**；前端构建 1125 keys / 1055 `t()`；生产验收见 `docs/mvp/VERIFICATION-1.5.40.md`。
+
 ## [1.5.39] - 2026-12-11
 
 ### Added

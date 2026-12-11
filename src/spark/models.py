@@ -23,6 +23,10 @@ TurnEventType = Literal[
     # counters (chars, tool count) rather than the child's raw stream.
     "subtask_progress",
     "subtask_trace",
+    # A retry after a safe child failure (no tool side effects). Carries the
+    # from/to model and the provider error code, so the ledger can prove why a
+    # member was retried instead of silently changing models.
+    "subtask_retry",
     # Team lifecycle. The main agent is the lead; these bracket a group of
     # subtask_* events and carry the team id used by the ledger.
     "team_start",

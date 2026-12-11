@@ -2,6 +2,8 @@
 
 > 口径：不是“功能点数量”，而是“用户每天能不能用、真实任务能不能闭环、失败能不能恢复、边界是否诚实”。
 > 对标对象取 Cursor / Claude Code / Codex / Qoder / ZCode / opencode 的共同基线，不逐家复刻。
+>
+> **1.5.40 补丁状态（2026-12-12）**：记忆层已补工作区/全局作用域、保留期与 Web 管理；Agent 运行时已补团队子调用“未执行工具才重试 + 声明模型不可用降级父模型”；工具层已补 MCP 每分钟配额、连续失败熔断、冷却和设置页治理字段。OAuth、程序性记忆、远程 worker、签名、原生 IDE、多人协作等仍需外部条件，继续留在 `HARD-TODO/`，不按已完成计。
 
 ## 0. 一句话结论
 
@@ -28,9 +30,9 @@
 | --- | --- | --- | --- |
 | **模型层** | 🟡 核心可用，未产品化 | 18 个 provider 预设；OpenAI 兼容统一入口；LiteLLM 原生前缀（Anthropic/OpenAI/Gemini/Azure/Bedrock）；能力契约（推理档/原生工具/结构化/窗口）；fallback 链；Key 池；prompt cache；本地 GGUF；成本面板；推理路由 | 五家原生通道没有真实账号 E2E；tokenizer/计价不是每家精确；模型质量路由与配额只到本地策略；企业模型网关多租户配额未做 |
 | **上下文层** | 🟢 较完整 | 一份上下文预算账本；压缩阈值；溢出强制压缩重试；工具 schema 单独分账；旧工具输出裁剪；40 回合压缩基准；`/compact` | 各 provider 精确 tokenizer 对齐；跨模型长上下文一致性评测；上下文质量回归还不是 CI 常驻 |
-| **记忆层** | 🟡 能用但不完整 | 长期记忆自动抽取、冲突 UPDATE/NOOP、合并、关键词+可选向量、可选 rerank、Web 管理；知识库 BM25+向量；FTS；检查点；Git 任务分支记忆 | 记忆库是全局 `memory.db`，没有工作区/项目/租户作用域；没有程序性记忆（流程/技能记忆）；没有保留期/遗忘策略；没有记忆准确率评测；多用户隔离未做 |
-| **工具层** | 🟢 核心很深，治理偏浅 | 约 80 个内置工具（含动态 MCP）；24 个 `browser_*`；9 个 LSP 工具；MCP stdio/SSE/streamable_http；插件独立进程；shell/PTY/沙箱；Notebook；PR；图片；web；apply_patch | MCP OAuth/远程 MCP 网关/工具级配额/撤销治理；远程执行 worker；桌面 GUI 操作不是主线；工具目录质量与市场治理 |
-| **Agent 运行时** | 🟡 有人监督可用，无人值守未闭环 | ReAct/LangGraph 循环；Goal 同流续跑；Autopilot build→repair→audit；队列；workflow DAG；子代理；Teams v1（2–4 人，sequential/parallel）；检查点与恢复 | 跨机器/跨重启的持久 worker；团队可靠性（1.5.39 矩阵 7/8，GPT ledger 子调用被 provider 404）；Team Canvas；预算感知调度；真正无人值守的长任务 |
+| **记忆层** | 🟡 能用但不完整 | 长期记忆自动抽取、冲突 UPDATE/NOOP、合并、关键词+可选向量、可选 rerank、Web 管理；知识库 BM25+向量；FTS；检查点；Git 任务分支记忆；**1.5.40：workspace/global 作用域、保留期、条目管理** | 仍缺项目/租户细分、程序性记忆（流程/技能记忆）、记忆准确率评测、删除审计；多用户隔离未做 |
+| **工具层** | 🟢 核心很深，治理偏浅 | 约 80 个内置工具（含动态 MCP）；24 个 `browser_*`；9 个 LSP 工具；MCP stdio/SSE/streamable_http；插件独立进程；shell/PTY/沙箱；Notebook；PR；图片；web；apply_patch；**1.5.40：MCP 每分钟配额/连续失败熔断/冷却** | 仍缺 MCP OAuth/远程 MCP 网关/撤销治理；远程执行 worker；桌面 GUI 操作不是主线；工具目录质量与市场治理 |
+| **Agent 运行时** | 🟡 有人监督可用，无人值守未闭环 | ReAct/LangGraph 循环；Goal 同流续跑；Autopilot build→repair→audit；队列；workflow DAG；子代理；Teams v1（2–4 人，sequential/parallel）；检查点与恢复；**1.5.40：未执行工具才重试 + 声明模型不可用降级父模型** | 跨机器/跨重启的持久 worker；团队矩阵仍 7/8，需真实 provider 重跑；Team Canvas；预算感知调度；真正无人值守的长任务 |
 | **存储/状态** | 🟢 单机够用，平台化未收口 | SQLite 会话/消息/检查点/队列/租约/审计/FTS；企业控制面 PostgreSQL；`domain/` 与 `ports/` 已起步；SQLite adapter 拆分 | L0 契约没有完全冻结；本地/控制面两套存储边界仍靠约定；备份/恢复/灾难恢复；多租户会话隔离 |
 | **安全/治理** | 🟡 策略层完整，OS 层不齐 | 六档审批；四档沙箱；deny 规则；保护路径；插件签名/信任/撤销；Keyring；输出脱敏；untrusted 围栏；审计 | Windows 只有 Job Object/路径白名单，不是强隔离；macOS sandbox-exec 也只是 v1；MCP OAuth；浏览器凭据隔离；供应链扫描；提示注入系统化评测 |
 | **观测/评测** | 🟢 有骨架，缺产品级基准 | OTel trace/metric/log；逐轮回放；交付账本；真实长任务卡；团队矩阵卡；发布门禁；7/8 矩阵 | 真实第三方仓库基准不是每次发布常驻；provider 账单不真实；跨模型质量/成本趋势；用户侧产品分析 |
@@ -68,11 +70,11 @@ Spark 的 1–3 已经成立；4–8 是外围但决定“是不是大厂级完�
 ### 先做（普通待办，不需要外部条件）
 
 1. 模型层：五家原生 provider 的真实账号 E2E；tokenizer/计价校准；模型质量卡。
-2. 记忆层：把 `memory.db` 加工作区/项目作用域；补保留期与删除审计；做记忆准确率评测。
-3. 工具层：MCP 健康检查/allowlist 已有，补工具级配额与失败熔断；远程 MCP 先做只读。
-4. 运行时：把 1.5.39 矩阵的 provider 404 做成“团队子调用失败可重试/可降级”，不要靠换模型碰运气。
+2. 记忆层：**1.5.40 已补 workspace/global 作用域与保留期**；仍缺删除审计、记忆准确率评测、项目/租户细分与程序性记忆。
+3. 工具层：**1.5.40 已补 MCP 配额与连续失败熔断**；OAuth、远程 MCP 网关与撤销治理仍在 HARD-TODO。
+4. 运行时：**1.5.40 已补团队子调用安全重试与父模型降级**；仍需用真实 provider 重跑矩阵，把 7/8 的失败点验掉。
 5. 评测：把真实第三方仓库任务接进发布门禁；矩阵卡从“人工跑”变“按发布跑”。
-6. 文档：`docs/rebuild/STATUS.md` 还停在 1.5.14，`competitive-comparison.md` 还有 MIT/旧结论，先做一次文档去 stale。
+6. 文档：**1.5.40 已完成** `STATUS.md`、`FEATURES.md`、`competitive-comparison.md` 三份口径去 stale。
 
 ### 放进难做目录（需要外部条件/产品决策）
 

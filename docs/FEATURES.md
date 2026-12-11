@@ -1,4 +1,4 @@
-> **状态提示：** 本文以 2026-12-09 的 `1.5.14` 实现为准。2026-12-03 曾删除 VS Code 扩展与发布流水线；1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A；VS Code 扩展仍不在仓库内。
+> **状态提示：** 本文以 2026-12-12 的 `1.5.40` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
 
 # 功能总览（以实现为准）
 
@@ -53,9 +53,9 @@
 | 写后格式化 | `tools/formatting.py` | `agent.format_on_write = true`；只调用项目已有的 ruff / prettier，失败不阻断写入 |
 | 符号定位 | `tools/symbols.py` | `find_symbol` 工具：tree-sitter 找定义 + 文本扫引用，免审批只读；无 LSP 时的降级路径 |
 | 代码智能（LSP） | `src/spark/lsp/` | 9 个工具：definition/references/hover/symbols/diagnostics/rename/code action/affected_tests；LSP 优先，无服务器显式降级；rename 默认 dry-run，落盘走沙箱+审批 |
-| VS Code 集成（已移除） | — | 2026-12-03 删除 `vscode-spark/`、`verify_vscode.py` 与版本锁；不再发布 VSIX |
+| VS Code 集成（可选） | `extensions/vscode/` | 仓库保留可选扩展源码、`build_vsix.sh` 与测试；默认安装不含，未做真实 GUI 验收；旧 `vscode-spark/` 内置集成已移除 |
 | IDE 一键接入 | `ide.py` + `spark ide install` | Zed（`agent.custom_servers`）、JetBrains 2025.3+（原生 `~/.jetbrains/acp.json`）、Neovim（CodeCompanion 独立 Lua 模块）；先备份、未知键保留、坏配置拒绝覆盖 |
-| 内联编辑桥 | `inline_edit.py` + `spark inline` | Web 工作台预览 + `base_sha256` 哈希守卫 + 显式应用；Neovim `<leader>si` 选中区；JetBrains/其他编辑器走 `spark inline --json` External Tool；VS Code provider 已随扩展移除；默认不写盘 |
+| 内联编辑桥 | `inline_edit.py` + `spark inline` | Web 工作台预览 + `base_sha256` 哈希守卫 + 显式应用；Neovim `<leader>si` 选中区；JetBrains/其他编辑器走 `spark inline --json` External Tool；VS Code provider 由可选扩展提供，默认不写盘 |
 | 自动审查 | `core/review.py` | `agent.auto_review`：写/执行前用独立模型审一次，block 即拒绝；默认关 |
 | 断网执行 | `tools/shell.py` | `agent.network_access = false`：bwrap 下跑空网络命名空间；不可用时如实告警 |
 | 评测回归门 | `evals/baseline.json` + `scripts/check_eval_regression.py` | mock eval 12 场景基线；掉 2 点或任一原通过场景转失败即阻断；push/PR + 每日夜间跑 |
@@ -107,7 +107,7 @@ spark --version           # 版本号（与 pyproject / PyPI 同源）
 | 企业控制面 | 真实 PostgreSQL + Keycloak | OIDC 鉴权、Casbin 授权、会议/报告/审计、全格式导出 |
 | MCP | 官方 Python SDK 客户端 | 37 个工具，`list_dir` 真实执行 |
 | ACP | 官方 SDK `spawn_stdio_connection` | `initialize` 返回 agentInfo，`session/new` 返回会话与六档审批 |
-| VS Code | — | 已移除；不要按本文旧结果验证 |
+| VS Code | — | 可选扩展 `extensions/vscode`；未做真实 GUI 验收 |
 | JetBrains | 原生 ACP 配置写入 + JSON 校验 | 25.3+ `~/.jetbrains/acp.json` 合并/备份/幂等；真实 IDE 冒烟待有客户端环境 |
 | Neovim | 生成 Lua 模块 + `luac -p` | CodeCompanion ACP 适配器、独立文件、不覆盖 `init.lua`；真实 Neovim 冒烟待环境 |
 | A2A | 真实 HTTP | Agent Card、`message/send`、`message/stream` 四帧协议 |

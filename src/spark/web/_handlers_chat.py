@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
+from spark.memory.store import workspace_scope
 from spark.models import ImageRef
 from spark.providers.errors import classify_provider_error
 from spark.slash import handle_test, parse_slash
@@ -707,6 +708,7 @@ def _spawn_memory_recorder(
                 assistant_text=turn_text,
                 tool_summary=tool_summary,
                 session_id=sid,
+                scope=workspace_scope(state.workdir),
             )
         except Exception:  # aqg: top-level boundary
             logger.warning("SSE 后台 memory 写入失败", exc_info=True)

@@ -1,12 +1,16 @@
-# 当前状态（2026-12-09）
+# 当前状态（2026-12-12）
 
-## 0. 当前发布线：1.5.14
+## 0. 当前发布线：1.5.40
 
-1.5.14 是当前代码与验证口径：账号/远程配对、图片生成与编辑、密钥托管、18 个 provider 预设、LangGraph 控制流收口，以及 `spark.app` 退役。当前架构定位是“浏览器原生、模块化单体、端口隔离”：`core/graph` 是唯一控制流真相源，`domain` / `ports` 保留边界，不再保留第二套未接线的应用服务层。
+1.5.40 在 1.5.39 的多模型团队矩阵上补齐三块产品化缺口：记忆按工作区隔离并支持保留期/Web 管理；团队子调用失败时只在“未执行过工具”的前提下安全重试，并把不可用的声明模型降级到父模型；MCP 工具增加每分钟配额、连续失败熔断、冷却与设置页治理字段。模块审计与仍需外部条件的项见 [`docs/roadmap/MODULE-AUDIT-2026-12-11.md`](../roadmap/MODULE-AUDIT-2026-12-11.md) 与 [`docs/roadmap/HARD-TODO/`](../roadmap/HARD-TODO/)。
 
-验收：非 UI 全量、UI 全量（6 个 `test_ui_*` 文件）、ruff、mypy、bandit、import-linter、arch map、OpenAPI 类型合同与前端 i18n 门禁见 [`docs/mvp/VERIFICATION-1.5.14.md`](../mvp/VERIFICATION-1.5.14.md)。产品能力总览见 [`docs/FEATURES.md`](../FEATURES.md)。
+架构定位仍是“浏览器原生、模块化单体、端口隔离”：`core/graph` 是唯一控制流真相源，`domain` / `ports` 保留边界。验收口径见 [`docs/mvp/VERIFICATION-1.5.40.md`](../mvp/VERIFICATION-1.5.40.md)。产品能力总览见 [`docs/FEATURES.md`](../FEATURES.md)。
 
-## 0.1 历史发布线：1.4.0 MVP
+## 0.1 历史发布线：1.5.14
+
+1.5.14 接回账号/远程配对、图片生成与编辑、密钥托管、18 个 provider 预设，完成 LangGraph 控制流收口与 `spark.app` 退役。历史验收见 [`docs/mvp/VERIFICATION-1.5.14.md`](../mvp/VERIFICATION-1.5.14.md)。
+
+## 0.2 历史发布线：1.4.0 MVP
 
 1.4.0 接回 MCP 服务器管理：设置「系统」组新增 MCP 页，支持列表、新增、删除与 stdio / sse / streamable_http；每个 server 可配只读工具与 allowlist。`/api/config` 返回每 server 的 `connected` 与工具数，设置页显示「已连接 · N 个工具」或「未连接」，并保留启动错误。Registry 浏览恢复，支持官方 registry、Glama 评分、国内可用性与离线样本，stdio / remote 条目一键预填。
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import sqlite3 as _sqlite3_module
@@ -20,6 +21,19 @@ from spark.textutil import tokenize  # noqa: F401
 logger = logging.getLogger(__name__)
 
 _DEFAULT_DIM = 1536  # placeholder dim for memories without real embeddings
+GLOBAL_SCOPE = "global"
+
+
+def workspace_scope(workdir: str | Path) -> str:
+    """Stable, non-guessable scope key for one workspace.
+
+    The key deliberately includes a basename for humans and a short digest for
+    identity, so two projects with the same folder name never share memories.
+    """
+    path = Path(workdir).expanduser().resolve()
+    digest = hashlib.sha256(str(path).encode("utf-8")).hexdigest()[:10]
+    label = path.name or "root"
+    return f"workspace:{label}:{digest}"
 
 
 def pack_vector(vec: list[float]) -> bytes:
@@ -56,6 +70,7 @@ class MemoryRow:
         self.importance = float(row["importance"])
         self.status = row["status"]
         self.source_session = row["source_session"] or None
+        self.scope = row["scope"] or GLOBAL_SCOPE
         self.access_count = int(row["access_count"])
         self.version = int(row["version"])
         self.created_at = int(row["created_at"])
@@ -67,6 +82,7 @@ class MemoryRow:
             "id": self.id,
             "type": self.type,
             "content": self.content,
+            "scope": self.scope,
             "importance": self.importance,
             "access_count": self.access_count,
             "version": self.version,
@@ -237,6 +253,7 @@ class MemoryStore:
                     "importance": float(row["importance"]),
                     "status": row["status"],
                     "source_session": row["source_session"] or "",
+                    "scope": row["scope"] if "scope" in columns else GLOBAL_SCOPE,
                     "access_count": int(row["access_count"]),
                     "version": int(row["version"]) if "version" in columns else 1,
                     "embedding_model": row["embedding_model"] or "",
@@ -390,6 +407,7 @@ class MemoryStore:
                 "importance": float(metadata.get("importance", 5.0)),
                 "status": metadata.get("status", "active"),
                 "source_session": metadata.get("source_session") or None,
+                "scope": metadata.get("scope") or GLOBAL_SCOPE,
                 "access_count": int(metadata.get("access_count", 0)),
                 "version": int(metadata.get("version", 1)),
                 "created_at": int(metadata.get("created_at", 0)),
@@ -508,6 +526,7 @@ class MemoryStore:
         embedding: list[float] | None = None,
         embedding_model: str | None = None,
         source_session: str | None = None,
+        scope: str = GLOBAL_SCOPE,
     ) -> int:
         """Insert a new memory, truncating content to 400 chars; returns the new id.
 
@@ -525,6 +544,7 @@ class MemoryStore:
             "importance": importance,
             "status": "active",
             "source_session": source_session or "",
+            "scope": str(scope or GLOBAL_SCOPE),
             "access_count": 0,
             "version": 1,
             "embedding_model": embedding_model or "",
@@ -673,29 +693,41 @@ class MemoryStore:
             embeddings=[emb] if emb is not None else None,
         )
 
-    def all_active(self) -> list[MemoryRow]:
-        return self._fetch_all_chroma({"status": "active"})
+    @staticmethod
+    def _scope_match(row: MemoryRow, scopes: tuple[str, ...] | list[str] | None) -> bool:
+        return scopes is None or row.scope in set(scopes)
 
-    def list_all(self, limit: int = 200) -> list[MemoryRow]:
-        rows = self._fetch_all_chroma()
+    def all_active(
+        self, scopes: tuple[str, ...] | list[str] | None = None
+    ) -> list[MemoryRow]:
+        rows = self._fetch_all_chroma({"status": "active"})
+        return [r for r in rows if self._scope_match(r, scopes)]
+
+    def list_all(
+        self,
+        limit: int = 200,
+        scopes: tuple[str, ...] | list[str] | None = None,
+    ) -> list[MemoryRow]:
+        rows = [r for r in self._fetch_all_chroma() if self._scope_match(r, scopes)]
         rows.sort(key=lambda r: (0 if r.status == "active" else 1, -r.updated_at))
         return rows[:limit]
 
-    def stats(self) -> dict:
-        data = self._collection.get(include=["metadatas"])
+    def stats(self, scopes: tuple[str, ...] | list[str] | None = None) -> dict:
+        rows = [r for r in self._fetch_all_chroma() if self._scope_match(r, scopes)]
         by_status: dict[str, int] = {}
         by_type: dict[str, int] = {}
-        metas = data.get("metadatas") or []
-        for meta in metas:
-            status = meta.get("status", "active")
+        by_scope: dict[str, int] = {}
+        for row in rows:
+            status = row.status or "active"
             by_status[status] = by_status.get(status, 0) + 1
             if status == "active":
-                t = meta.get("type", "general")
-                by_type[t] = by_type.get(t, 0) + 1
+                by_type[row.type or "general"] = by_type.get(row.type or "general", 0) + 1
+                by_scope[row.scope] = by_scope.get(row.scope, 0) + 1
         return {
             "active": by_status.get("active", 0),
             "archived": by_status.get("archived", 0),
             "by_type": by_type,
+            "by_scope": by_scope,
         }
 
     # ------------------------------------------------------------------
@@ -782,10 +814,13 @@ class MemoryStore:
         return q_tokens
 
     def _search_rows(
-        self, source_session: str | None, exclude_session: str | None
+        self,
+        source_session: str | None,
+        exclude_session: str | None,
+        scopes: tuple[str, ...] | list[str] | None = None,
     ) -> list[MemoryRow]:
         rows: list[MemoryRow] = []
-        for row in self.all_active():
+        for row in self.all_active(scopes=scopes):
             if source_session is not None and row.source_session not in (None, source_session):
                 continue
             if exclude_session is not None and row.source_session == exclude_session:
@@ -854,12 +889,13 @@ class MemoryStore:
         min_score: float = 0.0,
         source_session: str | None = None,
         exclude_session: str | None = None,
+        scopes: tuple[str, ...] | list[str] | None = None,
         hybrid: bool = True,
     ) -> list[tuple[MemoryRow, float]]:
         """Hybrid keyword + vector search over active memories."""
         top_k = top_k or self.cfg.top_k
         q_tokens = self._query_tokens(query)
-        rows = self._search_rows(source_session, exclude_session)
+        rows = self._search_rows(source_session, exclude_session, scopes)
         if not rows:
             return []
         idf = self._idf(rows, q_tokens)
@@ -869,17 +905,31 @@ class MemoryStore:
         if hybrid and query_embedding is not None:
             return self._rrf_search(rows, q_tokens, idf, query_embedding, top_k)
         return self._linear_search(rows, q_tokens, query_embedding, min_score, top_k)
-    def enforce_capacity(self, *, stale_days: float = 180.0) -> int:
+    def enforce_capacity(
+        self,
+        *,
+        stale_days: float | None = None,
+        scopes: tuple[str, ...] | list[str] | None = None,
+    ) -> int:
         archived = 0
+        if stale_days is None:
+            stale_days = float(getattr(self.cfg, "retention_days", 180) or 0)
         with self.transaction():
             cutoff = self._now() - int(stale_days * 86400)
-            stale_rows = self._fetch_all_chroma({"status": "active"})
+            active_rows = [
+                r for r in self._fetch_all_chroma({"status": "active"})
+                if self._scope_match(r, scopes)
+            ]
+            stale_rows = active_rows if stale_days > 0 else []
             for row in stale_rows:
                 if row.last_accessed < cutoff and row.importance < 7.0:
                     if self._archive_if_version(row.id, row.version):
                         archived += 1
 
-            active_rows = self._fetch_all_chroma({"status": "active"})
+            active_rows = [
+                r for r in self._fetch_all_chroma({"status": "active"})
+                if self._scope_match(r, scopes)
+            ]
             count = len(active_rows)
             overflow = count - self.cfg.capacity
             if overflow > 0:
@@ -895,4 +945,12 @@ class MemoryStore:
         return archived
 
 
-__all__ = ["cosine", "pack_vector", "tokenize", "MemoryRow", "MemoryStore"]
+__all__ = [
+    "GLOBAL_SCOPE",
+    "MemoryRow",
+    "MemoryStore",
+    "cosine",
+    "pack_vector",
+    "tokenize",
+    "workspace_scope",
+]

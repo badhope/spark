@@ -362,6 +362,13 @@ def _parse_mcp_item(item: object) -> object | None:
         allowed_tools=[str(a) for a in allowed_raw]
         if isinstance(allowed_raw, list)
         else [],
+        max_calls_per_minute=max(
+            0, int(item.get("max_calls_per_minute", 120) or 0)
+        ),
+        failure_threshold=max(
+            1, int(item.get("failure_threshold", 5) or 5)
+        ),
+        cooldown_sec=max(1, int(item.get("cooldown_sec", 30) or 30)),
     )
 
 

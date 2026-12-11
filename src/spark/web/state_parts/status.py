@@ -243,6 +243,10 @@ class StatusMixin(StateMixinSurface):
     def full_config(self) -> dict:
         bridge = self.mcp_bridge
         bridge_servers = getattr(bridge, "servers", {}) if bridge else {}
+        # Tests and older embedders may provide a lighter bridge facade that
+        # only has servers/errors; runtime counters are optional then.
+        snapshot = getattr(bridge, "runtime_snapshot", None) if bridge else None
+        mcp_runtime = snapshot() if callable(snapshot) else {}
         return {
             "workdir": str(self.workdir),
             "provider": {
@@ -319,6 +323,7 @@ class StatusMixin(StateMixinSurface):
                 "enabled": self.cfg.memory.enabled,
                 "top_k": self.cfg.memory.top_k,
                 "capacity": self.cfg.memory.capacity,
+                "retention_days": self.cfg.memory.retention_days,
                 "embedding_model": self.cfg.memory.embedding_model,
                 "auto_extract": self.cfg.memory.auto_extract,
                 # 嵌入/重排：密钥只回掩码，明文永不离开后端。
@@ -380,6 +385,9 @@ class StatusMixin(StateMixinSurface):
                     "name": server.name,
                     "connected": server.name in bridge_servers,
                     "tools": len(getattr(bridge_servers.get(server.name), "tools", [])),
+                    "runtime": (
+                        mcp_runtime.get(server.name, {}) if isinstance(mcp_runtime, dict) else {}
+                    ),
                 }
                 for server in self.cfg.mcp_servers
             ],

@@ -132,6 +132,7 @@ def _memory_table(cfg: SparkConfig) -> tomlkit.items.Table:
     memory.add("enabled", cfg.memory.enabled)
     memory.add("top_k", cfg.memory.top_k)
     memory.add("capacity", cfg.memory.capacity)
+    memory.add("retention_days", cfg.memory.retention_days)
     memory.add("embedding_model", cfg.memory.embedding_model or "")
     memory.add("auto_extract", cfg.memory.auto_extract)
     # 嵌入/重排：默认关闭，但一旦用户开启就必须持久化，否则每次重启退回
@@ -159,6 +160,9 @@ def _mcp_servers_table(cfg: SparkConfig) -> tomlkit.items.Table | None:
             srv_table.add("readonly_tools", list(server.readonly_tools))
             if server.allowed_tools:
                 srv_table.add("allowed_tools", list(server.allowed_tools))
+            srv_table.add("max_calls_per_minute", server.max_calls_per_minute)
+            srv_table.add("failure_threshold", server.failure_threshold)
+            srv_table.add("cooldown_sec", server.cooldown_sec)
             if server.http:
                 http = tomlkit.table()
                 http.add("url", server.http.url)
@@ -174,6 +178,9 @@ def _mcp_servers_table(cfg: SparkConfig) -> tomlkit.items.Table | None:
             srv_table.add("readonly_tools", list(server.readonly_tools))
             if server.allowed_tools:
                 srv_table.add("allowed_tools", list(server.allowed_tools))
+            srv_table.add("max_calls_per_minute", server.max_calls_per_minute)
+            srv_table.add("failure_threshold", server.failure_threshold)
+            srv_table.add("cooldown_sec", server.cooldown_sec)
         mcp_aot.append(srv_table)
     return tomlkit.table().add("servers", mcp_aot)
 

@@ -151,6 +151,9 @@ export interface McpServer {
   readonly_tools: string[]
   transport?: "stdio" | "sse" | "streamable_http"
   allowed_tools?: string[]
+  max_calls_per_minute?: number
+  failure_threshold?: number
+  cooldown_sec?: number
   http?: { url: string; headers: Record<string, string>; timeout_sec: number } | null
 }
 
@@ -219,7 +222,21 @@ export interface FullConfig {
   }
   mcp_servers: McpServer[]
   mcp_errors: string[]
-  mcp_status?: { name: string; connected: boolean; tools: number }[]
+  mcp_status?: {
+    name: string
+    connected: boolean
+    tools: number
+    runtime?: {
+      calls?: number
+      failures?: number
+      denied?: number
+      calls_last_minute?: number
+      quota_per_minute?: number
+      circuit_open?: boolean
+      retry_after_sec?: number
+      last_error?: string
+    }
+  }[]
   mcp_boot?: { last_ms: number | null; p50_ms: number | null; p95_ms: number | null; samples: number }
   /** 钩子改由 /api/hooks 独立保存；这里保留可选键兼容旧调用方。 */
   hooks?: HookEntry[]
@@ -227,6 +244,7 @@ export interface FullConfig {
     enabled: boolean
     top_k: number
     capacity: number
+    retention_days?: number
     embedding_model: string
     auto_extract: boolean
     embedding_enabled?: boolean
@@ -242,6 +260,24 @@ export interface FullConfig {
   approval_profiles?: ApprovalProfile[]
   active_approval_profile_id?: string
   env_probe?: Array<{ name: string; path: string; version: string }>
+}
+
+export interface MemoryEntry {
+  id: number
+  content: string
+  type?: string
+  scope?: string
+  importance?: number
+  status?: string
+  updated_at?: number
+}
+
+export interface MemoryList {
+  items: MemoryEntry[]
+  stats?: Record<string, unknown>
+  scope?: string
+  current_scope?: string
+  global_scope?: string
 }
 
 export interface PermissionRule {
@@ -331,6 +367,7 @@ export interface SettingsPayload {
     enabled?: boolean
     top_k?: number
     capacity?: number
+    retention_days?: number
     embedding_model?: string
     auto_extract?: boolean
     embedding_enabled?: boolean
@@ -368,6 +405,7 @@ export type ChatEvent = ChatEnvelope &
   | { type: "subtask_start"; data: { index: number; prompt: string; total: number; agent?: string; team_id?: string } }
   | { type: "subtask_end"; text?: string; data: { index: number; summary: string; agent?: string; team_id?: string } }
   | { type: "subtask_progress"; data: { index: number; phase: "thinking" | "answering"; chars: number } }
+  | { type: "subtask_retry"; text?: string; data?: { index?: number; attempt?: number; from_model?: string; to_model?: string; reason?: string; error_code?: string } }
   | { type: "subtask_trace"; data: { index: number; thinking_chars: number; answer_chars: number; tools: number } }
   | { type: "team_start"; data: { team_id: string; goal: string; mode: "parallel" | "sequential"; members: { index: number; agent: string; brief: string }[] } }
   | { type: "team_end"; data: { team_id: string; mode: "parallel" | "sequential"; members: { index: number; agent: string; ok: boolean }[]; ledger: string; errors: string[] } }

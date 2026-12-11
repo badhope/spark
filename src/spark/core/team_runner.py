@@ -83,6 +83,7 @@ class TeamRunnerMixin:
             ) = self._parallel_task_params(raw_items)
             summaries_by_index: dict[int, str] = {}
             usages_by_index: dict[int, dict[str, Any]] = {}
+            retries_by_index: dict[int, dict[str, Any]] = {}
             async for sub_event in self.spawn_subtasks_parallel(
                 prompts,
                 system_extras=system_extras,
@@ -100,6 +101,9 @@ class TeamRunnerMixin:
                     raw_usage = (sub_event.data or {}).get("usage")
                     if isinstance(raw_usage, dict):
                         usages_by_index[index] = dict(raw_usage)
+                if sub_event.type == "subtask_retry":
+                    index = int((sub_event.data or {}).get("index", -1))
+                    retries_by_index[index] = dict(sub_event.data or {})
                 # Only forward the known child events; each child's turn_end
                 # must not terminate the parent turn.
                 if sub_event.type in self._SUBTASK_FORWARD_TYPES:
@@ -119,6 +123,11 @@ class TeamRunnerMixin:
                         "ok": bool(summary.strip()) and not error,
                         "error": error,
                         "usage": usages_by_index.get(member.index, {}),
+                        **(
+                            {"retry": retries_by_index[member.index]}
+                            if member.index in retries_by_index
+                            else {}
+                        ),
                     }
                 )
         else:
@@ -147,6 +156,7 @@ class TeamRunnerMixin:
                 member_summaries: list[str] = []
                 member_errors: list[str] = []
                 member_usages: list[dict[str, Any]] = []
+                member_retry: dict[str, Any] | None = None
                 try:
                     async for sub_event in self._forward_subtask_events(
                         self.spawn_subtask(
@@ -160,6 +170,8 @@ class TeamRunnerMixin:
                         member_errors,
                         member_usages,
                     ):
+                        if sub_event.type == "subtask_retry":
+                            member_retry = dict(sub_event.data or {})
                         if (
                             sub_event.type in {"tool_start", "tool_end"}
                             and sub_event.data is None
@@ -188,6 +200,7 @@ class TeamRunnerMixin:
                         "ok": bool(summary.strip()) and not error,
                         "error": error,
                         "usage": member_usages[-1] if member_usages else {},
+                        **({"retry": member_retry} if member_retry else {}),
                     }
                 )
                 yield TurnEvent(

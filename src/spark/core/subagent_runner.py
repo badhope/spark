@@ -240,6 +240,31 @@ class _ParallelFanout:
 
 
 class SubagentRunnerMixin:
+    @staticmethod
+    def _child_retry_plan(
+        event: TurnEvent, model: str, had_tools: bool
+    ) -> tuple[bool, str, str]:
+        """Decide whether one failed child attempt is safe to retry.
+
+        A child that already ran a tool may have changed the workspace; replaying
+        it would duplicate side effects.  A declared model that the provider
+        rejects is different: it never reached tools, so retrying once with the
+        parent model is both safe and useful.
+        """
+        if had_tools:
+            return False, model, "child already ran tools"
+        info = (event.data or {}).get("error") if isinstance(event.data, dict) else None
+        if not isinstance(info, dict):
+            return False, model, "no structured error"
+        code = str(info.get("code") or "")
+        if model and code in {"model_not_found", "model_unavailable", "provider_not_found"}:
+            return True, "", "declared model unavailable; retrying on parent model"
+        if code in {"cancelled", "budget", "context_too_long", "tool_repeat_loop"}:
+            return False, model, f"non-retryable child error: {code}"
+        if bool(info.get("retryable")):
+            return True, model, f"transient child error: {code or 'unknown'}"
+        return False, model, f"non-retryable child error: {code or 'unknown'}"
+
     async def spawn_subtask(
         self: Any,
         prompt: str,
@@ -258,29 +283,76 @@ class SubagentRunnerMixin:
         is rebuilt only when the requested model differs from the main one, and
         the credentials come from the parent config (same endpoint, same key) —
         a sub-agent never introduces a new credential.
+
+        A failed child is retried once when it is safe: no tool has run and the
+        error is either transient or a declared model the provider cannot serve.
+        The latter retries on the parent model, so one bad specialist id cannot
+        sink an otherwise valid team task.
         """
-        sub_loop, sub_store = _create_sub_loop(self,
-            title="subtask",
-            system_extra=system_extra,
-            tools_allowlist=tools_allowlist,
-            denied_tools=denied_tools,
-            model=model,
-        )
-        final_text = ""
-        try:
-            async for event in sub_loop.iter_turn(prompt):
-                if event.type in {"tool_start", "tool_end", "plan", "approval_needed"}:
-                    yield event
-                elif event.type == "turn_end":
-                    final_text = event.text or ""
-                elif event.type == "turn_error":
-                    final_text = f"subtask failed: {event.text}"
-                    yield TurnEvent(type="turn_end", text=final_text, data=_sub_usage(sub_loop))
+        attempt = 0
+        attempt_model = model
+        while True:
+            sub_loop, sub_store = _create_sub_loop(
+                self,
+                title="subtask" if attempt == 0 else f"subtask-retry-{attempt}",
+                system_extra=system_extra,
+                tools_allowlist=tools_allowlist,
+                denied_tools=denied_tools,
+                model=attempt_model,
+            )
+            final_text = ""
+            had_tools = False
+            child_error: TurnEvent | None = None
+            try:
+                async for event in sub_loop.iter_turn(prompt):
+                    if event.type in {"tool_start", "tool_end", "plan", "approval_needed"}:
+                        if event.type == "tool_start":
+                            had_tools = True
+                        yield event
+                    elif event.type == "turn_end":
+                        final_text = event.text or ""
+                    elif event.type == "turn_error":
+                        child_error = event
+                        break
+                if child_error is None:
+                    yield TurnEvent(
+                        type="turn_end",
+                        text=final_text,
+                        data=_sub_usage(sub_loop),
+                    )
                     return
-            yield TurnEvent(type="turn_end", text=final_text, data=_sub_usage(sub_loop))
-        finally:
-            self._active_children.remove(sub_loop)
-            sub_store.close()
+                retry, next_model, reason = self._child_retry_plan(
+                    child_error, attempt_model, had_tools
+                )
+                if attempt == 0 and retry:
+                    attempt = 1
+                    yield TurnEvent(
+                        type="subtask_retry",
+                        text=reason,
+                        data={
+                            "attempt": attempt + 1,
+                            "from_model": attempt_model,
+                            "to_model": next_model,
+                            "reason": reason,
+                            "error_code": (
+                                (child_error.data or {}).get("error", {}).get("code", "")
+                                if isinstance(child_error.data, dict)
+                                else ""
+                            ),
+                        },
+                    )
+                    attempt_model = next_model
+                    continue
+                final_text = f"subtask failed: {child_error.text}"
+                yield TurnEvent(
+                    type="turn_end",
+                    text=final_text,
+                    data=_sub_usage(sub_loop),
+                )
+                return
+            finally:
+                self._active_children.remove(sub_loop)
+                sub_store.close()
 
     async def spawn_subtasks_parallel(
         self: Any,
@@ -349,79 +421,127 @@ class SubagentRunnerMixin:
         ``usage_sink`` is filled with the child's usage totals before the loop
         closes, so a team ledger can record per-member cost without changing
         the return type (existing ``task`` callers still get a string).
+
+        Retry follows the same safety rule as ``spawn_subtask``: a child that
+        already ran a tool is never replayed; a declared model rejected before
+        any tool runs is retried once on the parent model.
         """
-        sub_loop, sub_store = _create_sub_loop(self,
-            title=f"subtask-{index}",
-            system_extra=system_extra,
-            tools_allowlist=tools_allowlist,
-            denied_tools=denied_tools,
-            model=model,
-        )
-        final_text = ""
+        attempt = 0
+        attempt_model = model
         thought_chars = 0
         text_chars = 0
         tool_count = 0
-        try:
-            async for event in sub_loop.iter_turn(prompt):
-                if event.type in {"tool_start", "tool_end", "plan", "approval_needed"}:
-                    if event.type == "tool_start":
-                        tool_count += 1
-                    await queue.put((index, event))
-                elif event.type == "reasoning_delta" and event.text:
-                    # Forward a counter, not the raw stream: the parent turn is
-                    # one bubble, so the trace summary is what the graph and the
-                    # card can actually show without duplicating the transcript.
-                    thought_chars += len(event.text)
-                    await queue.put(
-                        (
-                            index,
-                            TurnEvent(
-                                type="subtask_progress",
-                                data={
-                                    "index": index,
-                                    "phase": "thinking",
-                                    "chars": thought_chars,
-                                },
-                            ),
-                        )
-                    )
-                elif event.type == "text_delta" and event.text:
-                    text_chars += len(event.text)
-                    await queue.put(
-                        (
-                            index,
-                            TurnEvent(
-                                type="subtask_progress",
-                                data={
-                                    "index": index,
-                                    "phase": "answering",
-                                    "chars": text_chars,
-                                },
-                            ),
-                        )
-                    )
-                elif event.type == "turn_end":
-                    final_text = event.text or ""
-                elif event.type == "turn_error":
-                    final_text = f"subtask failed: {event.text}"
-            await queue.put(
-                (
-                    index,
-                    TurnEvent(
-                        type="subtask_trace",
-                        data={
-                            "index": index,
-                            "thinking_chars": thought_chars,
-                            "answer_chars": text_chars,
-                            "tools": tool_count,
-                        },
-                    ),
-                )
+        final_text = ""
+        last_usage: dict[str, Any] = {}
+        while True:
+            sub_loop, sub_store = _create_sub_loop(
+                self,
+                title=f"subtask-{index}" if attempt == 0 else f"subtask-{index}-retry",
+                system_extra=system_extra,
+                tools_allowlist=tools_allowlist,
+                denied_tools=denied_tools,
+                model=attempt_model,
             )
-            if usage_sink is not None:
-                usage_sink[index] = _sub_usage(sub_loop) or {}
-            await queue.put((index, None))
-            return final_text
-        finally:
-            self._active_children.remove(sub_loop)
-            sub_store.close()
+            child_error: TurnEvent | None = None
+            attempt_had_tools = False
+            try:
+                async for event in sub_loop.iter_turn(prompt):
+                    if event.type in {"tool_start", "tool_end", "plan", "approval_needed"}:
+                        if event.type == "tool_start":
+                            tool_count += 1
+                            attempt_had_tools = True
+                        await queue.put((index, event))
+                    elif event.type == "reasoning_delta" and event.text:
+                        # Forward a counter, not the raw stream: the parent turn is
+                        # one bubble, so the trace summary is what the graph and the
+                        # card can actually show without duplicating the transcript.
+                        thought_chars += len(event.text)
+                        await queue.put(
+                            (
+                                index,
+                                TurnEvent(
+                                    type="subtask_progress",
+                                    data={
+                                        "index": index,
+                                        "phase": "thinking",
+                                        "chars": thought_chars,
+                                    },
+                                ),
+                            )
+                        )
+                    elif event.type == "text_delta" and event.text:
+                        text_chars += len(event.text)
+                        await queue.put(
+                            (
+                                index,
+                                TurnEvent(
+                                    type="subtask_progress",
+                                    data={
+                                        "index": index,
+                                        "phase": "answering",
+                                        "chars": text_chars,
+                                    },
+                                ),
+                            )
+                        )
+                    elif event.type == "turn_end":
+                        final_text = event.text or ""
+                    elif event.type == "turn_error":
+                        child_error = event
+                        break
+                last_usage = _sub_usage(sub_loop) or {}
+                if child_error is None:
+                    break
+                retry, next_model, reason = self._child_retry_plan(
+                    child_error, attempt_model, attempt_had_tools
+                )
+                if attempt == 0 and retry:
+                    attempt = 1
+                    await queue.put(
+                        (
+                            index,
+                            TurnEvent(
+                                type="subtask_retry",
+                                data={
+                                    "index": index,
+                                    "attempt": attempt + 1,
+                                    "from_model": attempt_model,
+                                    "to_model": next_model,
+                                    "reason": reason,
+                                    "error_code": (
+                                        (child_error.data or {})
+                                        .get("error", {})
+                                        .get("code", "")
+                                        if isinstance(child_error.data, dict)
+                                        else ""
+                                    ),
+                                },
+                            ),
+                        )
+                    )
+                    attempt_model = next_model
+                    continue
+                final_text = f"subtask failed: {child_error.text}"
+                break
+            finally:
+                self._active_children.remove(sub_loop)
+                sub_store.close()
+
+        await queue.put(
+            (
+                index,
+                TurnEvent(
+                    type="subtask_trace",
+                    data={
+                        "index": index,
+                        "thinking_chars": thought_chars,
+                        "answer_chars": text_chars,
+                        "tools": tool_count,
+                    },
+                ),
+            )
+        )
+        if usage_sink is not None:
+            usage_sink[index] = last_usage
+        await queue.put((index, None))
+        return final_text

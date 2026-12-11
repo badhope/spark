@@ -137,6 +137,14 @@ function SubtaskTraceList({ traces }: { traces: SubtaskTrace[] }) {
                   ? t("subtask.done", lang)
                   : t(s.phase === "thinking" ? "subtask.thinking" : "subtask.answering", lang)}
               </span>
+              {s.retry && (
+                <span
+                  className="shrink-0 rounded-[4px] bg-warn/12 px-1 py-px text-[9px] font-medium text-warn"
+                  title={s.retry.reason || `${s.retry.fromModel} → ${s.retry.toModel}`}
+                >
+                  {t("subtask.retry", lang, { n: s.retry.attempt })}
+                </span>
+              )}
               <span className="ml-auto flex shrink-0 gap-2.5 font-mono text-[9.5px] text-ink3">
                 <span title={t("subtask.thinkingChars", lang, { n: s.thinkingChars })}>
                   {s.thinkingChars > 0 ? `${(s.thinkingChars / 1000).toFixed(1)}k` : "—"}

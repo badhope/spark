@@ -108,6 +108,7 @@ const DEFAULT_MEMORY: NonNullable<FullConfig["memory"]> = {
   enabled: true,
   top_k: 6,
   capacity: 500,
+  retention_days: 180,
   embedding_model: "text-embedding-3-small",
   auto_extract: true,
   embedding_enabled: false,
@@ -171,7 +172,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   const [memoryApiKey, setMemoryApiKey] = useState("")
   const [mcpRows, setMcpRows] = useState<McpServer[]>([])
   const [mcpErrors, setMcpErrors] = useState<string[]>([])
-  const [mcpStatus, setMcpStatus] = useState<{ name: string; connected: boolean; tools: number }[]>([])
+  const [mcpStatus, setMcpStatus] = useState<NonNullable<FullConfig["mcp_status"]>>([])
   const [mcpBoot, setMcpBoot] = useState<FullConfig["mcp_boot"]>()
   const [mcpBusy, setMcpBusy] = useState(false)
   const [showRegistry, setShowRegistry] = useState(false)
@@ -391,6 +392,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
           enabled: (cfg.memory ?? DEFAULT_MEMORY).enabled,
           top_k: (cfg.memory ?? DEFAULT_MEMORY).top_k,
           capacity: (cfg.memory ?? DEFAULT_MEMORY).capacity,
+          retention_days: (cfg.memory ?? DEFAULT_MEMORY).retention_days ?? 180,
           embedding_model: (cfg.memory ?? DEFAULT_MEMORY).embedding_model,
           auto_extract: (cfg.memory ?? DEFAULT_MEMORY).auto_extract,
           embedding_enabled: Boolean((cfg.memory ?? DEFAULT_MEMORY).embedding_enabled),
@@ -1475,10 +1477,25 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                         {(() => {
                           const st = mcpStatus.find((item) => item.name === s.name)
                           if (!st) return null
-                          return st.connected ? (
-                            <Badge tone="ok">{t("mcp.connected", lang, { n: st.tools })}</Badge>
-                          ) : (
-                            <Badge tone="warn">{t("mcp.disconnected", lang)}</Badge>
+                          const rt = st.runtime
+                          return (
+                            <>
+                              {st.connected ? (
+                                <Badge tone="ok">{t("mcp.connected", lang, { n: st.tools })}</Badge>
+                              ) : (
+                                <Badge tone="warn">{t("mcp.disconnected", lang)}</Badge>
+                              )}
+                              {rt?.circuit_open ? (
+                                <Badge tone="err">{t("mcp.circuitOpen", lang, { n: Math.ceil(rt.retry_after_sec ?? 0) })}</Badge>
+                              ) : rt?.calls ? (
+                                <span className="text-[10px] text-ink3">
+                                  {t("mcp.runtimeCalls", lang, {
+                                    calls: rt.calls ?? 0,
+                                    denied: rt.denied ?? 0,
+                                  })}
+                                </span>
+                              ) : null}
+                            </>
                           )
                         })()}
                         <IconButton type="button" title={t("common.delete", lang)} onClick={() => { dirtyRef.current.mcp = true; setMcpRows((rows) => rows.filter((_, idx) => idx !== i)) }} className="h-7 w-7 text-ink3 hover:text-err">
@@ -1529,6 +1546,32 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                           className="font-mono"
                         />
                       </Field>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <Field label={t("mcp.quota", lang)} hint={t("mcp.quotaHint", lang)}>
+                          <TextInput
+                            type="number"
+                            min={0}
+                            value={s.max_calls_per_minute ?? 120}
+                            onChange={(e) => patchMcp(i, { max_calls_per_minute: Math.max(0, Number(e.target.value) || 0) })}
+                          />
+                        </Field>
+                        <Field label={t("mcp.failureThreshold", lang)} hint={t("mcp.failureThresholdHint", lang)}>
+                          <TextInput
+                            type="number"
+                            min={1}
+                            value={s.failure_threshold ?? 5}
+                            onChange={(e) => patchMcp(i, { failure_threshold: Math.max(1, Number(e.target.value) || 1) })}
+                          />
+                        </Field>
+                        <Field label={t("mcp.cooldown", lang)} hint={t("mcp.cooldownHint", lang)}>
+                          <TextInput
+                            type="number"
+                            min={1}
+                            value={s.cooldown_sec ?? 30}
+                            onChange={(e) => patchMcp(i, { cooldown_sec: Math.max(1, Number(e.target.value) || 1) })}
+                          />
+                        </Field>
+                      </div>
                       <Field label={t("mcp.readonly", lang)} hint={t("mcp.readonlyHint", lang)}>
                         <TextInput value={s.readonly_tools.join(" ")} onChange={(e) => patchMcp(i, { readonly_tools: e.target.value.split(/\s+/).filter(Boolean) })} placeholder={t("mcp.readonlyPh", lang)} />
                       </Field>

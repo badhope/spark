@@ -1038,11 +1038,30 @@ def build_handler_class(html: str):
             if path == "/api/memory":
                 query = parse_qs(urlparse(self.path).query)
                 q = (query.get("q", [""])[0] or "").strip()
-                items = state.memory.list_memories()
+                from spark.memory.store import GLOBAL_SCOPE, workspace_scope
+
+                current_scope = workspace_scope(state.workdir)
+                requested = (query.get("scope", ["all"])[0] or "all").strip()
+                if requested == "current":
+                    scopes: tuple[str, ...] | None = (current_scope,)
+                elif requested == "current+global":
+                    scopes = (current_scope, GLOBAL_SCOPE)
+                elif requested == "global":
+                    scopes = (GLOBAL_SCOPE,)
+                else:
+                    scopes = None
+                items = state.memory.list_memories(scopes=scopes)
                 search_hits: list[dict] = []
                 if q:
                     try:
-                        for row, score in state.memory.search(q, top_k=8):
+                        search_scopes = (
+                            (current_scope, GLOBAL_SCOPE)
+                            if requested in {"current", "current+global"}
+                            else scopes
+                        )
+                        for row, score in state.memory.search(
+                            q, top_k=8, scopes=search_scopes
+                        ):
                             entry = row.to_dict()
                             entry["score"] = score
                             search_hits.append(entry)
@@ -1053,7 +1072,10 @@ def build_handler_class(html: str):
                     {
                         "items": items,
                         "search": search_hits,
-                        "stats": state.memory.stats(),
+                        "stats": state.memory.stats(scopes=scopes),
+                        "scope": requested,
+                        "current_scope": current_scope,
+                        "global_scope": GLOBAL_SCOPE,
                     },
                 )
                 return
