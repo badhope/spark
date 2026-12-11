@@ -20,8 +20,8 @@
 
 - 定向：`tests/test_search_web.py` 14 passed；`test_autopilot.py` + `test_cli_autopilot.py` 共 31 passed；合计 45 passed。
 - 非 UI 全量：`PYTHONPATH=src python -m pytest -q -k "not ui"`，**2121 passed、17 skipped、168 deselected、3 warnings，699.82s**，无失败。
-- 部署：`scripts/deploy-ops.sh`，时间戳待填；`/api/status` 返回 `version=1.5.33` 待验证。
-- 生产冒烟：`POST /api/chat` 返回 `context`、`text_delta`、`turn_end` 待验证。
+- 部署：`scripts/deploy-ops.sh`，时间戳 `20261211-103027`；`/api/status` 返回 `version=1.5.33`。
+- 生产冒烟：`POST /api/chat` 用 `{"prompt":"只回复 OK"}` 返回 `context`、`text_delta`，最终 `turn_end` 文本为 `OK`。
 
 ## 第三方基准
 
