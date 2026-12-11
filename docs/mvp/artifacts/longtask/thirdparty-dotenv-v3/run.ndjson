@@ -1,0 +1,3 @@
+{"type": "turn_start", "turn": 1, "phase": "build"}
+{"type": "turn_end", "turn": 1, "ok": false, "test_ok": false, "diff_changed": true, "cost_usd": 0.0}
+{"type": "turn_start", "turn": 2, "phase": "repair"}

@@ -1,0 +1,28 @@
+{
+  "task": "dotenv-sources",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/thirdparty-bench/dotenv-task",
+  "workdir": "/tmp/spark-longtask-dotenv-sources",
+  "model_config": "/tmp/prod-agents-long-net.toml",
+  "status": "running",
+  "passed": false,
+  "threshold_ok": false,
+  "turns": 0,
+  "tool_calls": 0,
+  "changed_files": [],
+  "changed_file_count": 0,
+  "tests_changed": [],
+  "seconds": 160.1,
+  "exit_code": -15,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 2,
+  "session_id": "93d10c412059",
+  "tokens": {
+    "calls": 9,
+    "input_tokens": 103393,
+    "output_tokens": 142,
+    "total_tokens": 115338
+  },
+  "last_test_ok": false,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/thirdparty-dotenv-v2/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/thirdparty-dotenv-v2/run.ndjson"
+}

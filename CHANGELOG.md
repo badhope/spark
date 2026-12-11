@@ -3,6 +3,17 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.32] - 2026-12-11
+
+### Fixed
+
+- Autopilot 修复轮提示词补上当前工作区 diff 摘要。此前 `render_repair_prompt` 接收了 `diff` 却没有渲染，模型只能看到失败测试，容易重复上一轮已经证明无效的改法。
+- `scripts/run_autopilot_bench.py` 的最终独立测试改为按 fixture 声明的 shell 命令执行，修复 `PYTHONPATH=src python -m pytest` 被 `split()` 后当成可执行文件名的问题。
+
+### Tests
+
+- `tests/test_autopilot.py` 增加修复轮提示词包含 diff、且不残留占位符的断言；当前 27 项。
+
 ## [1.5.31] - 2026-12-11
 
 ### Added

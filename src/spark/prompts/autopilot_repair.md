@@ -12,6 +12,12 @@
 
 <<LAST_SUMMARY>>
 
+## 当前工作区变更
+
+```
+<<DIFF_SUMMARY>>
+```
+
 ## 独立验证失败
 
 命令：<<TEST_COMMAND>>

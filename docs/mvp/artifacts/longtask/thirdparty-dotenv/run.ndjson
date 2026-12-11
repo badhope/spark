@@ -1,0 +1,8 @@
+{"type": "turn_start", "turn": 1, "phase": "build"}
+{"type": "turn_end", "turn": 1, "ok": true, "test_ok": false, "diff_changed": true, "cost_usd": 0.0}
+{"type": "turn_start", "turn": 2, "phase": "repair"}
+{"type": "turn_end", "turn": 2, "ok": false, "test_ok": false, "diff_changed": true, "cost_usd": 0.0}
+{"type": "turn_start", "turn": 3, "phase": "repair"}
+{"type": "turn_end", "turn": 3, "ok": false, "test_ok": false, "diff_changed": true, "cost_usd": 0.0}
+{"type": "run_end", "status": "failed", "message": "连续 2 轮模型/运行错误，最后错误：turn exceeded total runtime of 300s"}
+{"type": "autopilot_result", "status": "failed", "turns": 3, "test_ok": false, "test_command": "python -m pytest -q", "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/thirdparty-dotenv/state.json", "cost_usd": 0.0}

@@ -231,6 +231,7 @@ def render_repair_prompt(
             "TURN": str(state.turn + 1),
             "MAX_TURNS": str(limits.max_turns),
             "LAST_SUMMARY": state.last_summary or "（无）",
+            "DIFF_SUMMARY": diff.summary or "（无文件变更）",
             "TEST_COMMAND": verification.command or "（未检测到测试命令）",
             "TEST_OUTPUT": (verification.output or verification.error or "（无输出）")[:8000],
         },

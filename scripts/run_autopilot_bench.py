@@ -172,8 +172,12 @@ def main() -> int:
     turns = len([h for h in history if h.get("turn")])
     changed = _changed_files(workdir)
     tests_changed = [p for p in changed if p == "tests" or p.startswith("tests/")]
+    # Keep the fixture's declared command intact: it may contain an
+    # environment assignment (``PYTHONPATH=src python -m pytest``), which
+    # ``split()`` would try to execute as a program name.
     test = subprocess.run(
-        test_command.split(),
+        test_command,
+        shell=True,
         cwd=workdir,
         capture_output=True,
         text=True,

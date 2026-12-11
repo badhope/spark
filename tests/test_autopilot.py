@@ -628,6 +628,20 @@ def test_prompt_files_are_rendered_with_requirement(tmp_path: Path) -> None:
     assert "本轮任务" in prompt
 
 
+def test_repair_prompt_includes_current_diff(tmp_path: Path) -> None:
+    state = _state(tmp_path)
+    from spark.autopilot import render_repair_prompt
+
+    prompt = render_repair_prompt(
+        state,
+        AutopilotLimits(max_turns=4),
+        Verification(ok=False, command="pytest", output="boom"),
+        DiffProbe(changed=True, digest="d", summary="src/core.py | 2 +-"),
+    )
+    assert "src/core.py | 2 +-" in prompt
+    assert "<<DIFF_SUMMARY>>" not in prompt
+
+
 def test_provider_503_retries_same_turn_without_charging_turn_error(tmp_path: Path) -> None:
     state = _state(tmp_path)
     calls: list[str] = []
