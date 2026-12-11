@@ -131,6 +131,7 @@ Web 设置 → 系统 → 任务队列也可以选择 `Autopilot` 类型入队�
 
 - **真实模型 + 独立仓库的长任务验收**：2026-12-11 已完成 3 个独立仓库的 `Agents-A1` 基准，22/28/30 次工具调用、5/5/6 个文件、pass@1 3/3，测试文件零改动；详见 `docs/mvp/LONG-TASK-2026-12-11.md`。`AUT-05` 主验收线关闭。
 - **第三方开源仓库 + 依赖安装**：2026-12-11 在 `python-dotenv` 上游仓库上通过。`qwen3.8-max` 3 轮、98 次工具调用、4 个源文件，独立 `python -m pytest -q` 为 295 passed / 1 skipped，`report.json` 的 `passed=true`。此前 `Agents-A1` 配额耗尽、`deepseek-v4-pro`/`glm-5.4`/`minimax-m4` 首轮收束不足；证据见 `docs/mvp/THIRDPARTY-BENCH-2026-12-11.md`。1.5.33 修复了基准中暴露的 `grep(path=文件)` 永远返回 `no matches` 的工具缺陷。
+- **多模型同任务矩阵**：2026-12-11 在同一个 5 模块 `shop5` 夹具上跑 `qwen3.8-max`、`deepseek-v4-pro`、`minimax-m4`：前者 2 轮 / 27 次工具调用 / 127.6s / 29 passed；中者 2 轮 / 49 次 / 498.5s / 29 passed；后者 turn 1 300s 超时、turn 2 上游 503 未完成。详见 `docs/mvp/AUTOPILOT-RUN-VIEW-2026-12-11.md`。
 - **100% 场景覆盖**：合成矩阵只覆盖运行器可枚举的失败模式，不等于编程场景全覆盖；第三方开源仓库、依赖安装、复杂 CI 仍是扩展项。
 - **真实模型 + 独立仓库的 `kill -9` 长跑验收**：2026-12-11 已在 `shop-refactor` 第 1 轮真实模型请求中 `kill -9`，`--resume` 后 passed，`recovered_interruptions=1`，18 次工具调用、5 个文件、测试文件未改。真实工具可能已部分落盘，恢复时靠独立 verifier 重新判断，不承诺回滚半成品。
 - **上游模型整体 503**：1.5.31 起同一轮内默认退避重试 3 次（30/60/120s），覆盖短暂网关抖动；若上游持续不可用，仍会按连续错误预算失败，运行器只能保留现场并恢复，不能凭空完成推理。
@@ -140,5 +141,5 @@ Web 设置 → 系统 → 任务队列也可以选择 `Autopilot` 类型入队�
 1. ✅ 接入 `task_queue`：`kind=autopilot` 行可排队、重试、配额；
 2. ✅ 建 3 个独立仓库、20+ 工具调用真实基准，记录 pass@1、耗时、token 与恢复；第三方开源仓库/依赖安装仍待扩展；
 3. ✅ 在临时仓库做真实 CLI + AgentLoop `kill -9` 恢复测试；
-4. 把 `--max-cost-usd` 与 provider 成本台账对账；
-5. 🟡 队列与类型入口已加；独立 Autopilot 运行视图（阶段、轮次、测试、成本、停止/恢复）仍是下一项。
+4. 🟡 `--max-cost-usd` 与 provider 成本台账对账：基准报告已把 `tokens.cost_usd`、`priced_calls`、`cost_source`、`budget_ok` 写入 `report.json`；未收录模型明确标 `unpriced`，不再把 `0.0` 当成真实成本。端点未返回账单金额，真实扣费对账仍待 provider 侧数据；
+5. 🟡 队列与类型入口已加；独立运行视图已落地：`GET /api/autopilot` 只读投影 `.spark/autopilot/*.json`，右侧工作台“自动”页展示阶段、轮次、测试门、成本与进程在线，展开可看需求、测试输出和最近 20 条轮次。停止/恢复仍走队列入口，尚未并入该视图。

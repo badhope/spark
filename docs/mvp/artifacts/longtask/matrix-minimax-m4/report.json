@@ -1,0 +1,37 @@
+{
+  "task": "shop5-matrix",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/model-matrix/shop5-task",
+  "workdir": "/tmp/spark-matrix-minimax-m4",
+  "model_config": "/tmp/matrix-minimax-m4.toml",
+  "status": "failed",
+  "passed": false,
+  "threshold_ok": false,
+  "turns": 2,
+  "tool_calls": 24,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py",
+    "tests/test_pricing_consistency.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_pricing_consistency.py"
+  ],
+  "seconds": 645.7,
+  "exit_code": 1,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "session_id": "f22cbcc4b8a0",
+  "tokens": {
+    "calls": 7,
+    "input_tokens": 48544,
+    "output_tokens": 224,
+    "total_tokens": 99693
+  },
+  "last_test_ok": true,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-minimax-m4/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-minimax-m4/run.ndjson"
+}

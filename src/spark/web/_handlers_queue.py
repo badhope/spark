@@ -1,6 +1,11 @@
 """HTTP surface for the idle agent-task queue."""
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 
@@ -75,3 +80,102 @@ def _handle_queue(handler: HandlerBase, body: dict) -> None:
         handler._json(200, {"ok": True})
         return
     handler._json(400, {"error": "action must be list, create, pause, resume or cancel"})
+
+
+def _pid_is_alive(pid: int) -> bool:
+    """Cross-platform liveness probe; never signal the process on Windows."""
+    if pid <= 0:
+        return False
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+        except (OSError, ValueError):
+            return False
+        return True
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            return bool(ok) and code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    except Exception:
+        return False
+
+
+def _autopilot_run_summary(path, data: dict) -> dict:
+    """Project one persisted AutopilotState into a small, safe view row.
+
+    The API is a read-only run viewer: prompts and histories can be large and
+    may contain user code, so the list only exposes status/metrics. The detail
+    view adds the requirement and the last few turn summaries.
+    """
+    status = str(data.get("status") or "unknown")
+    pid = int(data.get("pid") or 0)
+    live = status == "running" and _pid_is_alive(pid)
+    return {
+        "id": path.stem,
+        "run_id": data.get("run_id") or path.stem,
+        "session_id": data.get("session_id") or "",
+        "status": status,
+        "phase": data.get("phase") or "",
+        "turn": int(data.get("turn") or 0),
+        "started_at": data.get("started_at"),
+        "updated_at": data.get("updated_at"),
+        "last_test_ok": bool(data.get("last_test_ok")),
+        "last_test_command": data.get("last_test_command") or "",
+        "last_summary": data.get("last_summary") or "",
+        "last_error": data.get("last_error") or "",
+        "total_cost_usd": float(data.get("total_cost_usd") or 0.0),
+        "live": live,
+    }
+
+
+def handle_autopilot_runs(handler: HandlerBase) -> None:
+    """GET /api/autopilot[?id=NAME] — read-only Autopilot run view.
+
+    Runs are persisted under ``<workdir>/.spark/autopilot/*.json`` by the
+    queue worker. This endpoint deliberately does not accept arbitrary paths;
+    ``id`` is a filename stem inside that directory.
+    """
+    state = _route_state(handler)
+    root = (Path(state.workdir) / ".spark" / "autopilot").resolve()
+    query = parse_qs(urlparse(handler.path).query)
+    run_id = (query.get("id", [""])[0] or "").strip()
+    if run_id:
+        if "/" in run_id or "\\" in run_id or run_id.startswith("."):
+            handler._json(400, {"error": "invalid run id"})
+            return
+        path = (root / f"{run_id}.json").resolve()
+        if path.parent != root:
+            handler._json(400, {"error": "invalid run id"})
+            return
+        if not path.is_file():
+            handler._json(404, {"error": "run not found"})
+            return
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            handler._json(500, {"error": f"cannot read run: {exc}"})
+            return
+        view = _autopilot_run_summary(path, data)
+        view["requirement"] = data.get("requirement") or ""
+        view["last_test_output"] = data.get("last_test_output") or ""
+        view["history"] = (data.get("history") or [])[-20:]
+        handler._json(200, {"run": view})
+        return
+    runs: list[dict] = []
+    if root.is_dir():
+        for path in sorted(root.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            runs.append(_autopilot_run_summary(path, data))
+    handler._json(200, {"runs": runs, "root": str(root)})

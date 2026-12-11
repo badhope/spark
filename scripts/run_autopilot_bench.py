@@ -66,24 +66,41 @@ def _changed_files(workdir: Path) -> list[str]:
     return sorted(names)
 
 
-def _token_usage(session_id: str, db: Path) -> dict[str, int | None]:
+def _token_usage(session_id: str, db: Path) -> dict[str, int | float | None]:
     if not session_id or not db.is_file():
-        return {"calls": None, "input_tokens": None, "output_tokens": None, "total_tokens": None}
+        return {
+            "calls": None,
+            "input_tokens": None,
+            "output_tokens": None,
+            "total_tokens": None,
+            "cost_usd": None,
+            "priced_calls": None,
+        }
     try:
         with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as conn:
             row = conn.execute(
                 "SELECT COUNT(*), COALESCE(SUM(input_tokens),0), "
-                "COALESCE(SUM(output_tokens),0), COALESCE(SUM(total_tokens),0) "
+                "COALESCE(SUM(output_tokens),0), COALESCE(SUM(total_tokens),0), "
+                "COALESCE(SUM(cost_usd),0.0), COUNT(cost_usd) "
                 "FROM token_usage WHERE session_id=?",
                 (session_id,),
             ).fetchone()
     except sqlite3.Error:
-        return {"calls": None, "input_tokens": None, "output_tokens": None, "total_tokens": None}
+        return {
+            "calls": None,
+            "input_tokens": None,
+            "output_tokens": None,
+            "total_tokens": None,
+            "cost_usd": None,
+            "priced_calls": None,
+        }
     return {
         "calls": int(row[0]),
         "input_tokens": int(row[1]),
         "output_tokens": int(row[2]),
         "total_tokens": int(row[3]),
+        "cost_usd": round(float(row[4] or 0.0), 6),
+        "priced_calls": int(row[5] or 0),
     }
 
 
@@ -107,6 +124,11 @@ def main() -> int:
     parser.add_argument("--max-cost-usd", type=float, default=2.0)
     parser.add_argument("--min-tool-calls", type=int, default=20)
     parser.add_argument("--min-files", type=int, default=3)
+    parser.add_argument(
+        "--allow-test-changes",
+        action="store_true",
+        help="permit tests/ changes when the task explicitly asks for new regression tests",
+    )
     parser.add_argument("--token-db", default=str(Path.home() / ".spark" / "sessions.db"))
     parser.add_argument("--keep-workdir", action="store_true")
     args = parser.parse_args()
@@ -184,12 +206,31 @@ def main() -> int:
         timeout=args.test_timeout + 30,
     )
     tokens = _token_usage(str(state.get("session_id") or ""), Path(args.token_db))
+    priced = int(tokens.get("priced_calls") or 0)
+    calls = int(tokens.get("calls") or 0)
+    cost_usd = (
+        round(float(tokens.get("cost_usd") or 0.0), 6)
+        if calls and priced == calls
+        else None
+    )
+    if args.max_cost_usd <= 0:
+        budget_ok: bool | None = True
+        budget_status = "unlimited"
+    elif cost_usd is None:
+        budget_ok = None
+        budget_status = "unpriced"
+    elif cost_usd <= args.max_cost_usd:
+        budget_ok = True
+        budget_status = "within"
+    else:
+        budget_ok = False
+        budget_status = "over"
     passed = state.get("status") == "passed" and bool(state.get("last_test_ok"))
     threshold_ok = (
         passed
         and tool_calls >= args.min_tool_calls
         and len(changed) >= args.min_files
-        and not tests_changed
+        and (args.allow_test_changes or not tests_changed)
         and test.returncode == 0
         and not timed_out
     )
@@ -212,6 +253,13 @@ def main() -> int:
         "final_test_exit": test.returncode,
         "session_id": state.get("session_id"),
         "tokens": tokens,
+        "cost_usd": cost_usd,
+        "cost_source": (
+            "models.dev" if cost_usd is not None else "unpriced"
+        ),
+        "max_cost_usd": args.max_cost_usd,
+        "budget_ok": budget_ok,
+        "budget_status": budget_status,
         "last_test_ok": state.get("last_test_ok"),
         "state_path": str(state_path),
         "ndjson_path": str(ndjson),

@@ -35,6 +35,7 @@
 | `GET` | `/api/remote/audit?limit=` | 远程写操作审计（仅本机；默认 50，最多 500，不记录提示词/文件内容/令牌） |
 | `GET` | `/api/push/status` | Web Push 状态：`available` / `public_key` / `subscriptions` / `devices` |
 | `GET` | `/api/queue` | 空闲任务队列：`paused` / 各状态计数 / 最近 50 条任务 |
+| `GET` | `/api/autopilot?id=` | Autopilot 运行视图：`.spark/autopilot/*.json` 的只读投影；列表返回状态/阶段/轮次/测试门/成本/进程在线，带 `id` 时追加需求、测试输出与最近 20 条轮次；不接受任意路径 |
 | `GET` | `/api/memory` | 长期记忆：`items` 全量、`search?q=关键词` 检索（带 score）、`stats` 统计 |
 | `GET` | `/api/capabilities` | 只读能力注册表：`{version, generated_at, counts:{tool,skill,mcp}, items:[{id,kind,name,summary,enabled,scope,source,status,config,triggers}]}`；`scope/source` 按实际来源区分会话工具、工作区技能、用户/全局技能与配置 MCP；不返回 MCP env/header、技能正文、绝对路径或密钥 |
 | `GET` | `/api/hooks` | 用户钩子列表：`{items:[{id,index,event,command,args,name,timeout_sec,on_deny,notify_only,runnable,issues}], events, notify_only}`；`runnable=false` 表示运行时 `HookRegistry` 会静默跳过（未知事件/含 shell 元字符等）；插件钩子不在此列表 |

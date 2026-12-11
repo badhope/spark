@@ -1293,6 +1293,11 @@ def build_handler_class(html: str):
                 else:
                     self._json(200, queue.status())
                 return
+            if path == "/api/autopilot":
+                from spark.web._handlers_queue import handle_autopilot_runs
+
+                handle_autopilot_runs(self)
+                return
             if path == "/api/fs/tree":
                 query = parse_qs(urlparse(self.path).query)
                 rel = (query.get("path", [""])[0] or "").strip()

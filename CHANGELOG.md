@@ -3,6 +3,19 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.34] - 2026-12-11
+
+### Added
+
+- 新增只读 Autopilot 运行视图：`GET /api/autopilot[?id=]` 投影 `.spark/autopilot/*.json`，右侧工作台增加“自动”页，展示阶段、轮次、测试门、成本、进程在线与最近轮次；运行 ID 只接受目录内文件名，拒绝路径穿越。
+- 基准脚本报告新增 `tokens.cost_usd`、`priced_calls`、`cost_source`、`budget_ok`，未收录模型明确标为 `unpriced`，不再把 `0.0` 当成真实成本。
+- 新增 `--allow-test-changes`：任务显式要求补回归测试时，允许 `tests/` 变更而不判基准失败。
+
+### Tests
+
+- `tests/test_routes_sweep.py::test_autopilot_run_view_http`：列表、详情、路径穿越 400、缺失 404。
+- 后端定向 94 passed；非 UI 全量 2124 passed、17 skipped、168 deselected，699.26s；前端 `check:i18n` 1037 keys、`tsc -b` 与 `vite build` 通过。
+
 ## [1.5.33] - 2026-12-11
 
 ### Fixed

@@ -638,3 +638,54 @@ def test_task_queue_http_roundtrip(web) -> None:
     assert status == 200 and cancelled["ok"] is True
     status, resumed = _request(base, "/api/queue", {"action": "resume"})
     assert status == 200 and resumed["paused"] is False
+
+
+def test_autopilot_run_view_http(web) -> None:
+    """Persisted ledgers are projected read-only and cannot escape the dir."""
+    base, state, _ = web
+    root = Path(state.workdir) / ".spark" / "autopilot"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "run-1.json").write_text(
+        json.dumps(
+            {
+                "run_id": "run-1",
+                "session_id": "s-1",
+                "status": "running",
+                "phase": "repair",
+                "turn": 2,
+                "last_test_ok": False,
+                "last_test_command": "python -m pytest -q",
+                "last_summary": "tests still failing",
+                "last_error": "1 failed",
+                "total_cost_usd": 0.0123,
+                "pid": 0,
+                "requirement": "fix the parser",
+                "history": [{"turn": 2, "phase": "repair", "ok": False}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    status, listed = _request(base, "/api/autopilot")
+    assert status == 200
+    assert listed["runs"][0]["id"] == "run-1"
+    assert listed["runs"][0]["phase"] == "repair"
+    assert listed["runs"][0]["total_cost_usd"] == 0.0123
+    status, detail = _request(base, "/api/autopilot?id=run-1")
+    assert status == 200
+    assert detail["run"]["requirement"] == "fix the parser"
+    assert detail["run"]["history"][0]["turn"] == 2
+    status, _ = _request(base, "/api/autopilot?id=../route.db")
+    assert status == 400
+    status, _ = _request(base, "/api/autopilot?id=missing")
+    assert status == 404
+
+
+def test_autopilot_pid_probe_does_not_signal_self() -> None:
+    """The live badge must not turn a status read into a signal."""
+    import os
+
+    from spark.web._handlers_queue import _pid_is_alive
+
+    assert _pid_is_alive(os.getpid()) is True
+    assert _pid_is_alive(0) is False
+    assert _pid_is_alive(2_147_483_647) is False

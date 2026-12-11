@@ -1,0 +1,44 @@
+{
+  "task": "shop5-matrix",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/model-matrix/shop5-task",
+  "workdir": "/tmp/spark-matrix-qwen38b",
+  "model_config": "/tmp/matrix-qwen38.toml",
+  "status": "passed",
+  "passed": true,
+  "threshold_ok": true,
+  "turns": 2,
+  "tool_calls": 31,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py",
+    "tests/test_cross_module.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_cross_module.py"
+  ],
+  "seconds": 300.5,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "session_id": "3e30b9c07f57",
+  "tokens": {
+    "calls": 18,
+    "input_tokens": 151313,
+    "output_tokens": 1062,
+    "total_tokens": 152447,
+    "cost_usd": 0.0,
+    "priced_calls": 0
+  },
+  "cost_usd": null,
+  "cost_source": "unpriced",
+  "max_cost_usd": 2.0,
+  "budget_ok": null,
+  "budget_status": "unpriced",
+  "last_test_ok": true,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-qwen38-max/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-qwen38-max/run.ndjson"
+}

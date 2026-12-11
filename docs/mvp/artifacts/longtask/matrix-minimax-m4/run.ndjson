@@ -1,0 +1,23 @@
+{"type": "turn_start", "turn": 1, "phase": "build"}
+{"type": "turn_end", "turn": 1, "ok": false, "test_ok": false, "diff_changed": true, "cost_usd": 0.0}
+{"type": "turn_start", "turn": 2, "phase": "repair"}
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm._turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm._turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm._turn_on_debug()'.
+
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm._turn_on_debug()'.
+
+{"type": "provider_retry", "turn": 2, "attempt": 1, "delay_sec": 30, "error": "模型服务内部错误：服务端返回 HTTP 503，这次推理没有完成。"}
+{"type": "turn_end", "turn": 2, "ok": false, "test_ok": true, "diff_changed": true, "cost_usd": 0.0}
+{"type": "run_end", "status": "failed", "message": "连续 2 轮模型/运行错误，最后错误：turn exceeded total runtime of 300s"}
+{"type": "autopilot_result", "status": "failed", "turns": 2, "test_ok": true, "test_command": "python -m pytest -q", "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-minimax-m4/state.json", "cost_usd": 0.0}

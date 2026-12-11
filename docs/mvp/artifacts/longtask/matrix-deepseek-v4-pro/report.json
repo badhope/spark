@@ -1,0 +1,37 @@
+{
+  "task": "shop5-matrix",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/model-matrix/shop5-task",
+  "workdir": "/tmp/spark-matrix-deepseek-v4-pro",
+  "model_config": "/tmp/matrix-deepseek-v4-pro.toml",
+  "status": "passed",
+  "passed": true,
+  "threshold_ok": false,
+  "turns": 2,
+  "tool_calls": 49,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py",
+    "tests/test_cross_module.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_cross_module.py"
+  ],
+  "seconds": 498.5,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "session_id": "e5f126bfc46f",
+  "tokens": {
+    "calls": 32,
+    "input_tokens": 436865,
+    "output_tokens": 3464,
+    "total_tokens": 466406
+  },
+  "last_test_ok": true,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-deepseek-v4-pro/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/matrix-deepseek-v4-pro/run.ndjson"
+}
