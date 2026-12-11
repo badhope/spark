@@ -24,6 +24,8 @@ PYTHONPATH=src python scripts/check_eval_gate.py \
 
 失败返回非 0，并列出具体原因：空卡、pass@1 不足、没有 team task、没有 recovery 样本、`passed > total`。
 
+矩阵是实验卡时可以用 `--min-pass-at-1 0.85` 显式接受已记录的 provider 侧缺口；默认仍是 `1.0`，不能用调阈值掩盖未知失败。
+
 ## 接入方式
 
 默认不塞进 `deploy-ops.sh`：真实评测要跑模型、消耗额度，不是每次热修都必须重跑。发布一个“Agent 能力增强”版本时，先把真实评测卡和门禁结果写进验收，再部署。纯 UI/文档/安全修补可以不跑模型，但不得声称能力提升。

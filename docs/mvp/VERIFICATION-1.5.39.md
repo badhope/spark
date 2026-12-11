@@ -41,8 +41,10 @@ PYTHONPATH=src python scripts/check_eval_gate.py \
 
 ## 生产
 
-- 部署状态：`TBD`。
-- `/api/status` 版本、入口、`/api/evals` 卡片：`TBD`。
+- 部署状态：**已完成**。Ops 作业 `1796998017352`，时间戳 `20261211-220656`；`https://spark.badhope.top/` 返回 200。
+- 容器内登录验证：`/api/status` 为 `version=1.5.39`、`model=Agents-A1`、`workdir=/workspace`；前端入口 `assets/index-Dqf_llJ3.js`。
+- `/api/evals` 返回 3 张卡：`longtask-agents-a1-20261211`（1.0/3）、`team-matrix-20261211`（0.875/8）、`team-pilot-agents-a1-20261211`（1.0/3）；矩阵卡详情与 `docs/mvp/artifacts/team-eval/matrix-1.5.39/matrix-final.json` 一致。
+- 生产证据中心截图：`/home/user/Doubao/chats/38458725767400706/spark-team-matrix-1.5.39.png`（矩阵卡展开，7/8、失败单元与已知边界可见）。
 
 ## 边界
 
