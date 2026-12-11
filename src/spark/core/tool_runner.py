@@ -336,7 +336,11 @@ class ToolRunnerMixin:
     )
 
     async def _forward_subtask_events(
-        self: Any, stream, summaries: list[str], errors: list[str]
+        self: Any,
+        stream,
+        summaries: list[str],
+        errors: list[str],
+        usages: list[dict[str, Any]] | None = None,
     ):
         """实时转发子任务事件；turn_end/turn_error 分别收集（错误取最后一条）。"""
         async for sub_event in stream:
@@ -344,6 +348,8 @@ class ToolRunnerMixin:
                 yield sub_event
             elif sub_event.type == "turn_end":
                 summaries.append(sub_event.text or "")
+                if usages is not None:
+                    usages.append(dict(sub_event.data or {}))
             elif sub_event.type == "turn_error":
                 errors.append(sub_event.text or "")
 
@@ -372,6 +378,7 @@ class ToolRunnerMixin:
         if result.ok and (
             call.name in WRITE_TOOLS
             or call.name in SHELL_TOOLS
+            or call.name in {"team"}
             or call.name.startswith(("worktree_", "task_", "bg_"))
         ):
             # 工作区可能已变化：失效系统提示缓存（含 repo_map / skills / subagents）
@@ -535,6 +542,12 @@ class ToolRunnerMixin:
             return
         if call.name == "task" and self.registry.ctx.task_runner is not None:
             async for event in self._run_task_tool(
+                call, message_id, approval_label, started, args_summary
+            ):
+                yield event
+            return
+        if call.name == "team" and self.registry.ctx.task_runner is not None:
+            async for event in self._run_team_tool(
                 call, message_id, approval_label, started, args_summary
             ):
                 yield event

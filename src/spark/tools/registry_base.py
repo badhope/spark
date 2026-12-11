@@ -23,7 +23,7 @@ POST_WRITE_TOOLS = {"write_file", "apply_patch", "apply_edit"}
 CODING_TOOL_ALLOWLIST = frozenset({
     "read_file", "list_dir", "write_file", "apply_patch", "apply_edit",
     "run_shell", "semantic_search", "grep", "glob", "ast_grep", "diagnostics",
-    "find_symbol", "repo_context", "run_tests", "task", "ask_user",
+    "find_symbol", "repo_context", "run_tests", "task", "team", "ask_user",
     "update_plan", "git_status", "git_diff", "git_add", "git_commit",
     "load_skill",
 })

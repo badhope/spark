@@ -63,6 +63,7 @@ READONLY_TOOLS = {
 EXECUTE_TOOLS = {
     "run_tests",
     "task",
+    "team",
     "web_fetch",
     "ast_grep",
     # LSP tools start a trusted language-server child process; they are not

@@ -222,6 +222,9 @@ class ToolRegistry(
             if name == "task":
                 return await self._handle_task(call)
 
+            if name == "team":
+                return await self._handle_team(call)
+
             if name.startswith("mcp__") and self.ctx.mcp_call is not None:
                 result = await self.ctx.mcp_call(name, call.arguments)
                 # 第三方 MCP 输出不可信：包裹 untrusted 围栏（防注入）

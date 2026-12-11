@@ -29,6 +29,25 @@ def runtime_tool_schemas() -> list[dict[str, Any]]:
                                                     "agent": {"type": "string"}},
                                      "required": ["prompt"]}}},
                 []),
+            _schema("team",
+                "Run a small team of 2-4 declared specialists on one shared goal. The main agent is the "
+                "team lead: write one goal and a disjoint brief per member. Use 'parallel' (default) for "
+                "independent slices; use 'sequential' when member B depends on A's output, because each "
+                "finished summary is passed to the next member. Members cannot message each other. "
+                "Every member must be named in <available_subagents>; unknown names are rejected. "
+                "Returns each member's summary plus a team ledger id for audit.",
+                {"goal": {"type": "string", "description": "one shared outcome the whole team must achieve"},
+                 "mode": {"type": "string", "enum": ["parallel", "sequential"],
+                          "description": "parallel for independent slices; sequential to chain dependent work"},
+                 "shared_context": {"type": "string",
+                                    "description": "optional facts every member needs (constraints, paths, acceptance checks)"},
+                 "members": {"type": "array",
+                             "description": "2-4 members, each a declared agent plus its own brief",
+                             "items": {"type": "object",
+                                       "properties": {"agent": {"type": "string"},
+                                                      "brief": {"type": "string"}},
+                                       "required": ["agent", "brief"]}}},
+                ["goal", "members"]),
             _schema_from_model(
                 "read_notebook",
                 "Read a Jupyter notebook (.ipynb): list cells with index, type, source and output previews.",

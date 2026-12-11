@@ -365,10 +365,12 @@ export type ChatEvent = ChatEnvelope &
   | { type: "text_delta"; text: string }
   | { type: "reasoning_delta"; text: string }
   | { type: "tool_start"; tool: ToolCall; data?: { subtask_index?: number } }
-  | { type: "subtask_start"; data: { index: number; prompt: string; total: number; agent?: string } }
-  | { type: "subtask_end"; text?: string; data: { index: number; summary: string } }
+  | { type: "subtask_start"; data: { index: number; prompt: string; total: number; agent?: string; team_id?: string } }
+  | { type: "subtask_end"; text?: string; data: { index: number; summary: string; agent?: string; team_id?: string } }
   | { type: "subtask_progress"; data: { index: number; phase: "thinking" | "answering"; chars: number } }
   | { type: "subtask_trace"; data: { index: number; thinking_chars: number; answer_chars: number; tools: number } }
+  | { type: "team_start"; data: { team_id: string; goal: string; mode: "parallel" | "sequential"; members: { index: number; agent: string; brief: string }[] } }
+  | { type: "team_end"; data: { team_id: string; mode: "parallel" | "sequential"; members: { index: number; agent: string; ok: boolean }[]; ledger: string; errors: string[] } }
   | { type: "review"; data: { verdict: string; reason?: string; degraded?: boolean } }
   | { type: "question"; data: { question: string; options: string[]; tool_id: string } }
   | { type: "tool_end"; tool: ToolCall; ok: boolean; result: unknown; approval_action?: string; data?: { subtask_index?: number } }

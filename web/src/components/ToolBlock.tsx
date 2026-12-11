@@ -19,12 +19,14 @@ function useCopy(text: string) {
 /** 工具 → 卡片类型分发（IDE 工件语义） */
 type CardKind = "diff" | "terminal" | "subagent" | "web" | "image" | "default"
 
+const isSubagentTool = (name: string) => name === "task" || name === "team"
+
 function toolKind(name: string, resultText: string): CardKind {
   const n = name.toLowerCase()
   if (n === "generate_image" || n === "edit_image") return "image"
   if (n === "git_diff" || n === "apply_patch" || n === "write_file") return "diff"
   if (n.includes("shell") || n.startsWith("bg_") || n === "run_tests") return "terminal"
-  if (n === "task") return "subagent"
+  if (isSubagentTool(n)) return "subagent"
   if (n.includes("web") || n.includes("search") || n === "browse") return "web"
   if (looksLikeDiff(resultText)) return "diff"
   return "default"
@@ -36,7 +38,7 @@ function toolIcon(name: string) {
   if (n.includes("search") || n.includes("grep") || n.includes("glob")) return <IconSearch size={13} />
   if (n.includes("git") || n.includes("worktree")) return <IconFolder size={13} />
   if (n.includes("web") || n === "browse") return <IconGlobe size={13} />
-  if (n === "task") return <IconCommand size={13} />
+  if (n === "task" || n === "team") return <IconCommand size={13} />
   return <IconFile size={13} />
 }
 
@@ -46,6 +48,9 @@ function subtaskArgSummary(args: unknown, lang: "zh" | "en" = "zh"): string {
   const a = args as Record<string, unknown>
   const tasks = a.tasks
   if (Array.isArray(tasks)) return t("tool.subtaskCount", lang, { n: tasks.length })
+  const members = a.members
+  if (Array.isArray(members)) return t("tool.teamMembers", lang, { n: members.length })
+  if (typeof a.goal === "string") return a.goal.slice(0, 60)
   if (typeof a.prompt === "string") return a.prompt.slice(0, 60)
   return argSummary(args)
 }
@@ -164,17 +169,41 @@ function SubtaskTraceList({ traces }: { traces: SubtaskTrace[] }) {
 }
 
 function SubagentCard({ resultText }: { resultText: string }) {
-  // task 工具返回子代理结构（summary/result 等）——尽量展示语义化信息
+  // task / team 工具返回子代理结构：team 带 members（每名成员的摘要），
+  // task 带 summary/summaries。尽量展示语义化信息，解析失败再回退原文。
+  const lang = useUiStore((s) => s.lang)
   let obj: Record<string, unknown> | null = null
   try {
     obj = JSON.parse(resultText)
   } catch {
     /* 非 JSON 直接文本展示 */
   }
-  const summary = obj ? (obj.summary ?? obj.result ?? obj.output) : null
+  if (obj && Array.isArray(obj.members)) {
+    const members = obj.members as Record<string, unknown>[]
+    return (
+      <div className="flex flex-col gap-1.5 rounded-md bg-code px-3 py-2.5 font-mono text-[11px] text-ink2">
+        {members.map((member, index) => (
+          <div key={index} className="flex flex-col gap-0.5">
+            <span className="font-semibold text-ink">
+              {String(member.agent ?? `member ${index + 1}`)}
+              {member.ok === false ? ` · ${t("subtask.failed", lang)}` : ""}
+            </span>
+            <span className="whitespace-pre-wrap break-all">
+              {String(member.summary ?? member.error ?? "")}
+            </span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  const summary = obj ? (obj.summary ?? obj.result ?? obj.output ?? obj.summaries) : null
   return (
     <div className="rounded-md bg-code px-3 py-2.5 font-mono text-[11px] whitespace-pre-wrap break-all text-ink2">
-      {typeof summary === "string" ? summary : resultText.slice(0, 1200)}
+      {typeof summary === "string"
+        ? summary
+        : Array.isArray(summary)
+          ? summary.join("\n\n")
+          : resultText.slice(0, 1200)}
     </div>
   )
 }
@@ -223,7 +252,7 @@ export const ToolBlock = memo(function ToolBlock({ tool }: { tool: ToolCallState
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-hover text-ink2">{toolIcon(name)}</span>
         <span className="font-mono text-xs font-semibold text-ink">{name}</span>
         <span className="min-w-0 truncate font-mono text-[11px] text-ink3">
-          {name === "task" ? subtaskArgSummary(args, lang) : argSummary(args)}
+          {isSubagentTool(name) ? subtaskArgSummary(args, lang) : argSummary(args)}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {waiting ? (

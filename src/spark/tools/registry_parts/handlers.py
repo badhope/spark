@@ -74,3 +74,8 @@ class HandlersMixin(RegistryMixinSurface):
         """Placeholder: task tool is handled specially by AgentLoop before reach here."""
         return ToolResult(ok=False, payload={"error": "task should be intercepted by AgentLoop"})
 
+
+    async def _handle_team(self, call: ToolCall) -> ToolResult:
+        """Placeholder: team tool is handled specially by AgentLoop before reach here."""
+        return ToolResult(ok=False, payload={"error": "team should be intercepted by AgentLoop"})
+

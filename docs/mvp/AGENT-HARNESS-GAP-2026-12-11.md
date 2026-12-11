@@ -55,7 +55,7 @@ Linux 的 bwrap 可用，Windows 只有 Job Object、macOS 是 sandbox-exec 的�
 
 | 优先级 | 模块 | 为什么现在做 | 不做什么 |
 |---|---|---|---|
-| **P0** | Agent Teams v1 | 直接补大厂最显眼的“多 Agent”差距；可复用 `task`、declared agents、subtask 事件 | 不做可视化 Team Canvas，不做无边界自治 |
+| **P0** | Agent Teams v1（1.5.35 已落地） | 直接补大厂最显眼的“多 Agent”差距；可复用 `task`、declared agents、subtask 事件 | 不做可视化 Team Canvas，不做无边界自治 |
 | **P1** | 真实评测/轨迹回放 | 没有它，Teams 和长任务都无法证明变强 | 不追求公开榜单，不把 Mock 矩阵当模型能力 |
 | **P1** | 远程 worker / 持久执行 | Autopilot 已有状态机，接 worker 协议即可跨机器恢复 | 不做多租户云平台，不做账号体系 |
 | **P2** | MCP OAuth/治理 | 工具生态从“能接”到“敢给别人用” | 不做公共市场审核团队 |
@@ -64,14 +64,14 @@ Linux 的 bwrap 可用，Windows 只有 Job Object、macOS 是 sandbox-exec 的�
 
 ## 4. 建议的下一块：Agent Teams v1
 
-最小可用范围：
+**已落地（1.5.35）**，实现记录见 `docs/mvp/AGENT-TEAMS-V1-2026-12-11.md`。实际范围与最初建议的差异：
 
-1. 团队定义：`.spark/teams/*.yaml` 或 `team` 工具参数，声明 `goal`、`lead`、`members[]`（成员来自 `.claude/agents`）；
-2. 执行协议：lead 先产出拆解，worker 并行/串行执行，成员只能拿到自己的 brief 和共享黑板摘要；
-3. 共享黑板：`.spark/teams/<run_id>/board.jsonl`，记录任务、产物、阻塞、冲突，不把完整对话互相灌；
-4. 边界：团队最多 4 人、深度 2、预算继承父会话、成员工具白名单继承声明文件；
-5. 观测：`team_start/team_member_start/team_member_end/team_end` 事件，Web 端显示成员卡片与最终汇总；
-6. 验收：3 个真实任务（前后端拆分、测试补齐、跨模块重构），记录 pass@1、人工介入、token、失败恢复；不接受“只把 4 个 task 改个名字”。
+1. 团队定义：先用 `team` 工具参数（`goal`、`mode`、`shared_context`、`members[]`），成员来自 `.claude/agents`；`.spark/teams/*.yaml` 清单留到 v2。
+2. 执行协议：主 Agent 是 lead；`parallel` 成员各拿自己的 brief，`sequential` 把前一名摘要交给下一名。没有实时成员消息。
+3. 共享产物：`.spark/teams/<team_id>.json` 由父进程原子写入，记录 goal、brief、每名成员摘要与错误；它是审计账本，不是实时共享黑板。
+4. 边界：团队最多 4 人、深度 1（成员不能再派生 team）、预算/模型/工具白名单继承父会话和声明文件；团队级独立预算留到 v2。
+5. 观测：`team_start/team_end` + 带 `team_id` 的 `subtask_*`；Web 端复用子代理卡，按成员展示摘要。
+6. 验收：先完成协议级测试与并行/顺序真实工具路径；3 个真实仓库任务（前后端拆分、测试补齐、跨模块重构）的 pass@1、人工介入、token、失败恢复，作为下一轮评测闭环的输入，不能拿 mock 测试冒充。
 
 ## 5. 结论
 

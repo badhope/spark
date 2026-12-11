@@ -101,6 +101,7 @@ class _ParallelFanout:
         denied_tool_lists: list[list[str] | None],
         models: list[str],
         agent_names: list[str],
+        team_id: str = "",
     ) -> None:
         self.owner = owner
         self.prompts = prompts
@@ -109,8 +110,10 @@ class _ParallelFanout:
         self.denied_tool_lists = denied_tool_lists
         self.models = models
         self.agent_names = agent_names
+        self.team_id = team_id
         self.queue: _asyncio.Queue[tuple[int, TurnEvent | None]] = _asyncio.Queue()
         self.summaries: dict[int, str] = {}
+        self.usages: dict[int, dict[str, Any]] = {}
         self.tasks: list[_asyncio.Task] = []
 
     def _collect_args(self, index: int) -> dict[str, Any]:
@@ -128,7 +131,11 @@ class _ParallelFanout:
     async def _runner(self, index: int, prompt: str) -> tuple[int, str]:
         try:
             summary = await self.owner._collect_subtask_events(
-                index, prompt, self.queue, **self._collect_args(index)
+                index,
+                prompt,
+                self.queue,
+                usage_sink=self.usages,
+                **self._collect_args(index),
             )
             return index, summary
         except Exception as exc:
@@ -139,7 +146,10 @@ class _ParallelFanout:
         if event.type in {"tool_start", "tool_end"} and event.data is None:
             # Tag tool events with the child that produced them so the
             # execution graph can nest them under their sub-agent.
-            return event.model_copy(update={"data": {"subtask_index": index}})
+            data: dict[str, Any] = {"subtask_index": index}
+            if self.team_id:
+                data["team_id"] = self.team_id
+            return event.model_copy(update={"data": data})
         return event
 
     async def _drain(self):
@@ -179,7 +189,12 @@ class _ParallelFanout:
                 TurnEvent(
                     type="subtask_end",
                     text=text,
-                    data={"index": i, "summary": self.summaries.get(i, "")},
+                    data={
+                        "index": i,
+                        "summary": self.summaries.get(i, ""),
+                        "usage": self.usages.get(i, {}),
+                        **({"team_id": self.team_id} if self.team_id else {}),
+                    },
                 )
             )
             events.append(TurnEvent(type="turn_end", text=text))
@@ -191,6 +206,8 @@ class _ParallelFanout:
             declared_name = self.agent_names[i] if i < len(self.agent_names) else ""
             if declared_name:
                 extra["agent"] = declared_name
+            if self.team_id:
+                extra["team_id"] = self.team_id
             yield TurnEvent(
                 type="subtask_start",
                 data={
@@ -274,6 +291,7 @@ class SubagentRunnerMixin:
         denied_tool_lists: list[list[str] | None] | None = None,
         models: list[str] | None = None,
         agent_names: list[str] | None = None,
+        team_id: str = "",
     ):
         """Run several sub-agents concurrently; each gets its own context. Yields each sub-agent's
         tool/plan events live, then one combined turn_end carrying all summaries.
@@ -309,6 +327,7 @@ class SubagentRunnerMixin:
             denied_tool_lists=denied_tool_lists,
             models=models,
             agent_names=agent_names or [],
+            team_id=team_id,
         )
         async for event in fanout.run():
             yield event
@@ -323,8 +342,14 @@ class SubagentRunnerMixin:
         tools_allowlist: list[str] | None = None,
         denied_tools: list[str] | None = None,
         model: str = "",
+        usage_sink: dict[int, dict[str, Any]] | None = None,
     ) -> str:
-        """Run one subtask; stream its tool events into the queue tagged by index; return summary."""
+        """Run one subtask; stream its tool events into the queue tagged by index; return summary.
+
+        ``usage_sink`` is filled with the child's usage totals before the loop
+        closes, so a team ledger can record per-member cost without changing
+        the return type (existing ``task`` callers still get a string).
+        """
         sub_loop, sub_store = _create_sub_loop(self,
             title=f"subtask-{index}",
             system_extra=system_extra,
@@ -393,6 +418,8 @@ class SubagentRunnerMixin:
                     ),
                 )
             )
+            if usage_sink is not None:
+                usage_sink[index] = _sub_usage(sub_loop) or {}
             await queue.put((index, None))
             return final_text
         finally:

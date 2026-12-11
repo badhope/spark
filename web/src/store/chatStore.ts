@@ -6,6 +6,10 @@ import { useSessionRuntimeStore } from "./sessionRuntime"
 import { useUiStore } from "./uiStore"
 import { t } from "../i18n"
 
+/** Both one-off task fan-out and a coordinated team render as sub-agent cards. */
+const SUBAGENT_TOOL_NAMES = new Set(["task", "team"])
+const isSubagentTool = (name: string) => SUBAGENT_TOOL_NAMES.has(name)
+
 export interface SubtaskTrace {
   index: number
   thinkingChars: number
@@ -31,7 +35,7 @@ export interface ToolCallState {
   startedAt: number
   durationMs?: number
   result?: unknown
-  /** Only on the `task` tool: per-child trace collected from subtask_* events. */
+  /** Only on `task` / `team`: per-child trace collected from subtask_* events. */
   subtasks?: SubtaskTrace[]
 }
 
@@ -633,7 +637,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // 之前执行图渲染的是写死的样例数据（"静态样例（待接 loop 事件流）"）。
     const graphNodes: GraphNode[] = [{ id: "root", label: "Spark", kind: "root", status: "running" }]
     const graphEdges: GraphEdge[] = []
-    // The `task` tool is the parent of its sub-agents; remembering it lets the
+    // The `task` / `team` tool is the parent of its sub-agents; remembering it lets the
     // graph draw root -> task -> subtask -> each subtask's own tools.
     let taskToolId: string | null = null
     set({ turnGraph: { sessionId: turnSessionId, nodes: [...graphNodes], edges: [] } })
@@ -739,7 +743,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           patchLast((it) => ({
             ...it,
             segments: it.segments.map((seg) =>
-              seg.kind === "tool" && seg.tool.name === "task"
+              seg.kind === "tool" && isSubagentTool(seg.tool.name)
                 ? {
                     ...seg,
                     tool: {
@@ -766,7 +770,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           patchLast((it) => ({
             ...it,
             segments: it.segments.map((seg) =>
-              seg.kind === "tool" && seg.tool.name === "task"
+              seg.kind === "tool" && isSubagentTool(seg.tool.name)
                 ? {
                     ...seg,
                     tool: {
@@ -796,7 +800,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           patchLast((it) => ({
             ...it,
             segments: it.segments.map((seg) =>
-              seg.kind === "tool" && seg.tool.name === "task"
+              seg.kind === "tool" && isSubagentTool(seg.tool.name)
                 ? {
                     ...seg,
                     tool: {
@@ -841,7 +845,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           patchLast((it) => ({
             ...it,
             segments: it.segments.map((seg) =>
-              seg.kind === "tool" && seg.tool.name === "task"
+              seg.kind === "tool" && isSubagentTool(seg.tool.name)
                 ? {
                     ...seg,
                     tool: {
@@ -872,7 +876,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             status: "running",
           })
           graphEdges.push({ from: parent, to: `tool-${ev.tool.id}` })
-          if (ev.tool.name === "task") taskToolId = `tool-${ev.tool.id}`
+          if (isSubagentTool(ev.tool.name)) taskToolId = `tool-${ev.tool.id}`
           pushGraph()
           patchLast((it) => ({
             ...it,

@@ -23,6 +23,10 @@ TurnEventType = Literal[
     # counters (chars, tool count) rather than the child's raw stream.
     "subtask_progress",
     "subtask_trace",
+    # Team lifecycle. The main agent is the lead; these bracket a group of
+    # subtask_* events and carry the team id used by the ledger.
+    "team_start",
+    "team_end",
     # Interactive question: the agent asks the user and blocks until answered.
     "question",
     # Automatic review outcome (Guardian-style). Carries the verdict so the UI

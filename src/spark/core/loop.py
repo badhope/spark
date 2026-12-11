@@ -16,6 +16,7 @@ from spark.config import SparkConfig
 from spark.core.context_window import ContextWindowMixin
 from spark.core.llm_round import LLMRoundMixin
 from spark.core.subagent_runner import SubagentRunnerMixin
+from spark.core.team_runner import TeamRunnerMixin
 from spark.core.tool_runner import ToolRunnerMixin
 from spark.core.turn_control import TurnControlMixin
 from spark.core.usage import UsageMixin
@@ -64,6 +65,7 @@ class AgentLoop(
     LLMRoundMixin,
     ContextWindowMixin,
     TurnControlMixin,
+    TeamRunnerMixin,
     ToolRunnerMixin,
     SubagentRunnerMixin,
 ):

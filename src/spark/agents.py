@@ -200,6 +200,9 @@ def inject_subagents(system_prompt: str, agents: list[DeclaredAgent]) -> str:
         "  To delegate a self-contained task to a specialist, call the `task` "
         'tool with {"agent": "<name>", "prompt": "..."}. Use "tasks" with '
         'items {"agent": "<name>", "prompt": "..."} to run several in parallel.',
+        "  To run a team of 2-4 specialists on one shared goal, call the `team` "
+        'tool with {"goal": "...", "members": [{"agent": "...", "brief": "..."}]}. '
+        "Use mode=sequential when one member depends on another's output.",
     ]
     for a in agents:
         attr = f' when_to_use="{a.when_to_use}"' if a.when_to_use else ""
