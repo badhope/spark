@@ -234,31 +234,42 @@ def grep_tool(sandbox: ExecSandbox, args: GrepArgs) -> ToolResult:
     matches: list[str] = []
     truncated = False
     root = sandbox.root.resolve()
-    for dirpath, filenames in _walk(base):
-        if budget.should_stop():
-            break
-        for name in filenames:
-            if len(matches) >= max_results:
-                truncated = True
-                break
+
+    def _grep_one(file: Path) -> None:
+        nonlocal truncated
+        found, hit_limit, size = _grep_file(
+            file,
+            root=root,
+            sandbox=sandbox,
+            regex=regex,
+            remaining=max_results - len(matches),
+        )
+        if not size:
+            return
+        budget.take(size)
+        matches.extend(found)
+        if hit_limit:
+            truncated = True
+
+    # `os.walk()` yields nothing when given a file, which made a targeted
+    # `grep(path="src/pkg/module.py")` silently report "no matches" and sent
+    # agents retrying the same search. Search the file directly instead.
+    if base.is_file():
+        if not glob_filter or fnmatch.fnmatch(base.name, glob_filter):
+            _grep_one(base)
+    else:
+        for dirpath, filenames in _walk(base):
             if budget.should_stop():
                 break
-            if glob_filter and not fnmatch.fnmatch(name, glob_filter):
-                continue
-            file = dirpath / name
-            found, hit_limit, size = _grep_file(
-                file,
-                root=root,
-                sandbox=sandbox,
-                regex=regex,
-                remaining=max_results - len(matches),
-            )
-            if not size:
-                continue
-            budget.take(size)
-            matches.extend(found)
-            if hit_limit:
-                truncated = True
+            for name in filenames:
+                if len(matches) >= max_results:
+                    truncated = True
+                    break
+                if budget.should_stop():
+                    break
+                if glob_filter and not fnmatch.fnmatch(name, glob_filter):
+                    continue
+                _grep_one(dirpath / name)
     payload: dict = {
         "results": matches,
         "count": len(matches),

@@ -48,6 +48,28 @@
 - 上游响应不稳定，未形成可用结论。
 - 证据：`docs/mvp/artifacts/longtask/thirdparty-dotenv-v4/`。
 
+### 尝试 5：健康模型筛选
+
+在 `python-dotenv` 上继续重跑前，先用直连 `/v1/chat/completions` + `read_file` 工具做健康探测：
+
+- 可用且返回工具调用：`glm-5.4` 2.66s、`glm-5.3` 3.12s、`deepseek-v4-pro` 3.15s、`minimax-m4` 1.95s、`qwen3.8-max` 3.17s、`Sage-A1.5` 1.65s、`cf-qwen3.8-27b` 1.97s、`intern-s2` 2.12s、`MiniMax-M3` 3.53s、`deepseek-v4.1-flash` 10.83s。
+- 不可用/不健康：`Agents-A1` 返回 `free_quota_exhausted`；`kimi-k2.7-code` 额度耗尽；`kimi-k3.1-pro-free` 未返回工具调用；`glm-5.3-flash` 返回空内容；`bailu-2.9-preview` 工具调用延迟 11.12s。
+
+后续 `deepseek-v4-pro`、`glm-5.4`、`minimax-m4` 和 `qwen3.8-max` 都在真实基准上出现过首轮长时间流式输出或读文件过多、暂不产生 diff 的情况；`qwen3.8-max` 是唯一在 3 轮内完成 4 个源文件并让全量测试通过的模型。
+
+### 尝试 6：qwen3.8-max（通过）
+
+- 配置：`/tmp/prod-agents-long-qwen9.toml`，主模型 `qwen3.8-max`，`fallback_models=[]`，`effort=low`，`tool_preset=coding`，`max_tool_rounds=40`，轮超时 900s，任务超时 2400s。
+- 结果：`status=passed`，`last_test_ok=true`，3 轮、98 次工具调用、4 个源文件（`src/dotenv/{__init__,cli,main,parser}.py`）、15 个变更文件（含 editable 安装产生的 egg-info、模型补的 PATH `conftest.py`；`tests_changed=[]`）。
+- 独立验证：`python -m pytest -q` 最终 **295 passed, 1 skipped**；模型自己也在第 2 轮跑到同样结果。
+- 规模：1,892.0s；105 次 token 记录、2,016,411 input / 4,827 output / 2,031,086 total；`report.json` 为 `passed=true`。
+- 证据：`docs/mvp/artifacts/longtask/thirdparty-dotenv-v10/{state.json,run.ndjson,report.json}`。
+
+这次运行暴露并修掉了一个真实的 Agent 工具缺陷：`grep(path=文件)` 之前走 `os.walk`，传单文件时永远 `no matches`，模型在真实仓库里反复重试同一条搜索。1.5.33 已改为单文件直接扫描，并补 14 项搜索回归测试（含新增单文件用例）。
+
+另外，`tests/test_cli.py::test_file_option_expands_user` 在容器里会因 `HOME` 被覆盖后找不到 editable 安装的 `dotenv` 脚本；模型补了只调整 `PATH`、不改断言的根 `conftest.py`。这是环境兼容垫片，不是测试豁免；为让最终全量测试可重复，运行环境里还安装了指向当前工作区的 `/usr/local/bin/dotenv` 包装器。
+
 ## 结论
 
-第三方仓库 + 依赖安装这一层仍未通过。当前证据只能说明：受控仓库上的长任务能力没有自动迁移到真实上游仓库；模型配额、fallback 模型能力和首轮工具调用收束都会影响结果。1.5.32 先把已确认的修复轮上下文缺口补上（渲染 diff 摘要），并把基准脚本的最终测试入口修好；下一次应在模型健康、且运行期间不改提示词模板的条件下重跑。
+第三方真实开源仓库 + 依赖安装基准 **已通过**：`qwen3.8-max` 在 `python-dotenv` 上游仓库完成 4 个源文件，3 轮、98 次工具调用、1,892s，独立全量测试 295 passed。此前失败的原因分成三类：主模型配额耗尽、fallback 模型能力不足、以及 `grep` 单文件路径这一真实工具缺陷；后者已在 1.5.33 修复。
+

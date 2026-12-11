@@ -55,6 +55,15 @@ def test_grep_glob_filter(sandbox: WorkdirSandbox) -> None:
     assert all(r.startswith("src/app.py") for r in results)
 
 
+def test_grep_single_file_path(sandbox: WorkdirSandbox) -> None:
+    result = search.grep_tool(
+        sandbox, search.GrepArgs(pattern="needle", path="src/app.py")
+    )
+    assert result.ok
+    assert result.payload["count"] == 1
+    assert result.payload["results"] == ["src/app.py:2: print('hello needle')"]
+
+
 def test_grep_invalid_regex(sandbox: WorkdirSandbox) -> None:
     result = search.grep_tool(sandbox, search.GrepArgs(pattern="([unclosed"))
     assert not result.ok
