@@ -23,7 +23,10 @@
 - `tests/test_replay.py` 与团队账本路由回归继续通过。
 - 前端 `npm run check:i18n` → 1093 keys aligned、1019 t() calls、无硬编码中文；`npx tsc -b` 通过；`npm run build` 通过，入口 `assets/index-D1xTPbAO.js`。
 - 全量非 UI：`PYTHONPATH=src python -m pytest -q -k "not ui"` → **2138 passed、17 skipped、171 deselected、3 warnings，715.90s**。
-- 生产部署：**待补**。
+- 生产部署：Ops 作业 `1796975540487` 成功，时间戳 `20261211-155218`，`deploy-ops.sh` 返回 `deployed: https://spark.badhope.top/`。
+- 容器内管理员会话验证 `/api/status`：`version=1.5.37`、`model=Agents-A1`、`workdir=/workspace`；`/api/capabilities` 为 `tool=83, skill=9, mcp=0`。
+- `/api/evals`：1 张分数卡 `longtask-agents-a1-20261211`；详情 `pass@1=1.0`、3 个任务、恢复证据存在；非法/缺失 id 返回 400/404。
+- `/api/replays` 返回真实会话 turn；生产入口 `assets/index-D1xTPbAO.js`，资源可检出 `workbench.evidence`、`证据中心` 与 `1.5.37`。
 
 ## 质量门禁备注
 
