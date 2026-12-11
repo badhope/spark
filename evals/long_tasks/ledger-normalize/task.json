@@ -1,0 +1,5 @@
+{
+  "id": "ledger-normalize",
+  "test_command": "python -m pytest -q",
+  "prompt": "统一 src/ledger 的金额与日期解析：money.parse_amount 支持 $、千分位逗号和括号负数，返回 Decimal；dates.parse_date 同时支持 ISO 与斜杠日期；bank.py、card.py、report.py 都必须复用共享解析器，不能各自重复实现。保持函数名和测试文件不变，补必要的跨模块回归测试；最后运行完整 pytest。"
+}

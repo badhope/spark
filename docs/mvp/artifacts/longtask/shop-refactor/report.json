@@ -1,0 +1,34 @@
+{
+  "task": "shop-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+  "workdir": "/tmp/spark-longtask-shop-refactor",
+  "model_config": "/tmp/prod-agents-long.toml",
+  "status": "passed",
+  "passed": true,
+  "threshold_ok": true,
+  "turns": 2,
+  "tool_calls": 22,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py"
+  ],
+  "changed_file_count": 5,
+  "tests_changed": [],
+  "seconds": 81.4,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "session_id": "89908879b169",
+  "tokens": {
+    "calls": 15,
+    "input_tokens": 104154,
+    "output_tokens": 845,
+    "total_tokens": 107650
+  },
+  "last_test_ok": true,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/shop-refactor/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/shop-refactor/run.ndjson"
+}

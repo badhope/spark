@@ -1,0 +1,5 @@
+{
+  "id": "textcase-refactor",
+  "test_command": "python -m pytest -q",
+  "prompt": "统一 src/textcase 的 URL slug 生成逻辑：slug.slugify 必须用 Unicode NFKD 转成 ASCII，只保留字母数字，把任意非字母数字连续段折叠成单个连字符，全空时回退为 n-a；blog.py、cms.py、search.py、urls.py、sitemap.py 五个调用方都必须复用 slugify，不能各自重复实现。保持函数名和测试文件不变，补必要的跨模块回归测试；最后运行完整 pytest。"
+}

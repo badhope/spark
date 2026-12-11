@@ -1,0 +1,6 @@
+{"type": "turn_start", "turn": 1, "phase": "build"}
+{"type": "turn_end", "turn": 1, "ok": true, "test_ok": true, "diff_changed": true, "cost_usd": 0.0}
+{"type": "turn_start", "turn": 2, "phase": "audit"}
+{"type": "turn_end", "turn": 2, "ok": true, "test_ok": true, "diff_changed": true, "cost_usd": 0.0}
+{"type": "run_end", "status": "passed", "message": "独立测试通过，交付复核完成"}
+{"type": "autopilot_result", "status": "passed", "turns": 2, "test_ok": true, "test_command": "python -m pytest -q", "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/textcase-refactor/state.json", "cost_usd": 0.0}

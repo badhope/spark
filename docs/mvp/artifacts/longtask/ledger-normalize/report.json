@@ -1,0 +1,34 @@
+{
+  "task": "ledger-normalize",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+  "workdir": "/tmp/spark-longtask-ledger-normalize",
+  "model_config": "/tmp/prod-agents-long.toml",
+  "status": "passed",
+  "passed": true,
+  "threshold_ok": true,
+  "turns": 2,
+  "tool_calls": 28,
+  "changed_files": [
+    "src/ledger/bank.py",
+    "src/ledger/card.py",
+    "src/ledger/dates.py",
+    "src/ledger/money.py",
+    "src/ledger/report.py"
+  ],
+  "changed_file_count": 5,
+  "tests_changed": [],
+  "seconds": 125.5,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "session_id": "ca7e00300406",
+  "tokens": {
+    "calls": 23,
+    "input_tokens": 160138,
+    "output_tokens": 613,
+    "total_tokens": 164720
+  },
+  "last_test_ok": true,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/ledger-normalize/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/ledger-normalize/run.ndjson"
+}

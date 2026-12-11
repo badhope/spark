@@ -1,0 +1,35 @@
+{
+  "task": "textcase-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+  "workdir": "/tmp/spark-longtask-textcase-refactor",
+  "model_config": "/tmp/prod-agents-long.toml",
+  "status": "passed",
+  "passed": true,
+  "threshold_ok": true,
+  "turns": 2,
+  "tool_calls": 30,
+  "changed_files": [
+    "src/textcase/blog.py",
+    "src/textcase/cms.py",
+    "src/textcase/search.py",
+    "src/textcase/sitemap.py",
+    "src/textcase/slug.py",
+    "src/textcase/urls.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [],
+  "seconds": 135.7,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "session_id": "169fb31c080f",
+  "tokens": {
+    "calls": 18,
+    "input_tokens": 144566,
+    "output_tokens": 1170,
+    "total_tokens": 149079
+  },
+  "last_test_ok": true,
+  "state_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/textcase-refactor/state.json",
+  "ndjson_path": "/home/user/Doubao/chats/38458725767400706/spark/docs/mvp/artifacts/longtask/textcase-refactor/run.ndjson"
+}

@@ -1,0 +1,25 @@
+{
+  "task": "shop-refactor-kill9",
+  "fixture": "evals/long_tasks/shop-refactor",
+  "model": "Agents-A1",
+  "config": "/tmp/prod-agents-long.toml",
+  "kill_signal": "SIGKILL (kill -9)",
+  "kill_turn": 1,
+  "killed_status": "running",
+  "killed_turn_in_progress": true,
+  "resumed_status": "passed",
+  "recovered_interruptions": 1,
+  "turns_after_resume": 3,
+  "tool_calls_after_resume": 18,
+  "changed_files": 5,
+  "tests_changed": false,
+  "last_test_ok": true,
+  "tokens": {
+    "calls": 12,
+    "input_tokens": 90627,
+    "output_tokens": 1247,
+    "total_tokens": 94118
+  },
+  "resume_seconds": 84.9,
+  "passed": true
+}
