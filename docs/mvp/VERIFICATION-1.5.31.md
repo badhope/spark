@@ -45,6 +45,13 @@ spark autopilot "修复测试" \
 - 非 UI：`2237 passed, 17 skipped, 3 warnings`，耗时 521.20s。唯一失败是 `test_version_consistency.py` 找不到本文件；补本文档后该测试通过。除此之外无失败。
 - UI：1.5.31 没有前端改动，未重跑；1.5.30 的 8 个浏览器 UI 文件 49 passed。
 
+### 生产
+
+- 部署时间戳 `20261211-082604`；`/api/status` 返回 `version=1.5.31`，`model=Agents-A1`、`model_actual=Agents-A1`。
+- `/api/config` 仍为主模型 `Agents-A1`、内联 `deepseek-v4.1-flash`，fallback 链未变。
+- 生产 `POST /api/chat` 用“只回复 OK”跑通，返回 `context` 与 `reasoning_delta` 流式事件。
+- 发布提交：`b5a4bc3`（`fix: back off autopilot turns on provider-wide 5xx`）。
+
 ## 边界
 
 - 只覆盖短暂 5xx/503 网关抖动；持续不可用仍会失败，运行器不能凭空生成结果。
