@@ -1,0 +1,55 @@
+{
+  "task": "shop-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+  "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+  "model_config": "/tmp/prod-team-eval.toml",
+  "mode": "sequential",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "f6b2516c29ff",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 18,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py",
+    "tests/test_cross_module_consistency.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_cross_module_consistency.py"
+  ],
+  "tests_changed_allowed": true,
+  "seconds": 218.3,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 67857,
+    "output_tokens": 814,
+    "reasoning_tokens": 456,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "团队协作已完成，我复核确认：**完整 pytest 15 passed**（原 11 项 + 新增 4 项回归测试）。\n\n**改动摘要**\n- `pricing.py`：`round_money` 用 `Decimal(...).quantize(0.01, ROUND_HALF_UP)`；`apply_discount` 校验 percent ∈ [0,100]，越界抛 `ValueError`。\n- `cart.py` / `receipt.py` / `invoice.py` / `returns.py`：全部改为 `from .pricing import apply_discount`，删除各自重复的折扣算式；折扣后统一走 `round_money`（invoice 原先不对折扣中间值取整，已与 receipt 统一，保证同折扣同税时两者结果一致）。\n- 保持所有函数名和已有测试文件不变；新增 `tests/test_cross_module_consistency.py`：四模块折扣结果与 pricing 一致、四模块越界（-1/101）抛错、半分 ROUND_HALF_U",
+  "ndjson_path": "/tmp/team-eval-shop-seq2/run.ndjson"
+}

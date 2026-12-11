@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "team-pilot-agents-a1-20261211",
+  "label": "Team 试点 · Agents-A1 · sequential",
+  "mode": "team",
+  "model": "Agents-A1",
+  "generated_at": "2026-12-11T00:00:00+00:00",
+  "source": "docs/mvp/artifacts/team-eval",
+  "pass_at_1": 1.0,
+  "passed": 3,
+  "total": 3,
+  "interventions": 0,
+  "intervention_source": "full-auto; team lead ran without approval prompts",
+  "tasks": [
+    {
+      "id": "shop-refactor",
+      "kind": "team sequential",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 18,
+      "changed_files": 6,
+      "seconds": 218.3,
+      "input_tokens": 67857,
+      "output_tokens": 814,
+      "total_tokens": 68671,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_cross_module_consistency.py"
+      ],
+      "team_id": "f6b2516c29ff",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true
+    },
+    {
+      "id": "ledger-normalize",
+      "kind": "team sequential",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 35,
+      "changed_files": 5,
+      "seconds": 376.2,
+      "input_tokens": 66641,
+      "output_tokens": 1618,
+      "total_tokens": 68259,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [],
+      "team_id": "8531ca1b26e7",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true
+    },
+    {
+      "id": "textcase-refactor",
+      "kind": "team sequential",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 21,
+      "changed_files": 7,
+      "seconds": 130.8,
+      "input_tokens": 58211,
+      "output_tokens": 918,
+      "total_tokens": 59129,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_cross_module_regression.py"
+      ],
+      "team_id": "a29f739f9913",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true
+    }
+  ],
+  "total_input_tokens": 192709,
+  "total_output_tokens": 3350,
+  "cost_usd": null,
+  "recovery": null,
+  "failure_clusters": [],
+  "known_issues": [
+    "这是单模型 sequential 团队试点，不是 3 任务 × 多模型 × parallel/sequential 的完整矩阵。",
+    "团队账本的 cost_usd 仍可能是 0 的估算值；本卡不把美元金额当真实账单。",
+    "3 个夹具不是第三方开源仓库，未覆盖依赖安装、lockfile 和复杂 CI。"
+  ]
+}

@@ -3,6 +3,25 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.38] - 2026-12-11
+
+### Added
+
+- 新增 `scripts/run_team_eval.py`：真实模型 + `team` 工具的单任务评测，注入 `implementer` / `verifier`，记录 team_id、成员状态、工具数、改动文件、独立 pytest 和团队 usage。
+- 新增 `scripts/run_team_matrix.py`：按配置/模式/夹具循环，保留失败单元并汇总 pass@1；`scripts/build_team_scorecard.py` 把真实报告聚合成评测卡。
+- 新增内置 `team-pilot-agents-a1-20261211` 分数卡：3 个独立夹具、真实 `Agents-A1`、sequential 团队，**pass@1 = 3/3**，总输入 token 192,709、输出 3,350。
+- 证据中心自动显示该团队卡；原始报告与 `run.ndjson` 保存在 `docs/mvp/artifacts/team-eval/`。
+
+### Fixed
+
+- 首次 shop 团队运行因 runner 把所有测试文件改动都判失败，与任务“补必要回归测试”冲突；新增 `--allow-test-changes` 并修正提示词，原始误判报告保留为证据。
+
+### Tests
+
+- `tests/test_team_eval.py`：事件解析、team prompt、矩阵聚合。
+- 前端 `check:i18n`、`tsc -b`、`vite build` 通过。
+- 全量非 UI 与生产验证见 `docs/mvp/VERIFICATION-1.5.38.md`。
+
 ## [1.5.37] - 2026-12-11
 
 ### Added

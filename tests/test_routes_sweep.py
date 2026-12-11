@@ -749,11 +749,17 @@ def test_eval_scorecard_view_http(web) -> None:
     assert status == 200
     ids = {row["id"] for row in listed["scorecards"]}
     assert "longtask-agents-a1-20261211" in ids
+    assert "team-pilot-agents-a1-20261211" in ids
     row = next(row for row in listed["scorecards"] if row["id"] == "longtask-agents-a1-20261211")
     assert row["pass_at_1"] == 1.0
     assert row["passed"] == 3 and row["total"] == 3
     assert row["recovery_ok"] is True
 
+    status, team = _request(base, "/api/evals?id=team-pilot-agents-a1-20261211")
+    assert status == 200
+    assert team["scorecard"]["total"] == 3
+    assert team["scorecard"]["pass_at_1"] == 1.0
+    assert {task["id"] for task in team["scorecard"]["tasks"]} == {"shop-refactor", "ledger-normalize", "textcase-refactor"}
     status, detail = _request(base, "/api/evals?id=longtask-agents-a1-20261211")
     assert status == 200
     card = detail["scorecard"]
@@ -765,7 +771,7 @@ def test_eval_scorecard_view_http(web) -> None:
     user_root.mkdir(parents=True, exist_ok=True)
     (user_root / "broken.json").write_text("{broken", encoding="utf-8")
     status, listed = _request(base, "/api/evals")
-    assert status == 200 and len(listed["scorecards"]) == 1
+    assert status == 200 and len(listed["scorecards"]) >= 2
 
     status, _ = _request(base, "/api/evals?id=../route.db")
     assert status == 400

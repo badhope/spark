@@ -1,0 +1,54 @@
+{
+  "task": "shop-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+  "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+  "model_config": "/tmp/prod-team-eval.toml",
+  "mode": "sequential",
+  "status": "failed",
+  "passed": false,
+  "team_called": true,
+  "team_id": "74f6f0c7ba8e",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 49,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py",
+    "tests/test_cross_module.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_cross_module.py"
+  ],
+  "seconds": 700.4,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 176088,
+    "output_tokens": 1800,
+    "reasoning_tokens": 3073,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "全部复核完成。团队（`implementer` → `verifier`，sequential）已完成，我独立复跑了测试与数值抽查，结果一致。\n\n## 最终状态\n\n**`python -m pytest -q` → 18 passed, 0 failed**（基线为 7 failed, 4 passed）\n\n## 改动内容（5 个源文件 + 1 个新增测试）\n\n**`src/shop/pricing.py`** —— 成为唯一事实来源\n- `round_money`：`Decimal(str(value)).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)`，返回 float。`1.005 → 1.01`、`2.675 → 2.68`。\n- `_validate_percent`：越界 `[0,100]` 抛 `ValueError`，消息含实际 percent 值。\n- `apply_discount`：先校验再算 `amount - amount*percent/100`，**故意不做舍入**，避免双重舍入导致模块间分歧。\n- 新增",
+  "ndjson_path": "/tmp/team-eval-shop-seq/run.ndjson"
+}

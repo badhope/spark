@@ -1,0 +1,52 @@
+{
+  "task": "ledger-normalize",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+  "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+  "model_config": "/tmp/prod-team-eval.toml",
+  "mode": "sequential",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "8531ca1b26e7",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 35,
+  "changed_files": [
+    "src/ledger/bank.py",
+    "src/ledger/card.py",
+    "src/ledger/dates.py",
+    "src/ledger/money.py",
+    "src/ledger/report.py"
+  ],
+  "changed_file_count": 5,
+  "tests_changed": [],
+  "tests_changed_allowed": true,
+  "seconds": 376.2,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 66641,
+    "output_tokens": 1618,
+    "reasoning_tokens": 374,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "任务完成，团队结果与我的独立复核一致。\n\n## 最终结论：✅ 全部通过\n\n**完整 pytest（我亲自复跑）**：`python -m pytest -q` → **5 passed, 0 failed**（基线是 4 failed, 1 passed）。\n\n### 团队流程（sequential，仅调用一次 `team`）\n1. **implementer**：读仓库与测试契约 → 修复 5 个源文件 → 针对性测试 + 完整测试 → 全绿，未动 tests/。\n2. **verifier**（只读）：核对 diff 与全部约束，独立复跑完整 pytest，边界抽查通过 → PASS。\n\n### 改动（仅 5 个源文件，最小 diff）\n| 文件 | 改动 |\n|---|---|\n| `src/ledger/money.py` | `parse_amount` 支持可选 `$`、千分位逗号、括号负数（`($1,234.50)` → `-1234.50`），返回 `Decimal`；空串/非法输入抛清晰 `ValueError`（不再裸抛 `decimal.InvalidOperat",
+  "ndjson_path": "/tmp/team-eval-ledger-seq/run.ndjson"
+}
