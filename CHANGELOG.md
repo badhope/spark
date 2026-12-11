@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.35] - 2026-12-11
+
+### Added
+
+- 新增 `team` 工具：2–4 名声明式专家围绕一个 goal 协作，主 Agent 作为 lead；`parallel` 默认，`sequential` 把前一名成员的摘要交给下一名，用于表达依赖。
+- 新增 `src/spark/teams.py` 与 `src/spark/core/team_runner.py`：参数校验、成员 prompt、逐成员 usage、原子写 `.spark/teams/<team_id>.json` 账本；未知 agent、越界人数、路径穿越直接拒绝。
+- 新增 `team_start` / `team_end` 事件；`subtask_*` 事件带 `team_id`，Web 端团队卡按成员展示摘要和失败状态。
+
+### Tests
+
+- `tests/test_teams.py` 14 项；定向 `teams + declsubagent + polish + capabilities` 83 passed。
+- 真实模型冒烟：`qwen3.8-max` / `sequential` / `writer` + `checker`，`team` 工具 `ok=true`，checker 独立确认文件内容；团队 usage 合计 19,891 input / 478 output tokens。
+- 非 UI 全量：2136 passed、17 skipped、171 deselected，692.25s；生产 `/api/status` 与 `/api/capabilities` 已回到 `1.5.35` / `team`。
+
 ## [1.5.34] - 2026-12-11
 
 ### Added

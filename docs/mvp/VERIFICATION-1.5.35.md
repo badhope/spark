@@ -21,12 +21,14 @@
 ## 全量非 UI
 
 - 命令：`PYTHONPATH=src python -m pytest -q -k "not ui"`。
-- 结果：**待填**（后台运行中）。
+- 结果：**2136 passed、17 skipped、171 deselected、3 warnings，692.25s（0:11:32）**。
 
 ## 生产
 
-- 部署：**待执行**。
-- 验证：**待填**。
+- 部署作业 `1796961093829` 成功，时间戳 `20261211-115132`；`bash scripts/deploy-ops.sh` 返回 `deployed: https://spark.badhope.top/`。
+- 登录后 `GET /api/status` 返回 `version=1.5.35`、`model=Agents-A1`、`workdir=/workspace`。
+- `GET /api/capabilities` 返回 `tool=83, skill=9, mcp=0`，工具列表同时包含 `task` 与 `team`（部署前为 82 / 仅 `task`）。
+- 生产入口 `assets/index-B1i2uhZU.js`；资源中可检出 `teamMembers`、`团队 ·`、`subtask.failed`，说明前端团队卡文案已上线。
 
 ## 已知边界
 
