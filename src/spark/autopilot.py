@@ -28,6 +28,8 @@ DEFAULT_TURN_TIMEOUT_SEC = 900
 DEFAULT_TASK_TIMEOUT_SEC = 3600
 NO_PROGRESS_LIMIT = 2
 MAX_CONSECUTIVE_ERRORS = 2
+PROVIDER_RETRY_LIMIT = 3
+PROVIDER_RETRY_BACKOFF_SEC = 30
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,8 @@ class AutopilotLimits:
     max_cost_usd: float = 0.0
     no_progress_limit: int = NO_PROGRESS_LIMIT
     max_consecutive_errors: int = MAX_CONSECUTIVE_ERRORS
+    provider_retry_limit: int = PROVIDER_RETRY_LIMIT
+    provider_retry_backoff_sec: int = PROVIDER_RETRY_BACKOFF_SEC
     heartbeat_interval_sec: int = 30
     require_change: bool = True
 
@@ -51,6 +55,10 @@ class AutopilotLimits:
             max_cost_usd=max(0.0, float(self.max_cost_usd or 0.0)),
             no_progress_limit=max(1, min(int(self.no_progress_limit), 10)),
             max_consecutive_errors=max(1, min(int(self.max_consecutive_errors), 10)),
+            provider_retry_limit=max(0, min(int(self.provider_retry_limit), 5)),
+            provider_retry_backoff_sec=max(
+                0, min(int(self.provider_retry_backoff_sec), 300)
+            ),
             heartbeat_interval_sec=max(1, min(int(self.heartbeat_interval_sec), 300)),
             require_change=bool(self.require_change),
         )
@@ -110,6 +118,7 @@ class AutopilotState:
     last_error: str = ""
     consecutive_errors: int = 0
     consecutive_no_progress: int = 0
+    provider_error_retries: int = 0
     total_cost_usd: float = 0.0
     audit_done: bool = False
     next_prompt: str = ""
@@ -425,6 +434,27 @@ def _tool_trace_digest(tool_trace: list[dict[str, Any]]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _is_provider_unavailable(error: str) -> bool:
+    """Only retry all-target model/gateway failures, not arbitrary "503" text.
+
+    A coding turn can legitimately surface HTTP 503 in test output; matching a
+    bare status code would make Autopilot sleep for minutes on a code issue.
+    Require a provider/model context phrase alongside the transient status.
+    """
+    lowered = (error or "").lower()
+    if "模型暂时不可用" in lowered:
+        return True
+    if "provider request to" in lowered:
+        return True
+    if "模型服务内部错误" in lowered and any(
+        code in lowered for code in ("502", "503", "504")
+    ):
+        return True
+    return any(
+        marker in lowered for marker in ("service unavailable", "bad gateway", "gateway timeout")
+    ) and any(context in lowered for context in ("provider", "模型"))
+
+
 def _loop_cost(loop: Any) -> float:
     usage = getattr(loop, "_turn_usage_totals", None) or {}
     try:
@@ -457,6 +487,7 @@ class AutopilotRunner:
         limits: AutopilotLimits | None = None,
         state_path: Path | None = None,
         on_event: EventFn | None = None,
+        sleep_fn: Callable[[float], None] | None = None,
     ) -> None:
         self.state = state
         self.turn_runner = turn_runner
@@ -465,6 +496,7 @@ class AutopilotRunner:
         self.limits = (limits or AutopilotLimits()).normalized()
         self.state_path = state_path
         self.on_event = on_event
+        self.sleep_fn = sleep_fn or time.sleep
 
     # -- public ---------------------------------------------------------------
     def run(self) -> AutopilotState:
@@ -536,7 +568,7 @@ class AutopilotRunner:
         stop_heartbeat = threading.Event()
         heartbeat = self._start_heartbeat(stop_heartbeat)
         try:
-            turn = self.turn_runner(prompt)
+            turn, provider_retries = self._run_turn_with_provider_retry(prompt)
         finally:
             stop_heartbeat.set()
             heartbeat.join(timeout=1.0)
@@ -570,6 +602,7 @@ class AutopilotRunner:
                 "cost_usd": round(float(turn.cost_usd or 0.0), 6),
                 "tool_calls": turn.tool_calls,
                 "tool_digest": turn.tool_digest,
+                "provider_retries": provider_retries,
                 "test_ok": verification.ok,
                 "test_command": verification.command,
                 "test_output": test_output[:4000],
@@ -597,6 +630,48 @@ class AutopilotRunner:
             prev_summary=previous.prev_summary,
             prev_tool_digest=previous.prev_tool_digest,
         )
+
+    def _run_turn_with_provider_retry(
+        self, prompt: str
+    ) -> tuple[AutopilotTurn, int]:
+        """Retry an all-target provider outage without burning a task turn.
+
+        A 503 from every model in the fallback chain is transient infra, not a
+        code failure.  Sleeping here (with the state file already marked
+        ``turn_in_progress``) lets a short gateway flap recover; the turn count
+        and the consecutive-error budget are charged only once.
+        """
+        retries = 0
+        while True:
+            turn = self.turn_runner(prompt)
+            if turn.ok or not _is_provider_unavailable(turn.error):
+                return turn, retries
+            if retries >= self.limits.provider_retry_limit:
+                return turn, retries
+            delay = min(
+                self.limits.provider_retry_backoff_sec * (2**retries),
+                300,
+            )
+            remaining = self.limits.task_timeout_sec - (
+                time.time() - self.state.started_at
+            )
+            delay = min(delay, max(0.0, remaining))
+            if delay <= 0:
+                return turn, retries
+            retries += 1
+            self.state.provider_error_retries += 1
+            self.state.last_error = turn.error or "provider unavailable"
+            self._save()
+            self._emit(
+                {
+                    "type": "provider_retry",
+                    "turn": self.state.turn,
+                    "attempt": retries,
+                    "delay_sec": delay,
+                    "error": (turn.error or "")[:300],
+                }
+            )
+            self.sleep_fn(delay)
 
     def _start_heartbeat(self, stop: threading.Event) -> threading.Thread:
         """Keep a durable heartbeat while a long model turn is running.

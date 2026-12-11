@@ -99,10 +99,11 @@ Web 设置 → 系统 → 任务队列也可以选择 `Autopilot` 类型入队�
 | 任务总时限 | `--task-timeout` 到点即停，不无限跑 |
 | 最大轮次 | `--max-turns` 硬上限，50 封顶 |
 | 成本上限 | `--max-cost-usd` 或 `config.agent.max_session_cost_usd`；按轮累计 |
-| 连续模型错误 | 默认 2 次后 failed |
+| 连续模型错误 | 默认 2 次后 failed；同一轮内遇到全模型 5xx/503 先按 `--provider-retry-limit` 退避重试，不占用轮次和连续错误预算 |
 | 连续无进展 | 默认 2 轮：diff 指纹 + 测试输出指纹 + 工具调用指纹（名称/参数摘要）三路同时不变才停 |
 | 无代码变更 | 测试通过但 diff 为空 → failed，不把“没改代码”当交付 |
 | 崩溃恢复 | 每轮开始前先落盘 `turn_in_progress` / `active_prompt` / `pid`；`--resume` 检测到未完成轮次时标记为中断、保留原提示词重试该轮，不跳过；审计轮中断会强制重审 |
+| 模型整体 5xx | 默认 3 次退避：30s / 60s / 120s，任务总时限内生效；`--provider-retry-limit 0` 可关闭 |
 | 心跳 | 长轮次每 `--heartbeat-interval` 秒更新状态文件 mtime；只触碰时间戳，不并发重写 JSON 账本 |
 | 沙箱 | 默认 `workspace`；`unrestricted` 必须显式 `--allow-unrestricted` |
 | 网络 | 默认关闭；`--network` 才放开工具网络 |
@@ -115,7 +116,7 @@ Web 设置 → 系统 → 任务队列也可以选择 `Autopilot` 类型入队�
 
 已验证（本轮）：
 
-- 22 项 `tests/test_autopilot.py` 单元测试；其中包含“轮次开始前写入 turn_in_progress”的崩溃标记测试、`prepare_resume` 重试未完成审计、工具调用参数指纹、三路指纹无进展判定，以及 POSIX 子进程在轮次中被真实 `SIGKILL` 后恢复并 passed 的测试；
+- 26 项 `tests/test_autopilot.py` 单元测试；其中包含全模型 503 退避重试、非 provider 错误不重试、重试上限、裸 503 不误重试，以及“轮次开始前写入 turn_in_progress”的崩溃标记测试、`prepare_resume` 重试未完成审计、工具调用参数指纹、三路指纹无进展判定，以及 POSIX 子进程在轮次中被真实 `SIGKILL` 后恢复并 passed 的测试；
 - 4 项 `tests/test_cli_autopilot.py` CLI 边界测试；
 - 1 项 `tests/test_autopilot_e2e.py`：真实 `AgentLoop` + `write_file` + 真实 `pytest` + 独立 verifier，完成 build/audit 并 passed；
 - 1 项 `tests/test_cli_autopilot_kill9.py`：真实 `spark autopilot` 子进程 + 真实 `AgentLoop`，在轮次中 `SIGKILL`（POSIX `kill -9`），再用 `--resume` 续跑并 passed；验证 `turn_in_progress` 落盘、恢复计数、基线 diff 不误判；
@@ -131,7 +132,7 @@ Web 设置 → 系统 → 任务队列也可以选择 `Autopilot` 类型入队�
 - **真实模型 + 独立仓库的长任务验收**：2026-12-11 已完成 3 个独立仓库的 `Agents-A1` 基准，22/28/30 次工具调用、5/5/6 个文件、pass@1 3/3，测试文件零改动；详见 `docs/mvp/LONG-TASK-2026-12-11.md`。`AUT-05` 主验收线关闭。
 - **100% 场景覆盖**：合成矩阵只覆盖运行器可枚举的失败模式，不等于编程场景全覆盖；第三方开源仓库、依赖安装、复杂 CI 仍是扩展项。
 - **真实模型 + 独立仓库的 `kill -9` 长跑验收**：2026-12-11 已在 `shop-refactor` 第 1 轮真实模型请求中 `kill -9`，`--resume` 后 passed，`recovered_interruptions=1`，18 次工具调用、5 个文件、测试文件未改。真实工具可能已部分落盘，恢复时靠独立 verifier 重新判断，不承诺回滚半成品。
-- **上游模型整体 503**：本轮真实遇到过全模型同时 503；运行器能保留状态并恢复，但不能在上游全挂时完成推理。`1.5.30` 的流式停顿保护只覆盖流卡住，不覆盖整体 503。
+- **上游模型整体 503**：1.5.31 起同一轮内默认退避重试 3 次（30/60/120s），覆盖短暂网关抖动；若上游持续不可用，仍会按连续错误预算失败，运行器只能保留现场并恢复，不能凭空完成推理。
 
 ## 8. 下一步
 

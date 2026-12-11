@@ -370,6 +370,20 @@ def autopilot_cmd(
         0.0, "--max-cost-usd", min=0.0,
         help="单次运行成本上限（USD，0 = 使用 config.agent.max_session_cost_usd）",
     ),
+    provider_retry_limit: int = typer.Option(
+        3,
+        "--provider-retry-limit",
+        min=0,
+        max=5,
+        help="模型整体 5xx/503 时，同一轮内的退避重试次数（0 = 关闭）",
+    ),
+    provider_retry_backoff: int = typer.Option(
+        30,
+        "--provider-retry-backoff",
+        min=0,
+        max=300,
+        help="模型整体 5xx/503 退避基数（秒），按 30/60/120 递增",
+    ),
     resume: Path | None = typer.Option(
         None, "--resume", help="从 autopilot 状态 JSON 继续",
     ),
@@ -424,6 +438,8 @@ def autopilot_cmd(
             turn_timeout_sec=turn_timeout,
             task_timeout_sec=task_timeout,
             max_cost_usd=max_cost_usd or float(cfg.agent.max_session_cost_usd or 0),
+            provider_retry_limit=provider_retry_limit,
+            provider_retry_backoff_sec=provider_retry_backoff,
             heartbeat_interval_sec=heartbeat_interval,
         )
         if state_path is None:

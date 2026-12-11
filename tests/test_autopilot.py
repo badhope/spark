@@ -626,3 +626,147 @@ def test_prompt_files_are_rendered_with_requirement(tmp_path: Path) -> None:
     assert "ship a real feature" in prompt
     assert "场景矩阵" in prompt
     assert "本轮任务" in prompt
+
+
+def test_provider_503_retries_same_turn_without_charging_turn_error(tmp_path: Path) -> None:
+    state = _state(tmp_path)
+    calls: list[str] = []
+
+    def turns(prompt: str) -> AutopilotTurn:
+        calls.append(prompt)
+        if len(calls) < 3:
+            return AutopilotTurn(
+                ok=False,
+                error="模型服务内部错误：服务端返回 HTTP 503，这次推理没有完成。",
+            )
+        return AutopilotTurn(ok=True, summary="implemented after gateway recovery")
+
+    verifier = Sequence(
+        [
+            Verification(ok=True, command="pytest", output="2 passed"),
+            Verification(ok=True, command="pytest", output="2 passed"),
+        ]
+    )
+    diff = Sequence(
+        [
+            DiffProbe(changed=False, digest="base"),
+            DiffProbe(changed=True, digest="changed"),
+            DiffProbe(changed=True, digest="changed"),
+        ]
+    )
+    sleeps: list[float] = []
+    result = AutopilotRunner(
+        state,
+        turn_runner=turns,
+        verifier=verifier,
+        diff_probe=diff,
+        limits=AutopilotLimits(
+            max_turns=3,
+            provider_retry_limit=2,
+            provider_retry_backoff_sec=5,
+        ),
+        sleep_fn=sleeps.append,
+    ).run()
+
+    assert result.status == "passed"
+    assert len(calls) == 4  # build: 503, 503, success; audit: success
+    assert result.turn == 2
+    assert result.consecutive_errors == 0
+    assert result.provider_error_retries == 2
+    assert result.history[0]["provider_retries"] == 2
+    assert result.history[1]["provider_retries"] == 0
+    assert sleeps == [5, 10]
+
+
+def test_non_provider_error_is_not_retried(tmp_path: Path) -> None:
+    state = _state(tmp_path)
+    calls: list[str] = []
+    sleeps: list[float] = []
+
+    def turns(prompt: str) -> AutopilotTurn:
+        calls.append(prompt)
+        return AutopilotTurn(ok=False, error="SyntaxError: invalid syntax")
+
+    result = AutopilotRunner(
+        state,
+        turn_runner=turns,
+        verifier=Sequence([Verification(ok=False, command="pytest", output="failed")]),
+        diff_probe=Sequence(
+            [DiffProbe(changed=False, digest="base"), DiffProbe(changed=False, digest="base")]
+        ),
+        limits=AutopilotLimits(
+            max_turns=2,
+            max_consecutive_errors=1,
+            provider_retry_limit=2,
+            provider_retry_backoff_sec=5,
+        ),
+        sleep_fn=sleeps.append,
+    ).run()
+
+    assert result.status == "failed"
+    assert len(calls) == 1
+    assert sleeps == []
+    assert result.provider_error_retries == 0
+
+
+def test_provider_retry_limit_is_bounded(tmp_path: Path) -> None:
+    state = _state(tmp_path)
+    calls: list[str] = []
+    sleeps: list[float] = []
+
+    def turns(prompt: str) -> AutopilotTurn:
+        calls.append(prompt)
+        return AutopilotTurn(ok=False, error="模型服务内部错误：HTTP 503 Service Unavailable")
+
+    result = AutopilotRunner(
+        state,
+        turn_runner=turns,
+        verifier=Sequence([Verification(ok=False, command="pytest", output="failed")]),
+        diff_probe=Sequence(
+            [DiffProbe(changed=False, digest="base"), DiffProbe(changed=False, digest="base")]
+        ),
+        limits=AutopilotLimits(
+            max_turns=2,
+            max_consecutive_errors=1,
+            provider_retry_limit=1,
+            provider_retry_backoff_sec=5,
+        ),
+        sleep_fn=sleeps.append,
+    ).run()
+
+    assert result.status == "failed"
+    assert len(calls) == 2  # initial attempt + one bounded retry
+    assert sleeps == [5]
+    assert result.provider_error_retries == 1
+    assert "503" in result.last_error
+
+
+def test_bare_503_in_test_output_is_not_provider_retry(tmp_path: Path) -> None:
+    """A code/test failure can mention 503; it must not trigger model backoff."""
+    state = _state(tmp_path)
+    calls: list[str] = []
+    sleeps: list[float] = []
+
+    def turns(prompt: str) -> AutopilotTurn:
+        calls.append(prompt)
+        return AutopilotTurn(ok=False, error="fixture returned HTTP 503; assertion failed")
+
+    result = AutopilotRunner(
+        state,
+        turn_runner=turns,
+        verifier=Sequence([Verification(ok=False, command="pytest", output="503")]),
+        diff_probe=Sequence(
+            [DiffProbe(changed=False, digest="base"), DiffProbe(changed=False, digest="base")]
+        ),
+        limits=AutopilotLimits(
+            max_turns=2,
+            max_consecutive_errors=1,
+            provider_retry_limit=3,
+            provider_retry_backoff_sec=5,
+        ),
+        sleep_fn=sleeps.append,
+    ).run()
+
+    assert result.status == "failed"
+    assert len(calls) == 1
+    assert sleeps == []

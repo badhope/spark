@@ -3,6 +3,22 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.31] - 2026-12-11
+
+### Added
+
+- Autopilot 同一轮内新增“全模型 5xx/503”退避重试：默认 3 次、30s/60s/120s，任务总时限内生效；退避重试不占用轮次和连续错误预算。
+- CLI 新增 `--provider-retry-limit` 与 `--provider-retry-backoff`，可关闭或调整退避；状态账本记录 `provider_error_retries` 与每轮 `provider_retries`。
+
+### Fixed
+
+- 2026-12-11 长任务验收中遇到全模型同时 503 时，Autopilot 会在两轮内直接 failed；现在短暂网关抖动会先在同一轮内等待恢复，只有持续不可用才按连续错误预算失败。
+- 非 provider 错误（如 `SyntaxError`、4xx 请求错误）不重试，避免把代码/参数错误拖成退避等待。
+
+### Tests
+
+- `tests/test_autopilot.py` 增加 503 同轮重试、非 provider 错误不重试、重试上限三项；`tests/test_cli_autopilot.py` 校验新参数已注册。
+
 ## [1.5.30] - 2026-12-11
 
 ### Added

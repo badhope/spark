@@ -16,6 +16,8 @@ def test_autopilot_help_is_registered() -> None:
     assert "--max-turns" in result.output
     assert "--resume" in result.output
     assert "--heartbeat-inter" in result.output
+    assert "--provider-retry-limit" in result.output
+    assert "--provider-retry-backoff" in result.output
 
 
 def test_autopilot_rejects_interactive_approval_mode() -> None:

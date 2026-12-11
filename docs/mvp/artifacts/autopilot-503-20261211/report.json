@@ -1,0 +1,25 @@
+{
+  "scenario": "local OpenAI-compatible endpoint always returns HTTP 503",
+  "config": "/tmp/fake503.toml",
+  "cli": [
+    "--max-turns",
+    "1",
+    "--turn-timeout",
+    "30",
+    "--task-timeout",
+    "120",
+    "--provider-retry-limit",
+    "2",
+    "--provider-retry-backoff",
+    "1"
+  ],
+  "status": "failed",
+  "turn": 1,
+  "consecutive_errors": 1,
+  "provider_error_retries": 2,
+  "history_provider_retries": [
+    2
+  ],
+  "provider_retry_events": 2,
+  "expected": "2 same-turn backoffs (1s, 2s); one model turn consumed; no test-file change"
+}
