@@ -324,6 +324,8 @@ class MemoryConfig(BaseModel):
     embedding_base_url: str = ""
     embedding_api_key: str = ""
     auto_extract: bool = True
+    #: 从“显式验证通过”的成功回合提炼流程卡；卡片按工作区隔离，可单独删除。
+    procedure_enabled: bool = True
     rerank_model: str = ""  # 留空 = 不启用重排；填 BAAI/bge-reranker-v2-m3 等本地模型
     #: 低重要度记忆的保留天数；0 = 不按时间淘汰。容量淘汰仍单独生效。
     retention_days: int = Field(default=180, ge=0, le=3650)

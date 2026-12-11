@@ -678,12 +678,24 @@ def _stream_failure_exit(
         stream.abort()
 
 
+def _memory_recording_enabled(cfg) -> bool:
+    """Fact extraction and procedure capture are independent switches."""
+    memory = cfg.memory
+    return bool(
+        memory.enabled
+        and (memory.auto_extract or getattr(memory, "procedure_enabled", False))
+        and cfg.provider.name != "mock"
+    )
+
+
 def _spawn_memory_recorder(
     state,
     prompt: str,
     turn_text: str,
     tool_summary: str,
     *,
+    tool_trace: list[dict] | None = None,
+    turn_ok: bool = True,
     session_id: str | None = None,
 ) -> None:
     """记忆抽取在后台线程执行，失败只告警。"""
@@ -693,12 +705,7 @@ def _spawn_memory_recorder(
         # Long-term memory is process-global in this version. A member's chat
         # must not read or write the administrator's memory store.
         return
-    if not (
-        state.cfg.memory.enabled
-        and state.cfg.memory.auto_extract
-        and state.memory is not None
-        and state.cfg.provider.name != "mock"
-    ):
+    if state.memory is None or not _memory_recording_enabled(state.cfg):
         return
 
     def run_memory() -> None:
@@ -707,6 +714,8 @@ def _spawn_memory_recorder(
                 user_text=prompt,
                 assistant_text=turn_text,
                 tool_summary=tool_summary,
+                tool_trace=tool_trace,
+                turn_ok=turn_ok,
                 session_id=sid,
                 scope=workspace_scope(state.workdir),
             )
@@ -834,6 +843,8 @@ def _finalize_stream_turn(
         request.prompt,
         turn_text,
         " | ".join(memory_collector["tools"]),
+        tool_trace=memory_collector.get("tool_trace", []),
+        turn_ok=not memory_collector["failed"],
         session_id=request.turn_session_id,
     )
     _maybe_auto_ledger(
@@ -945,6 +956,13 @@ def _make_event_collector(state, session_id: str, memory_collector: dict):
             memory_collector["tools"].append(
                 f"{event.tool_call.name}: {_json.dumps(event.result.payload if event.result else {}, ensure_ascii=False)[:200]}"
             )
+            memory_collector.setdefault("tool_trace", []).append(
+                {
+                    "name": event.tool_call.name,
+                    "arguments": event.tool_call.arguments,
+                    "ok": bool(event.result.ok) if event.result else False,
+                }
+            )
 
     return collect_event
 
@@ -994,7 +1012,9 @@ def _handle_chat_stream(handler: HandlerBase, body: dict) -> None:
     runtime = request.runtime
     turn_loop = runtime.loop
     stream, cancel_turn = _open_chat_stream(state, handler, request)
-    memory_collector: dict = {"text": "", "tools": [], "mutated": False, "failed": False}
+    memory_collector: dict = {
+        "text": "", "tools": [], "tool_trace": [], "mutated": False, "failed": False,
+    }
     collect_event = _make_event_collector(state, request.turn_session_id, memory_collector)
 
     slash_result, finished = _run_slash_gate(state, stream, request, turn_loop)

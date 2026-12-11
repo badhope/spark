@@ -109,6 +109,18 @@ export default function MemorySettings({ memory, lang, apiKey, onApiKeyChange, o
           />
         </div>
 
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-panel2/60 px-3 py-2.5">
+          <div className="min-w-0">
+            <span className="text-[12.5px] font-medium text-ink">{t("memory.procedure", lang)}</span>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-ink3">{t("memory.procedureHint", lang)}</p>
+          </div>
+          <Toggle
+            checked={memory.procedure_enabled ?? true}
+            onChange={(procedure_enabled) => onChange({ procedure_enabled })}
+            label={t("memory.procedure", lang)}
+          />
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("memory.topK", lang)} hint={t("memory.topKHint", lang)} htmlFor="memory-top-k">
             <TextInput
@@ -262,6 +274,7 @@ export default function MemorySettings({ memory, lang, apiKey, onApiKeyChange, o
             <option value="preference">{t("memory.typePreference", lang)}</option>
             <option value="project">{t("memory.typeProject", lang)}</option>
             <option value="lesson">{t("memory.typeLesson", lang)}</option>
+            <option value="procedure">{t("memory.typeProcedure", lang)}</option>
           </select>
           <select
             value={scope}

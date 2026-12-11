@@ -23,6 +23,15 @@ from spark.memory.store import GLOBAL_SCOPE, MemoryRow, MemoryStore
 EXPLICIT_RE = re.compile(r"记住|请记|remember|memorize|keep in mind", re.IGNORECASE)
 
 EMBED_RETRY_SECS = 600
+PROCEDURE_PREFIX = "触发："
+_PROCEDURE_ACTION_PREFIXES = (
+    "write", "edit", "apply", "create", "replace", "delete", "move",
+    "shell", "run_", "git_", "notebook_",
+)
+_PROCEDURE_VERIFY_HINTS = (
+    "pytest", "npm test", "pnpm test", "yarn test", "bun test",
+    "go test", "cargo test", "make test", "ruff", "mypy", "pyright", "tsc",
+)
 
 
 def _kw_jaccard(a: set[str], b: set[str]) -> float:
@@ -31,6 +40,65 @@ def _kw_jaccard(a: set[str], b: set[str]) -> float:
     inter = len(a & b)
     union = len(a | b)
     return inter / union if union else 0.0
+
+
+def _clean_prompt(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def _tool_is_action(trace: dict) -> bool:
+    name = str(trace.get("name") or "")
+    # A test/check command is verification, not a mutation: a read+test turn
+    # must not be captured as a reusable procedure.
+    if _tool_is_verification(name, trace.get("arguments")):
+        return False
+    return name.lower().startswith(_PROCEDURE_ACTION_PREFIXES)
+
+
+def _tool_is_verification(name: str, arguments: Any) -> bool:
+    lowered = name.lower()
+    if lowered in {"test", "pytest"} or re.search(r"(^|[_.-])tests?($|[_.-])", lowered):
+        return True
+    if not isinstance(arguments, dict):
+        return False
+    command = str(arguments.get("command") or arguments.get("cmd") or "").lower()
+    return any(hint in command for hint in _PROCEDURE_VERIFY_HINTS)
+
+
+def _tool_step_label(trace: dict) -> str:
+    name = str(trace.get("name") or "tool")
+    args = trace.get("arguments")
+    detail = ""
+    if isinstance(args, dict):
+        for key in ("command", "cmd", "path", "file_path", "file", "pattern", "query", "url", "name"):
+            value = args.get(key)
+            if value not in (None, "", [], {}):
+                detail = str(value)
+                break
+    elif args not in (None, "", [], {}):
+        detail = str(args)
+    detail = redact_secrets(detail).replace("\n", " ").strip()
+    return f"{name}({detail[:32]})" if detail else name[:48]
+
+
+def _format_procedure(
+    prompt: str, traces: list[dict], verify: list[str]
+) -> str:
+    """Keep the card under MemoryStore's 400-char document limit."""
+    steps: list[str] = []
+    for trace in traces:
+        label = _tool_step_label(trace)
+        if not steps or steps[-1] != label:
+            steps.append(label)
+        if len(steps) >= 5:
+            break
+    lines = [
+        f"{PROCEDURE_PREFIX}{prompt[:90]}",
+        "步骤：" + " → ".join(steps),
+        "验证：" + ("、".join(verify[:3]) if verify else "未显式验证"),
+        f"证据：{len(traces)} 次工具调用全部成功，回合未报错",
+    ]
+    return "\n".join(lines)[:400]
 
 
 def _build_transcript(user_text: str, assistant_text: str, tool_summary: str) -> str:
@@ -244,13 +312,101 @@ class MemoryService:
             hits = self.search(query, top_k=top_k, scopes=scopes)
             if not hits:
                 return None
+            procedures = [
+                (row, score) for row, score in hits if row.type == "procedure"
+            ]
+            others = [(row, score) for row, score in hits if row.type != "procedure"]
+            # Procedures are high-signal but can crowd out preferences/facts.
+            # Two at a time, then the normal memory hits.
+            ordered = procedures[:2] + others
+            if not getattr(self.cfg.memory, "procedure_enabled", True):
+                ordered = others
             lines = []
-            for row, _score in hits:
+            for row, _score in ordered:
                 self.store.touch_access(row.id)
-                lines.append(f"- [{row.type}] {row.content}")
+                content = row.content
+                if row.type == "procedure" and len(content) > 600:
+                    content = content[:600] + "…"
+                lines.append(f"- [{row.type}] {content}")
         return "<long_term_memory>\n" + "\n".join(lines) + "\n</long_term_memory>"
 
     # ---------- recording ----------
+
+    def record_procedure(
+        self,
+        *,
+        user_text: str,
+        assistant_text: str,
+        tool_trace: list[dict] | None,
+        session_id: str,
+        scope: str,
+        turn_ok: bool,
+    ) -> dict:
+        """Capture a compact, reusable procedure from a verified successful turn.
+
+        This is intentionally conservative: no explicit test/check command means
+        no card. Cards are workspace-scoped, deduplicated by trigger, and stored
+        as a normal memory row so they can be listed, disabled and deleted.
+        """
+        if not self.cfg.memory.enabled or not getattr(
+            self.cfg.memory, "procedure_enabled", True
+        ):
+            return {"action": "disabled"}
+        prompt = redact_secrets(_clean_prompt(user_text))
+        if not turn_ok:
+            return {"action": "skip", "reason": "turn_failed"}
+        if len(prompt) < 8 or prompt.startswith("/"):
+            return {"action": "skip", "reason": "prompt_too_short"}
+        if not str(assistant_text or "").strip():
+            return {"action": "skip", "reason": "empty_answer"}
+        traces = [
+            t for t in (tool_trace or [])
+            if isinstance(t, dict) and str(t.get("name") or "").strip()
+        ]
+        if len(traces) < 2:
+            return {"action": "skip", "reason": "too_few_tools"}
+        if any(not bool(t.get("ok")) for t in traces):
+            return {"action": "skip", "reason": "tool_failed"}
+        if not any(_tool_is_action(t) for t in traces):
+            return {"action": "skip", "reason": "no_mutation"}
+        verify: list[str] = []
+        for trace in traces:
+            name = str(trace.get("name") or "")
+            if _tool_is_verification(name, trace.get("arguments")):
+                label = _tool_step_label(trace)
+                if label not in verify:
+                    verify.append(label)
+        if not verify:
+            return {"action": "skip", "reason": "no_verification"}
+
+        first_line = f"{PROCEDURE_PREFIX}{prompt[:90]}"
+        with self._lock:
+            for row in self.store.all_active(scopes=(scope,)):
+                if (
+                    row.type == "procedure"
+                    and row.content.splitlines()
+                    and row.content.splitlines()[0] == first_line
+                ):
+                    return {
+                        "action": "skip",
+                        "reason": "duplicate",
+                        "id": row.id,
+                    }
+            content = _format_procedure(prompt, traces, verify)
+            memory_id = self.store.add(
+                content,
+                type="procedure",
+                importance=7.0,
+                source_session=session_id,
+                scope=scope,
+            )
+            archived = self.store.enforce_capacity(scopes=(scope,))
+        return {
+            "action": "ADD",
+            "id": memory_id,
+            "content": content,
+            "archived": archived,
+        }
 
     def record_turn(
         self,
@@ -260,13 +416,23 @@ class MemoryService:
         tool_summary: str,
         session_id: str,
         scope: str = GLOBAL_SCOPE,
+        tool_trace: list[dict] | None = None,
+        turn_ok: bool = True,
     ) -> dict:
+        procedure = self.record_procedure(
+            user_text=user_text,
+            assistant_text=assistant_text,
+            tool_trace=tool_trace,
+            session_id=session_id,
+            scope=scope,
+            turn_ok=turn_ok,
+        )
         if (
             not self.cfg.memory.enabled
             or not self.cfg.memory.auto_extract
             or not self._llm_ready()
         ):
-            return {"extracted": 0, "ops": [], "conflicts": []}
+            return {"extracted": 0, "ops": [], "conflicts": [], "procedure": procedure}
         user_text = redact_secrets(user_text)
         assistant_text = redact_secrets(assistant_text)
         tool_summary = redact_secrets(tool_summary)
@@ -274,9 +440,9 @@ class MemoryService:
         explicit = bool(EXPLICIT_RE.search(user_text))
         candidates, extract_error = self._extract_candidates(transcript, explicit)
         if extract_error:
-            return {"extracted": 0, "ops": [], "conflicts": [], "error": extract_error}
+            return {"extracted": 0, "ops": [], "conflicts": [], "error": extract_error, "procedure": procedure}
         if not candidates:
-            return {"extracted": 0, "ops": [], "conflicts": []}
+            return {"extracted": 0, "ops": [], "conflicts": [], "procedure": procedure}
 
         with self._lock:
             similar = self._similar_lookup(candidates, scope)
@@ -288,6 +454,7 @@ class MemoryService:
                     "ops": [],
                     "conflicts": [],
                     "error": resolve_error,
+                    "procedure": procedure,
                 }
             vec_map = self._embed_texts(ops)
             applied, conflicts, archived = self._apply_operations(
@@ -298,6 +465,7 @@ class MemoryService:
             "ops": applied,
             "archived": archived,
             "conflicts": conflicts,
+            "procedure": procedure,
         }
 
     def _extract_candidates(self, transcript: str, explicit: bool) -> tuple[list, str]:

@@ -270,6 +270,8 @@ def _memory_updates(memory_in: Any) -> tuple[dict[str, Any], str | None]:
             updates["embedding_model"] = name
         if "auto_extract" in memory_in:
             updates["auto_extract"] = bool(memory_in["auto_extract"])
+        if "procedure_enabled" in memory_in:
+            updates["procedure_enabled"] = bool(memory_in["procedure_enabled"])
         if "embedding_enabled" in memory_in:
             updates["embedding_enabled"] = bool(memory_in["embedding_enabled"])
         if "embedding_base_url" in memory_in:

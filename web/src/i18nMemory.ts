@@ -7,6 +7,8 @@ export const memoryZh = {
   "memory.enabledHint": "关闭后不再读写已有记忆，但已存内容不会删除。",
   "memory.autoExtract": "自动抽取记忆",
   "memory.autoExtractHint": "每轮对话后让模型提取值得长期保留的偏好或事实；关闭后可手动维护。",
+  "memory.procedure": "程序性记忆",
+  "memory.procedureHint": "只在工具全部成功且显式跑过测试/检查的回合，提炼“触发→步骤→验证”流程卡；按工作区隔离，可单独删除。",
   "memory.topK": "每轮召回条数",
   "memory.topKHint": "1–50，默认 6；条数越多，注入上下文的记忆片段越长。",
   "memory.capacity": "记忆容量",
@@ -45,6 +47,7 @@ export const memoryZh = {
   "memory.type": "类型",
   "memory.typeGeneral": "通用",
   "memory.typeLesson": "经验",
+  "memory.typeProcedure": "流程卡",
   "memory.typePreference": "偏好",
   "memory.typeProject": "项目",
 } as const
@@ -57,6 +60,8 @@ export const memoryEn = {
   "memory.enabledHint": "When off, existing memories are neither read nor written; stored content is kept.",
   "memory.autoExtract": "Auto-extract memories",
   "memory.autoExtractHint": "After each turn, ask the model to keep durable preferences or facts. Turn it off to maintain memory manually.",
+  "memory.procedure": "Procedural memory",
+  "memory.procedureHint": "Only after a turn where every tool succeeded and an explicit test/check ran, distill a trigger → steps → verification card. Workspace-scoped and individually deletable.",
   "memory.topK": "Memories per turn",
   "memory.topKHint": "1–50, default 6; more entries mean a longer memory block in the context.",
   "memory.capacity": "Memory capacity",
@@ -95,6 +100,7 @@ export const memoryEn = {
   "memory.type": "Type",
   "memory.typeGeneral": "General",
   "memory.typeLesson": "Lesson",
+  "memory.typeProcedure": "Procedure",
   "memory.typePreference": "Preference",
   "memory.typeProject": "Project",
 } as const

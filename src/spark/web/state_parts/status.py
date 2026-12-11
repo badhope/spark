@@ -326,6 +326,7 @@ class StatusMixin(StateMixinSurface):
                 "retention_days": self.cfg.memory.retention_days,
                 "embedding_model": self.cfg.memory.embedding_model,
                 "auto_extract": self.cfg.memory.auto_extract,
+                "procedure_enabled": self.cfg.memory.procedure_enabled,
                 # 嵌入/重排：密钥只回掩码，明文永不离开后端。
                 "embedding_enabled": self.cfg.memory.embedding_enabled,
                 "embedding_base_url": self.cfg.memory.embedding_base_url,

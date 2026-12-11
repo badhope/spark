@@ -3,6 +3,25 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.41] - 2026-12-12
+
+### Added
+
+- 程序性记忆 v1：只从“回合成功、工具全部成功、至少一次写操作、至少一次显式测试/检查”的回合提炼流程卡，内容为 `触发 → 步骤 → 验证 → 证据`；按工作区隔离，按触发第一行去重，最多 5 步并压到 400 字符。
+- `MemoryConfig.procedure_enabled`（默认开启）控制是否捕获；设置页新增“程序性记忆”开关，记忆类型下拉新增“流程卡”，可单条删除。
+- 检索时优先注入最多 2 条流程卡，再补其他记忆；`procedure_enabled=false` 时既不捕获也不注入。
+- 聊天事件接入结构化 `tool_trace`（工具名、参数、成功/失败），`_spawn_memory_recorder` 同时传 `turn_ok`，真实回合可自动生成流程卡。
+
+### Tests
+
+- 新增 `tests/test_procedural_memory.py`：成功回合生成、`record_turn` 接入、失败/未验证/只读+测试跳过、同触发去重、工作区隔离与检索注入、动作/验证判定、开关关闭、自动抽取关闭时仍可单独捕获、TOML 持久化。
+- 定向回归：记忆/作用域/设置/配置/MCP 共 39 passed。
+- 全量 `PYTHONPATH=src python -m pytest -q` → **2333 passed, 17 skipped**；前端 1128 keys / 1059 `t()`。
+
+### Boundary
+
+- 本版只固化“显式验证通过”的流程，不把没有测试/检查的回合写成规则；准确率评测、人工审核/回滚和“错误流程一键废弃”仍需评测集与产品入口，继续留在 `docs/roadmap/HARD-TODO/05-procedural-memory.md`，不按大厂级完整能力计。
+
 ## [1.5.40] - 2026-12-12
 
 ### Added

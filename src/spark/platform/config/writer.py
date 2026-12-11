@@ -135,6 +135,7 @@ def _memory_table(cfg: SparkConfig) -> tomlkit.items.Table:
     memory.add("retention_days", cfg.memory.retention_days)
     memory.add("embedding_model", cfg.memory.embedding_model or "")
     memory.add("auto_extract", cfg.memory.auto_extract)
+    memory.add("procedure_enabled", cfg.memory.procedure_enabled)
     # 嵌入/重排：默认关闭，但一旦用户开启就必须持久化，否则每次重启退回
     # 「关键词检索 + 无重排」，且 embedding_api_key 会静默丢失。
     memory.add("embedding_enabled", cfg.memory.embedding_enabled)

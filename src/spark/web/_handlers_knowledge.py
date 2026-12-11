@@ -54,7 +54,7 @@ def _handle_memory(handler: HandlerBase, body: dict) -> None:
             handler._json(400, {"error": "content required"})
             return
         mtype = str(body.get("type") or "general")
-        if mtype not in {"preference", "project", "lesson", "general"}:
+        if mtype not in {"preference", "project", "lesson", "procedure", "general"}:
             mtype = "general"
         try:
             importance = float(body.get("importance", 8))

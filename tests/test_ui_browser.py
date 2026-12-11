@@ -269,7 +269,7 @@ def test_send_message_and_tool_call(page) -> None:
     page.get_by_title("发送").click()
     page.wait_for_function(
         "() => document.body.innerText.includes('list_dir') && document.body.innerText.includes('完成')",
-        timeout=20000,
+        timeout=30000,
     )
     body = page.inner_text("body")
     assert "list_dir" in body

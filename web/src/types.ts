@@ -245,6 +245,7 @@ export interface FullConfig {
     top_k: number
     capacity: number
     retention_days?: number
+    procedure_enabled?: boolean
     embedding_model: string
     auto_extract: boolean
     embedding_enabled?: boolean
@@ -368,6 +369,7 @@ export interface SettingsPayload {
     top_k?: number
     capacity?: number
     retention_days?: number
+    procedure_enabled?: boolean
     embedding_model?: string
     auto_extract?: boolean
     embedding_enabled?: boolean
