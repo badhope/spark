@@ -1,4 +1,4 @@
-> **状态提示：** 本文是 2026-11-24 的能力对账历史视图；VS Code、发布流水线、服务器部署等条目已不再适用。当前架构与重建顺序见 `docs/architecture/LAYERS.md`、`docs/rebuild/BUILD_ORDER.md`。
+> **状态提示：** 本文是 2026-11-24 的能力对账历史视图；VS Code、发布流水线、服务器部署等条目已不再适用。当前架构与重建顺序见 `docs/architecture/LAYERS.md`、`docs/rebuild/BUILD_ORDER.md`。当前模块级判断见 `docs/roadmap/MODULE-AUDIT-2026-12-11.md`，需外部条件的硬项见 `docs/roadmap/HARD-TODO/README.md`。
 
 # 剩余能力清单（可追踪）
 
