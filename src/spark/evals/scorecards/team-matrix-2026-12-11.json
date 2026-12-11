@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "id": "team-matrix-20261211",
+  "label": "Team 矩阵 · GLM-5.1 + GPT-5.6 Terra · sequential/parallel",
+  "mode": "team-matrix",
+  "model": "glm-5.1 + gpt-5.6-terra",
+  "generated_at": "2026-12-11T00:00:00+00:00",
+  "source": "docs/mvp/artifacts/team-eval",
+  "pass_at_1": 0.875,
+  "passed": 7,
+  "total": 8,
+  "interventions": 0,
+  "intervention_source": "full-auto; matrix runner had no approval prompts",
+  "tasks": [
+    {
+      "id": "glm-5.1 / sequential / shop-refactor",
+      "kind": "team sequential · glm-5.1",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 16,
+      "changed_files": 6,
+      "seconds": 118.4,
+      "input_tokens": 49417,
+      "output_tokens": 799,
+      "total_tokens": 50216,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_pricing_consistency.py"
+      ],
+      "team_id": "52d3002553ff",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "glm-5.1"
+    },
+    {
+      "id": "glm-5.1 / sequential / ledger-normalize",
+      "kind": "team sequential · glm-5.1",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 14,
+      "changed_files": 6,
+      "seconds": 94.1,
+      "input_tokens": 39275,
+      "output_tokens": 712,
+      "total_tokens": 39987,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_shared_parsing.py"
+      ],
+      "team_id": "89aa3770ab73",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "glm-5.1"
+    },
+    {
+      "id": "glm-5.1 / sequential / textcase-refactor",
+      "kind": "team sequential · glm-5.1",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 27,
+      "changed_files": 7,
+      "seconds": 167.0,
+      "input_tokens": 35635,
+      "output_tokens": 700,
+      "total_tokens": 36335,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_cross_module_slug.py"
+      ],
+      "team_id": "f37c2406b0f1",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "glm-5.1"
+    },
+    {
+      "id": "gpt-5.6-terra / sequential / shop-refactor",
+      "kind": "team sequential · gpt-5.6-terra",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 46,
+      "changed_files": 6,
+      "seconds": 405.9,
+      "input_tokens": 66671,
+      "output_tokens": 407,
+      "total_tokens": 67078,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_cross_module_pricing.py"
+      ],
+      "team_id": "2757f5400c42",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "gpt-5.6-terra"
+    },
+    {
+      "id": "gpt-5.6-terra / sequential / ledger-normalize",
+      "kind": "team sequential · gpt-5.6-terra",
+      "passed": false,
+      "status": "failed",
+      "turns": 1,
+      "tool_calls": 41,
+      "changed_files": 6,
+      "seconds": 246.6,
+      "input_tokens": 44384,
+      "output_tokens": 343,
+      "total_tokens": 44727,
+      "cost_usd": 0.0,
+      "failure_class": "tests_failed",
+      "tests_changed": [
+        "tests/test_cross_module_contract.py"
+      ],
+      "team_id": "a86b32b6675b",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": false,
+      "model": "gpt-5.6-terra"
+    },
+    {
+      "id": "gpt-5.6-terra / sequential / textcase-refactor",
+      "kind": "team sequential · gpt-5.6-terra",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 26,
+      "changed_files": 7,
+      "seconds": 92.2,
+      "input_tokens": 79531,
+      "output_tokens": 368,
+      "total_tokens": 79899,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [
+        "tests/test_slug_calls.py"
+      ],
+      "team_id": "e79d82e94a95",
+      "team_mode": "sequential",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "gpt-5.6-terra"
+    },
+    {
+      "id": "glm-5.1 / parallel / parallel-dual",
+      "kind": "team parallel · glm-5.1",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 9,
+      "changed_files": 2,
+      "seconds": 54.4,
+      "input_tokens": 31363,
+      "output_tokens": 364,
+      "total_tokens": 31727,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [],
+      "team_id": "7cc582c72568",
+      "team_mode": "parallel",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "glm-5.1"
+    },
+    {
+      "id": "gpt-5.6-terra / parallel / parallel-dual",
+      "kind": "team parallel · gpt-5.6-terra",
+      "passed": true,
+      "status": "passed",
+      "turns": 1,
+      "tool_calls": 18,
+      "changed_files": 2,
+      "seconds": 65.4,
+      "input_tokens": 54065,
+      "output_tokens": 251,
+      "total_tokens": 54316,
+      "cost_usd": 0.0,
+      "failure_class": "",
+      "tests_changed": [],
+      "team_id": "967d7d45f223",
+      "team_mode": "parallel",
+      "member_count": 2,
+      "members_ok": true,
+      "model": "gpt-5.6-terra"
+    }
+  ],
+  "total_input_tokens": 400341,
+  "total_output_tokens": 3944,
+  "cost_usd": null,
+  "recovery": null,
+  "failure_clusters": [
+    {
+      "class": "tests_failed",
+      "tasks": [
+        "gpt-5.6-terra / sequential / ledger-normalize"
+      ]
+    }
+  ],
+  "models": [
+    "glm-5.1",
+    "gpt-5.6-terra"
+  ],
+  "modes": [
+    "parallel",
+    "sequential"
+  ],
+  "breakdown": {
+    "glm-5.1::parallel": {
+      "cells": 1,
+      "passed": 1,
+      "pass_at_1": 1.0
+    },
+    "glm-5.1::sequential": {
+      "cells": 3,
+      "passed": 3,
+      "pass_at_1": 1.0
+    },
+    "gpt-5.6-terra::parallel": {
+      "cells": 1,
+      "passed": 1,
+      "pass_at_1": 1.0
+    },
+    "gpt-5.6-terra::sequential": {
+      "cells": 3,
+      "passed": 2,
+      "pass_at_1": 0.667
+    }
+  },
+  "known_issues": [
+    "gpt-5.6-terra / sequential / ledger-normalize 的团队子任务被 provider 返回“模型不存在”；主回合 pytest 通过，但团队成员失败，按失败计数，未用重试结果覆盖。",
+    "受控夹具不是第三方开源仓库，未覆盖依赖安装、lockfile 和复杂 CI。",
+    "cost_usd 是估算字段，不是 provider 真实账单。",
+    "默认门禁阈值 1.0 会拒绝此卡；本版验收以 --min-pass-at-1 0.85 显式接受上述 provider 侧缺口，不修改门禁默认值。"
+  ]
+}

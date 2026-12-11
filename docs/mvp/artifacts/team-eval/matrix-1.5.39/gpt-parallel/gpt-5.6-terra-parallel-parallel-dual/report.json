@@ -1,0 +1,49 @@
+{
+  "task": "parallel-dual",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/parallel-dual",
+  "workdir": "/tmp/spark-team-eval-parallel-dual-parallel",
+  "model_config": "/tmp/team-gpt-terra.toml",
+  "mode": "parallel",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "967d7d45f223",
+  "team_mode": "parallel",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "implementer",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 18,
+  "changed_files": [
+    "src/alpha/finance.py",
+    "src/beta/text.py"
+  ],
+  "changed_file_count": 2,
+  "tests_changed": [],
+  "tests_changed_allowed": true,
+  "seconds": 65.4,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 54065,
+    "output_tokens": 251,
+    "reasoning_tokens": 60,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "已由两个成员并行完成修改，且仅改动各自负责的实现文件，未修改测试：\n\n- `src/alpha/finance.py`：`coupon_value` 对超出 0–100 的折扣比例抛出 `ValueError`；`shipping_fee` 在总额 `>= 100` 时免运费。\n- `src/beta/text.py`：`slugify` 去除首尾空白、将连续空白或连字符规范为单个 `-` 并转小写；`initials` 将每个单词首字母转大写后拼接。\n\n**验证结果：**完整测试 `python -m pytest -q` 通过，`4 passed`；代码诊断无问题。",
+  "ndjson_path": "/tmp/team-matrix-gpt-parallel/gpt-5.6-terra-parallel-parallel-dual/run.ndjson"
+}

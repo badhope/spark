@@ -1,0 +1,57 @@
+{
+  "task": "ledger-normalize",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+  "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+  "model_config": "/tmp/team-gpt-terra.toml",
+  "mode": "sequential",
+  "status": "failed",
+  "passed": false,
+  "team_called": true,
+  "team_id": "8dcc09f7cd57",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": false
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [
+    "implementer: subtask failed: 模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。"
+  ],
+  "members_ok": false,
+  "tool_calls": 31,
+  "changed_files": [
+    "src/ledger/bank.py",
+    "src/ledger/card.py",
+    "src/ledger/dates.py",
+    "src/ledger/money.py",
+    "src/ledger/report.py",
+    "tests/test_regressions.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_regressions.py"
+  ],
+  "tests_changed_allowed": true,
+  "seconds": 341.7,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 17722,
+    "output_tokens": 233,
+    "reasoning_tokens": 16,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "已完成金额与日期解析统一，改动如下：\n\n- `src/ledger/money.py`\n  - `parse_amount` 支持：\n    - `$` 货币符号\n    - 千分位逗号\n    - 括号负数，例如 `($1,234.50)` → `Decimal(\"-1234.50\")`\n  - 始终返回 `Decimal`\n\n- `src/ledger/dates.py`\n  - `parse_date` 同时支持：\n    - `YYYY-MM-DD`\n    - `YYYY/MM/DD`\n\n- `src/ledger/bank.py`\n- `src/ledger/card.py`\n- `src/ledger/report.py`\n  - 全部复用 `ledger.money.parse_amount`\n  - 移除了各自重复的金额解析逻辑\n  - `report_total` 改为返回 `Decimal`\n\n- 新增 `tests/test_regressions.py`\n  - 覆盖三个 importer 对括号负数的一致处理\n  - 覆盖两种日期分隔符\n  - 覆盖货币格式",
+  "ndjson_path": "/tmp/team-matrix-gpt/gpt-5.6-terra-sequential-ledger-normalize/run.ndjson"
+}

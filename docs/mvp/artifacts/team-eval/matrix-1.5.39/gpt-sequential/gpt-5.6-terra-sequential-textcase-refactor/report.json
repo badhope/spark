@@ -1,0 +1,31 @@
+{
+  "task": "textcase-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+  "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+  "model_config": "/tmp/team-gpt-terra.toml",
+  "mode": "sequential",
+  "status": "team_not_used",
+  "passed": false,
+  "team_called": false,
+  "team_id": null,
+  "team_mode": null,
+  "team_members": [],
+  "team_errors": [],
+  "members_ok": false,
+  "tool_calls": 0,
+  "changed_files": [],
+  "changed_file_count": 0,
+  "tests_changed": [],
+  "tests_changed_allowed": true,
+  "seconds": 15.7,
+  "exit_code": 1,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 1,
+  "team_usage": {},
+  "turn_errors": [
+    "模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。",
+    "模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。"
+  ],
+  "final_preview": "",
+  "ndjson_path": "/tmp/team-matrix-gpt/gpt-5.6-terra-sequential-textcase-refactor/run.ndjson"
+}

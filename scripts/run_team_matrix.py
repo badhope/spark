@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_FIXTURES = ("shop-refactor", "ledger-normalize", "textcase-refactor")
+DEFAULT_FIXTURES = ("shop-refactor", "ledger-normalize", "textcase-refactor", "parallel-dual")
 
 
 def _parse_configs(raw: list[str]) -> list[tuple[str, Path]]:

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-11T13:16:35Z",
+  "fixtures": [
+    "parallel-dual"
+  ],
+  "modes": [
+    "parallel"
+  ],
+  "configs": [
+    {
+      "label": "glm-5.1",
+      "path": "/tmp/team-glm.toml"
+    }
+  ],
+  "cells": [
+    {
+      "task": "parallel-dual",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/parallel-dual",
+      "workdir": "/tmp/spark-team-eval-parallel-dual-parallel",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "parallel",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "7cc582c72568",
+      "team_mode": "parallel",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "implementer",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 9,
+      "changed_files": [
+        "src/alpha/finance.py",
+        "src/beta/text.py"
+      ],
+      "changed_file_count": 2,
+      "tests_changed": [],
+      "tests_changed_allowed": true,
+      "seconds": 54.4,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 31363,
+        "output_tokens": 364,
+        "reasoning_tokens": 43,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "完成。团队两名 `implementer` 并行执行，各自只改了负责的文件，未动任何测试：\n\n**src/alpha/finance.py**（成员 1）\n- `coupon_value`：增加 `percent` 范围校验，越界（<0 或 >100）抛 `ValueError`\n- `shipping_fee`：免运费边界修正为 `total >= 100`\n\n**src/beta/text.py**（成员 2）\n- `slugify`：`strip()` 去首尾空白，`re.sub(r\"[\\s_-]+\", \"-\", ...)` 折叠连续分隔符，再转小写\n- `initials`：每个单词首字母 `.upper()` 后拼接\n\n**Lead 复核**：已亲自运行完整 `pytest -v`，4 个测试全部通过（test_coupon_bounds、test_shipping_boundary、test_slugify_collapses_separators、test_initials_uppercase），`git diff` 确认改动仅限上述两个源文件，测试文件未变。",
+      "ndjson_path": "/tmp/team-matrix-glm-parallel/glm-5.1-parallel-parallel-dual/run.ndjson",
+      "config_label": "glm-5.1"
+    }
+  ],
+  "summary": {
+    "glm-5.1::parallel": {
+      "cells": 1,
+      "passed": 1,
+      "pass_at_1": 1.0,
+      "team_called": 1,
+      "seconds": 54.4,
+      "input_tokens": 31363,
+      "output_tokens": 364
+    }
+  }
+}

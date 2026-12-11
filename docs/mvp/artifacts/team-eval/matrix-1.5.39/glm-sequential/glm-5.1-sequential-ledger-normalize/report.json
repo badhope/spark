@@ -1,0 +1,55 @@
+{
+  "task": "ledger-normalize",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+  "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+  "model_config": "/tmp/team-glm.toml",
+  "mode": "sequential",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "89aa3770ab73",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 14,
+  "changed_files": [
+    "src/ledger/bank.py",
+    "src/ledger/card.py",
+    "src/ledger/dates.py",
+    "src/ledger/money.py",
+    "src/ledger/report.py",
+    "tests/test_shared_parsing.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_shared_parsing.py"
+  ],
+  "tests_changed_allowed": true,
+  "seconds": 94.1,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 39275,
+    "output_tokens": 712,
+    "reasoning_tokens": 88,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "任务完成，团队顺序流程（implementer → verifier）已执行完毕，我最终复核也通过。\n\n**改动**\n- `src/ledger/money.py`：`parse_amount` 支持 `$` 前缀、千分位逗号、括号负数（`($1,234.50)` → `Decimal(\"-1234.50\")`），返回 `Decimal`。\n- `src/ledger/dates.py`：`parse_date` 依次尝试 `%Y-%m-%d` / `%Y/%m/%d`，均失败抛 `ValueError`。\n- `src/ledger/bank.py` / `card.py` / `report.py`：删除各自内联解析，统一复用 `ledger.money.parse_amount`；`report_total` 返回 `Decimal`。\n- 新增回归测试 `tests/test_shared_parsing.py`（括号负数+逗号、bank/card/report 三方合计一致），已有测试零改动。\n\n**验证**\n- implementer：`pytest tests/ -q` ",
+  "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-ledger-normalize/run.ndjson"
+}

@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-11T13:12:48Z",
+  "fixtures": [
+    "shop-refactor",
+    "ledger-normalize",
+    "textcase-refactor"
+  ],
+  "modes": [
+    "sequential"
+  ],
+  "configs": [
+    {
+      "label": "gpt-5.6-terra",
+      "path": "/tmp/team-gpt-terra.toml"
+    }
+  ],
+  "cells": [
+    {
+      "task": "shop-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+      "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "2757f5400c42",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 46,
+      "changed_files": [
+        "src/shop/cart.py",
+        "src/shop/invoice.py",
+        "src/shop/pricing.py",
+        "src/shop/receipt.py",
+        "src/shop/returns.py",
+        "tests/test_cross_module_pricing.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_cross_module_pricing.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 405.9,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 66671,
+        "output_tokens": 407,
+        "reasoning_tokens": 52,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "已完成统一定价逻辑：\n\n- `src/shop/pricing.py`\n  - `round_money` 改用 `Decimal.quantize(..., ROUND_HALF_UP)`。\n  - `apply_discount` 校验折扣范围必须为 `0-100`，越界抛出 `ValueError`。\n- `src/shop/cart.py`\n- `src/shop/receipt.py`\n- `src/shop/invoice.py`\n- `src/shop/returns.py`\n  - 全部复用 `apply_discount`，移除各模块重复的折扣计算。\n  - receipt 最终金额也统一通过 `round_money` 舍入。\n- 新增 `tests/test_cross_module_pricing.py`\n  - 覆盖四个业务模块的一致性、半向上舍入和越界折扣回归场景。\n\n验证结果：\n\n- 独立 verifier 已检查实现并运行完整原有测试：`11 passed`\n- 新增回归测试后再次运行完整测试：`19 passed`\n- 诊断检查：无问题\n- `mypy",
+      "ndjson_path": "/tmp/team-matrix-gpt/gpt-5.6-terra-sequential-shop-refactor/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    },
+    {
+      "task": "ledger-normalize",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+      "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "sequential",
+      "status": "failed",
+      "passed": false,
+      "team_called": true,
+      "team_id": "8dcc09f7cd57",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": false
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [
+        "implementer: subtask failed: 模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。"
+      ],
+      "members_ok": false,
+      "tool_calls": 31,
+      "changed_files": [
+        "src/ledger/bank.py",
+        "src/ledger/card.py",
+        "src/ledger/dates.py",
+        "src/ledger/money.py",
+        "src/ledger/report.py",
+        "tests/test_regressions.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_regressions.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 341.7,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 17722,
+        "output_tokens": 233,
+        "reasoning_tokens": 16,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "已完成金额与日期解析统一，改动如下：\n\n- `src/ledger/money.py`\n  - `parse_amount` 支持：\n    - `$` 货币符号\n    - 千分位逗号\n    - 括号负数，例如 `($1,234.50)` → `Decimal(\"-1234.50\")`\n  - 始终返回 `Decimal`\n\n- `src/ledger/dates.py`\n  - `parse_date` 同时支持：\n    - `YYYY-MM-DD`\n    - `YYYY/MM/DD`\n\n- `src/ledger/bank.py`\n- `src/ledger/card.py`\n- `src/ledger/report.py`\n  - 全部复用 `ledger.money.parse_amount`\n  - 移除了各自重复的金额解析逻辑\n  - `report_total` 改为返回 `Decimal`\n\n- 新增 `tests/test_regressions.py`\n  - 覆盖三个 importer 对括号负数的一致处理\n  - 覆盖两种日期分隔符\n  - 覆盖货币格式",
+      "ndjson_path": "/tmp/team-matrix-gpt/gpt-5.6-terra-sequential-ledger-normalize/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    },
+    {
+      "task": "textcase-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+      "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "sequential",
+      "status": "team_not_used",
+      "passed": false,
+      "team_called": false,
+      "team_id": null,
+      "team_mode": null,
+      "team_members": [],
+      "team_errors": [],
+      "members_ok": false,
+      "tool_calls": 0,
+      "changed_files": [],
+      "changed_file_count": 0,
+      "tests_changed": [],
+      "tests_changed_allowed": true,
+      "seconds": 15.7,
+      "exit_code": 1,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 1,
+      "team_usage": {},
+      "turn_errors": [
+        "模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。",
+        "模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。"
+      ],
+      "final_preview": "",
+      "ndjson_path": "/tmp/team-matrix-gpt/gpt-5.6-terra-sequential-textcase-refactor/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    }
+  ],
+  "summary": {
+    "gpt-5.6-terra::sequential": {
+      "cells": 3,
+      "passed": 1,
+      "pass_at_1": 0.333,
+      "team_called": 2,
+      "seconds": 763.3,
+      "input_tokens": 84393,
+      "output_tokens": 640
+    }
+  }
+}

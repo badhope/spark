@@ -123,6 +123,18 @@ def parse_events(ndjson: str) -> dict[str, Any]:
 
 
 def build_prompt(task_prompt: str, mode: str) -> str:
+    if mode == "parallel":
+        return f'''<repo_task>
+{task_prompt}
+</repo_task>
+
+这是团队评测任务，不是单人任务。你必须调用 `team` 工具且只调用一次；不要用 `task` 工具替代它。
+mode 固定为 `parallel`。
+members 必须是两个 `implementer`，每人一个互不依赖的文件范围；不要放 verifier 到并行团队里假装验收：
+1. `implementer`：只改任务指定的第一块文件，运行该块的测试。
+2. `implementer`：只改任务指定的第二块文件，运行该块的测试。
+shared_context 写明“两名成员只改各自文件；不要修改已有测试；不要替对方改文件；最终由 lead 运行完整 pytest 并复核两边结果”。
+团队完成后，由你运行完整 pytest；如果失败，继续修复，不要谎报通过。'''
     return f'''<repo_task>
 {task_prompt}
 </repo_task>

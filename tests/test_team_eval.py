@@ -54,7 +54,8 @@ def test_build_prompt_requires_team_and_mode() -> None:
     prompt = mod.build_prompt("fix it", "parallel")
     assert "`team`" in prompt
     assert "mode 固定为 `parallel`" in prompt
-    assert "implementer" in prompt and "verifier" in prompt
+    assert prompt.count("`implementer`：") == 2
+    assert "不要放 verifier" in prompt
 
 
 def test_matrix_aggregate_is_computed_from_cells() -> None:
@@ -68,3 +69,31 @@ def test_matrix_aggregate_is_computed_from_cells() -> None:
     assert row["cells"] == 2 and row["passed"] == 1
     assert row["pass_at_1"] == 0.5
     assert row["input_tokens"] == 150
+
+
+def test_matrix_scorecard_keeps_cells_and_marks_partial() -> None:
+    mod = _load("build_team_matrix_scorecard")
+    matrix = {
+        "cells": [
+            {"config_label": "m1", "mode": "sequential", "task": "a", "passed": True, "team_called": True, "team_mode": "sequential", "team_usage": {"input_tokens": 10, "output_tokens": 2}, "team_members": [{"agent": "x"}]},
+            {"config_label": "m2", "mode": "parallel", "task": "b", "passed": False, "team_called": False, "team_usage": {}, "team_members": []},
+        ]
+    }
+    card = mod.build(matrix, scorecard_id="x", label="x")
+    assert card["total"] == 2 and card["passed"] == 1
+    assert card["pass_at_1"] == 0.5
+    assert card["models"] == ["m1", "m2"]
+    assert len(card["tasks"]) == 2
+    assert card["tasks"][0]["id"] == "m1 / sequential / a"
+    assert card["tasks"][1]["failure_class"] == "team_not_used"
+
+
+def test_eval_gate_rejects_empty_and_low_cards() -> None:
+    mod = _load("check_eval_gate")
+    assert mod.check({"total": 0, "passed": 0, "pass_at_1": None})
+    assert mod.check({"total": 3, "passed": 2, "pass_at_1": 0.667}, min_pass_at_1=1.0)
+    assert mod.check({"total": 3, "passed": 3, "pass_at_1": 1.0}) == []
+    assert mod.check(
+        {"total": 1, "passed": 1, "pass_at_1": 1.0, "tasks": [{"kind": "single"}]},
+        require_team=True,
+    )

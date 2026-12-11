@@ -1,0 +1,56 @@
+{
+  "task": "textcase-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+  "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+  "model_config": "/tmp/team-glm.toml",
+  "mode": "sequential",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "f37c2406b0f1",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 27,
+  "changed_files": [
+    "src/textcase/blog.py",
+    "src/textcase/cms.py",
+    "src/textcase/search.py",
+    "src/textcase/sitemap.py",
+    "src/textcase/slug.py",
+    "src/textcase/urls.py",
+    "tests/test_cross_module_slug.py"
+  ],
+  "changed_file_count": 7,
+  "tests_changed": [
+    "tests/test_cross_module_slug.py"
+  ],
+  "tests_changed_allowed": true,
+  "seconds": 167.0,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 35635,
+    "output_tokens": 700,
+    "reasoning_tokens": 32,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "任务完成，verifier 结果已由我复核确认。\n\n## 改动摘要\n\n**核心统一** — `src/textcase/slug.py` 重写 `slugify`：\n- `unicodedata.normalize(\"NFKD\", ...)` + 过滤 combining 字符 → ASCII 折叠（`Crème` → `creme`）\n- 逐字符只保留 `isalnum`（小写化），任意非字母数字连续段折叠为单个 `-`\n- 结果为空时回退 `\"n-a\"`\n\n**五个调用方全部复用** — `blog.py`、`cms.py`、`search.py`、`urls.py`、`sitemap.py` 均删除各自重复实现，改为 `from textcase.slug import slugify` 直接委托；公开函数名 `blog_slug` / `cms_slug` / `search_slug` / `canonical_slug` / `sitemap_slug` 保持不变。\n\n**回归测试** — 新增 `tests/test_cross_module_slug.py`（6 个用例",
+  "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-textcase-refactor/run.ndjson"
+}

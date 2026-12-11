@@ -1,0 +1,56 @@
+{
+  "task": "textcase-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+  "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+  "model_config": "/tmp/team-gpt-terra.toml",
+  "mode": "sequential",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "e79d82e94a95",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 26,
+  "changed_files": [
+    "src/textcase/blog.py",
+    "src/textcase/cms.py",
+    "src/textcase/search.py",
+    "src/textcase/sitemap.py",
+    "src/textcase/slug.py",
+    "src/textcase/urls.py",
+    "tests/test_slug_calls.py"
+  ],
+  "changed_file_count": 7,
+  "tests_changed": [
+    "tests/test_slug_calls.py"
+  ],
+  "tests_changed_allowed": true,
+  "seconds": 92.2,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 79531,
+    "output_tokens": 368,
+    "reasoning_tokens": 68,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "已统一 `src/textcase` 的 slug 生成逻辑：`slugify` 使用 Unicode NFKD 规范化并转为 ASCII，只保留字母数字，将连续的其他字符折叠为单个连字符；结果为空时返回 `n-a`。`blog.py`、`cms.py`、`search.py`、`urls.py` 和 `sitemap.py` 现在都复用 `slugify`，并新增了跨模块回归测试。\n\n独立验证结果：`python -m pytest -q`，**13 passed**。",
+  "ndjson_path": "/tmp/team-matrix-gpt-retry/gpt-5.6-terra-sequential-textcase-refactor/run.ndjson"
+}

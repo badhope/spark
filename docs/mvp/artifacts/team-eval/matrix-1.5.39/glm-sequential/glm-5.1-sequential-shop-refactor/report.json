@@ -1,0 +1,55 @@
+{
+  "task": "shop-refactor",
+  "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+  "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+  "model_config": "/tmp/team-glm.toml",
+  "mode": "sequential",
+  "status": "passed",
+  "passed": true,
+  "team_called": true,
+  "team_id": "52d3002553ff",
+  "team_mode": "sequential",
+  "team_members": [
+    {
+      "index": 0,
+      "agent": "implementer",
+      "ok": true
+    },
+    {
+      "index": 1,
+      "agent": "verifier",
+      "ok": true
+    }
+  ],
+  "team_errors": [],
+  "members_ok": true,
+  "tool_calls": 16,
+  "changed_files": [
+    "src/shop/cart.py",
+    "src/shop/invoice.py",
+    "src/shop/pricing.py",
+    "src/shop/receipt.py",
+    "src/shop/returns.py",
+    "tests/test_pricing_consistency.py"
+  ],
+  "changed_file_count": 6,
+  "tests_changed": [
+    "tests/test_pricing_consistency.py"
+  ],
+  "tests_changed_allowed": true,
+  "seconds": 118.4,
+  "exit_code": 0,
+  "test_command": "python -m pytest -q",
+  "final_test_exit": 0,
+  "team_usage": {
+    "input_tokens": 49417,
+    "output_tokens": 799,
+    "reasoning_tokens": 145,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "turn_errors": [],
+  "final_preview": "任务完成，已确认。\n\n**团队执行（sequential：implementer → verifier）**\n- **implementer**：重构了 5 个 src/shop 模块，并新增回归测试\n  - `pricing.round_money` 改用 `Decimal` + `ROUND_HALF_UP`\n  - `pricing.apply_discount` 校验 0–100（0/100 边界合法），越界抛 `ValueError`\n  - `cart.py`、`receipt.py`、`invoice.py`、`returns.py` 全部复用 `apply_discount` / `round_money`，删除重复的折扣计算与内联 `round()`\n  - 新增 `tests/test_pricing_consistency.py`（half-up 舍入、边界折扣、五模块一致性、参数校验）\n  - 函数名不变，已有测试文件零改动\n- **verifier**（只读）：用 `git_diff`/`git_status` 确认改动范围正确、无重复折扣公式、已有测试未被改",
+  "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-shop-refactor/run.ndjson"
+}

@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-11T12:40:28Z",
+  "fixtures": [
+    "shop-refactor",
+    "ledger-normalize",
+    "textcase-refactor"
+  ],
+  "modes": [
+    "sequential"
+  ],
+  "configs": [
+    {
+      "label": "glm-5.1",
+      "path": "/tmp/team-glm.toml"
+    }
+  ],
+  "cells": [
+    {
+      "task": "shop-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+      "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "52d3002553ff",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 16,
+      "changed_files": [
+        "src/shop/cart.py",
+        "src/shop/invoice.py",
+        "src/shop/pricing.py",
+        "src/shop/receipt.py",
+        "src/shop/returns.py",
+        "tests/test_pricing_consistency.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_pricing_consistency.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 118.4,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 49417,
+        "output_tokens": 799,
+        "reasoning_tokens": 145,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "任务完成，已确认。\n\n**团队执行（sequential：implementer → verifier）**\n- **implementer**：重构了 5 个 src/shop 模块，并新增回归测试\n  - `pricing.round_money` 改用 `Decimal` + `ROUND_HALF_UP`\n  - `pricing.apply_discount` 校验 0–100（0/100 边界合法），越界抛 `ValueError`\n  - `cart.py`、`receipt.py`、`invoice.py`、`returns.py` 全部复用 `apply_discount` / `round_money`，删除重复的折扣计算与内联 `round()`\n  - 新增 `tests/test_pricing_consistency.py`（half-up 舍入、边界折扣、五模块一致性、参数校验）\n  - 函数名不变，已有测试文件零改动\n- **verifier**（只读）：用 `git_diff`/`git_status` 确认改动范围正确、无重复折扣公式、已有测试未被改",
+      "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-shop-refactor/run.ndjson",
+      "config_label": "glm-5.1"
+    },
+    {
+      "task": "ledger-normalize",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+      "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "89aa3770ab73",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 14,
+      "changed_files": [
+        "src/ledger/bank.py",
+        "src/ledger/card.py",
+        "src/ledger/dates.py",
+        "src/ledger/money.py",
+        "src/ledger/report.py",
+        "tests/test_shared_parsing.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_shared_parsing.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 94.1,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 39275,
+        "output_tokens": 712,
+        "reasoning_tokens": 88,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "任务完成，团队顺序流程（implementer → verifier）已执行完毕，我最终复核也通过。\n\n**改动**\n- `src/ledger/money.py`：`parse_amount` 支持 `$` 前缀、千分位逗号、括号负数（`($1,234.50)` → `Decimal(\"-1234.50\")`），返回 `Decimal`。\n- `src/ledger/dates.py`：`parse_date` 依次尝试 `%Y-%m-%d` / `%Y/%m/%d`，均失败抛 `ValueError`。\n- `src/ledger/bank.py` / `card.py` / `report.py`：删除各自内联解析，统一复用 `ledger.money.parse_amount`；`report_total` 返回 `Decimal`。\n- 新增回归测试 `tests/test_shared_parsing.py`（括号负数+逗号、bank/card/report 三方合计一致），已有测试零改动。\n\n**验证**\n- implementer：`pytest tests/ -q` ",
+      "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-ledger-normalize/run.ndjson",
+      "config_label": "glm-5.1"
+    },
+    {
+      "task": "textcase-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+      "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "f37c2406b0f1",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 27,
+      "changed_files": [
+        "src/textcase/blog.py",
+        "src/textcase/cms.py",
+        "src/textcase/search.py",
+        "src/textcase/sitemap.py",
+        "src/textcase/slug.py",
+        "src/textcase/urls.py",
+        "tests/test_cross_module_slug.py"
+      ],
+      "changed_file_count": 7,
+      "tests_changed": [
+        "tests/test_cross_module_slug.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 167.0,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 35635,
+        "output_tokens": 700,
+        "reasoning_tokens": 32,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "任务完成，verifier 结果已由我复核确认。\n\n## 改动摘要\n\n**核心统一** — `src/textcase/slug.py` 重写 `slugify`：\n- `unicodedata.normalize(\"NFKD\", ...)` + 过滤 combining 字符 → ASCII 折叠（`Crème` → `creme`）\n- 逐字符只保留 `isalnum`（小写化），任意非字母数字连续段折叠为单个 `-`\n- 结果为空时回退 `\"n-a\"`\n\n**五个调用方全部复用** — `blog.py`、`cms.py`、`search.py`、`urls.py`、`sitemap.py` 均删除各自重复实现，改为 `from textcase.slug import slugify` 直接委托；公开函数名 `blog_slug` / `cms_slug` / `search_slug` / `canonical_slug` / `sitemap_slug` 保持不变。\n\n**回归测试** — 新增 `tests/test_cross_module_slug.py`（6 个用例",
+      "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-textcase-refactor/run.ndjson",
+      "config_label": "glm-5.1"
+    }
+  ],
+  "summary": {
+    "glm-5.1::sequential": {
+      "cells": 3,
+      "passed": 3,
+      "pass_at_1": 1.0,
+      "team_called": 3,
+      "seconds": 379.5,
+      "input_tokens": 124327,
+      "output_tokens": 2211
+    }
+  }
+}

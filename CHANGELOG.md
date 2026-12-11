@@ -3,6 +3,28 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.39] - 2026-12-11
+
+### Added
+
+- 新增 `evals/long_tasks/parallel-dual/`：两个互不依赖的包（`src/alpha/finance.py`、`src/beta/text.py`）和 4 条初始失败测试，用于验证 `team(mode=parallel)` 的双 implementer 路径；夹具自带 `pytest pythonpath=src`，避免模型为跑测试去改 `pyproject.toml`。
+- `run_team_eval.py` 的 parallel 提示词改为两名 `implementer` 分工，不再塞 verifier 假装验收；矩阵 runner 把 `team` 子调用错误原样记入报告，不把主回合碰巧跑绿当成团队成功。
+- 新增 `scripts/build_team_matrix_scorecard.py`：把多份 `matrix.json` 合并成一张可审计矩阵卡，保留每个单元的状态、成员、改动文件、token 与失败分类。
+- 新增 `scripts/check_eval_gate.py`：只读分数卡，拒绝空卡、pass@1 低于阈值、缺少 team task 或 recovery 样本；退出码可直接接 CI。
+- 新增内置 `team-matrix-20261211`：GLM-5.1 + GPT-5.6 Terra × sequential/parallel，**7/8**；GLM-5.1 四条全过，GPT-5.6 Terra sequential 为 shop/textcase 通过、ledger 的团队子调用被 provider 返回模型不存在，parallel 通过。
+- `docs/mvp/EVAL-GATE.md` 记录门禁命令、接入方式和边界；`docs/mvp/PHASE3-CLOSE-2026-12-11.md` 记录 VS Code 扩展按可选入口收口，真实 GUI 验收未做。
+
+### Fixed
+
+- `parallel-dual` 补齐 pytest 路径配置；此前模型会额外修改 `pyproject.toml` 才能让测试导入，导致范围泄漏。
+- `run_team_matrix.py` 默认夹具加入 `parallel-dual`。
+
+### Tests
+
+- `tests/test_team_eval.py` 5 项通过；新增矩阵聚合与门禁测试。
+- `ruff check` 新增脚本通过。
+- 前端 `check:i18n`、`tsc -b`、`vite build` 与全量非 UI 测试见 `docs/mvp/VERIFICATION-1.5.39.md`。
+
 ## [1.5.38] - 2026-12-11
 
 ### Added

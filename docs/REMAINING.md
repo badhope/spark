@@ -74,7 +74,7 @@
 | 项目知识库混合检索 | ✅ | `knowledge.py`：BM25 始终兜底，开启 `memory.embedding_enabled` 后叠加向量召回；`vectors.json` sidecar、旧索引首次检索回填、embedding 失败/维度不一致降级；`tests/test_knowledge.py` 36 项通过 |
 | 内置可驱动浏览器 | ✅ | `tools/browser.py` 24 个 `browser_*` 工具，Playwright 后台线程、ref 快照、点击/输入/上传/截图/PDF/控制台/网络/trace/性能指标；Chromium/Chrome/Edge/Firefox/WebKit 五引擎、持久化 Profile、CDP 接管已运行浏览器；按域名授权与敏感站点确认；右侧“网页”工作台复用同一浏览器 |
 | Git PR 工作流 | ✅ | `pr.py` + `tools/pr_tools.py`：`pr_context` / `pr_view` / `pr_diff` / `pr_checks` / `pr_review`，`spark pr publish --confirm` 才写评论；GitHub / GitCode / Gitee |
-| IDE/ACP 深度集成 | ⏸ 可选（已降级） | 代码在 `extensions/vscode/`；聊天面板、选区上下文、内联 diff、NES 已做，但 2026-12-10 用户决策后不再占主线。`vscode-spark/` 是旧路径，已不存在；真实客户端冒烟仍是环境限制 |
+| IDE/ACP 深度集成 | ✅ 可选（已收口） | 代码在 `extensions/vscode/`；聊天面板、选区上下文、内联 diff、NES 已做，但 2026-12-10 用户决策后不再占主线；2026-12-11 `npm run check` 9 项通过，`.vsix` 保留；真实 VS Code GUI 冒烟仍是环境限制，见 `docs/mvp/PHASE3-CLOSE-2026-12-11.md` |
 
 ## 收口计划（2026-11-22，接在现有轨道上）
 

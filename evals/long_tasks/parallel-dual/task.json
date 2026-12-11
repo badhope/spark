@@ -1,0 +1,5 @@
+{
+  "id": "parallel-dual",
+  "test_command": "python -m pytest -q",
+  "prompt": "并行修两个互不依赖的包，禁止改测试：1) src/alpha/finance.py 的 coupon_value 必须校验 percent 在 0-100，越界抛 ValueError；shipping_fee 在 total >= 100 时免运费，否则 9.9。2) src/beta/text.py 的 slugify 必须去首尾空白、连续分隔符折叠成单个 '-'、转小写；initials 必须把每个单词首字母转大写后拼接。两个成员各自只改自己负责的包，最后由 lead 运行完整 pytest。"
+}

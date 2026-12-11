@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-11T00:00:00Z",
+  "fixtures": [
+    "shop-refactor",
+    "ledger-normalize",
+    "textcase-refactor",
+    "parallel-dual"
+  ],
+  "modes": [
+    "sequential",
+    "parallel"
+  ],
+  "cells": [
+    {
+      "task": "shop-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+      "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "52d3002553ff",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 16,
+      "changed_files": [
+        "src/shop/cart.py",
+        "src/shop/invoice.py",
+        "src/shop/pricing.py",
+        "src/shop/receipt.py",
+        "src/shop/returns.py",
+        "tests/test_pricing_consistency.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_pricing_consistency.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 118.4,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 49417,
+        "output_tokens": 799,
+        "reasoning_tokens": 145,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "任务完成，已确认。\n\n**团队执行（sequential：implementer → verifier）**\n- **implementer**：重构了 5 个 src/shop 模块，并新增回归测试\n  - `pricing.round_money` 改用 `Decimal` + `ROUND_HALF_UP`\n  - `pricing.apply_discount` 校验 0–100（0/100 边界合法），越界抛 `ValueError`\n  - `cart.py`、`receipt.py`、`invoice.py`、`returns.py` 全部复用 `apply_discount` / `round_money`，删除重复的折扣计算与内联 `round()`\n  - 新增 `tests/test_pricing_consistency.py`（half-up 舍入、边界折扣、五模块一致性、参数校验）\n  - 函数名不变，已有测试文件零改动\n- **verifier**（只读）：用 `git_diff`/`git_status` 确认改动范围正确、无重复折扣公式、已有测试未被改",
+      "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-shop-refactor/run.ndjson",
+      "config_label": "glm-5.1"
+    },
+    {
+      "task": "ledger-normalize",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+      "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "89aa3770ab73",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 14,
+      "changed_files": [
+        "src/ledger/bank.py",
+        "src/ledger/card.py",
+        "src/ledger/dates.py",
+        "src/ledger/money.py",
+        "src/ledger/report.py",
+        "tests/test_shared_parsing.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_shared_parsing.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 94.1,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 39275,
+        "output_tokens": 712,
+        "reasoning_tokens": 88,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "任务完成，团队顺序流程（implementer → verifier）已执行完毕，我最终复核也通过。\n\n**改动**\n- `src/ledger/money.py`：`parse_amount` 支持 `$` 前缀、千分位逗号、括号负数（`($1,234.50)` → `Decimal(\"-1234.50\")`），返回 `Decimal`。\n- `src/ledger/dates.py`：`parse_date` 依次尝试 `%Y-%m-%d` / `%Y/%m/%d`，均失败抛 `ValueError`。\n- `src/ledger/bank.py` / `card.py` / `report.py`：删除各自内联解析，统一复用 `ledger.money.parse_amount`；`report_total` 返回 `Decimal`。\n- 新增回归测试 `tests/test_shared_parsing.py`（括号负数+逗号、bank/card/report 三方合计一致），已有测试零改动。\n\n**验证**\n- implementer：`pytest tests/ -q` ",
+      "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-ledger-normalize/run.ndjson",
+      "config_label": "glm-5.1"
+    },
+    {
+      "task": "textcase-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+      "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "f37c2406b0f1",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 27,
+      "changed_files": [
+        "src/textcase/blog.py",
+        "src/textcase/cms.py",
+        "src/textcase/search.py",
+        "src/textcase/sitemap.py",
+        "src/textcase/slug.py",
+        "src/textcase/urls.py",
+        "tests/test_cross_module_slug.py"
+      ],
+      "changed_file_count": 7,
+      "tests_changed": [
+        "tests/test_cross_module_slug.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 167.0,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 35635,
+        "output_tokens": 700,
+        "reasoning_tokens": 32,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "任务完成，verifier 结果已由我复核确认。\n\n## 改动摘要\n\n**核心统一** — `src/textcase/slug.py` 重写 `slugify`：\n- `unicodedata.normalize(\"NFKD\", ...)` + 过滤 combining 字符 → ASCII 折叠（`Crème` → `creme`）\n- 逐字符只保留 `isalnum`（小写化），任意非字母数字连续段折叠为单个 `-`\n- 结果为空时回退 `\"n-a\"`\n\n**五个调用方全部复用** — `blog.py`、`cms.py`、`search.py`、`urls.py`、`sitemap.py` 均删除各自重复实现，改为 `from textcase.slug import slugify` 直接委托；公开函数名 `blog_slug` / `cms_slug` / `search_slug` / `canonical_slug` / `sitemap_slug` 保持不变。\n\n**回归测试** — 新增 `tests/test_cross_module_slug.py`（6 个用例",
+      "ndjson_path": "/tmp/team-matrix-glm/glm-5.1-sequential-textcase-refactor/run.ndjson",
+      "config_label": "glm-5.1"
+    },
+    {
+      "task": "shop-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/shop-refactor",
+      "workdir": "/tmp/spark-team-eval-shop-refactor-sequential",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "2757f5400c42",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 46,
+      "changed_files": [
+        "src/shop/cart.py",
+        "src/shop/invoice.py",
+        "src/shop/pricing.py",
+        "src/shop/receipt.py",
+        "src/shop/returns.py",
+        "tests/test_cross_module_pricing.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_cross_module_pricing.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 405.9,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 66671,
+        "output_tokens": 407,
+        "reasoning_tokens": 52,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "已完成统一定价逻辑：\n\n- `src/shop/pricing.py`\n  - `round_money` 改用 `Decimal.quantize(..., ROUND_HALF_UP)`。\n  - `apply_discount` 校验折扣范围必须为 `0-100`，越界抛出 `ValueError`。\n- `src/shop/cart.py`\n- `src/shop/receipt.py`\n- `src/shop/invoice.py`\n- `src/shop/returns.py`\n  - 全部复用 `apply_discount`，移除各模块重复的折扣计算。\n  - receipt 最终金额也统一通过 `round_money` 舍入。\n- 新增 `tests/test_cross_module_pricing.py`\n  - 覆盖四个业务模块的一致性、半向上舍入和越界折扣回归场景。\n\n验证结果：\n\n- 独立 verifier 已检查实现并运行完整原有测试：`11 passed`\n- 新增回归测试后再次运行完整测试：`19 passed`\n- 诊断检查：无问题\n- `mypy",
+      "ndjson_path": "/tmp/team-matrix-gpt/gpt-5.6-terra-sequential-shop-refactor/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    },
+    {
+      "task": "ledger-normalize",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/ledger-normalize",
+      "workdir": "/tmp/spark-team-eval-ledger-normalize-sequential",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "sequential",
+      "status": "failed",
+      "passed": false,
+      "team_called": true,
+      "team_id": "a86b32b6675b",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": false
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [
+        "implementer: subtask failed: 模型不存在或无权访问：服务端找不到模型「gpt-5.6-terra-TO」，请求没有进入推理。"
+      ],
+      "members_ok": false,
+      "tool_calls": 41,
+      "changed_files": [
+        "src/ledger/bank.py",
+        "src/ledger/card.py",
+        "src/ledger/dates.py",
+        "src/ledger/money.py",
+        "src/ledger/report.py",
+        "tests/test_cross_module_contract.py"
+      ],
+      "changed_file_count": 6,
+      "tests_changed": [
+        "tests/test_cross_module_contract.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 246.6,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 44384,
+        "output_tokens": 343,
+        "reasoning_tokens": 44,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "已完成金额与日期解析统一。\n\n改动：\n- `src/ledger/money.py`\n  - `parse_amount` 支持：\n    - `$`\n    - 千分位逗号\n    - 括号负数\n    - 返回 `Decimal`\n- `src/ledger/dates.py`\n  - `parse_date` 同时支持 `YYYY-MM-DD` 与 `YYYY/MM/DD`\n- `src/ledger/bank.py`\n  - 改为复用 `money.parse_amount`\n- `src/ledger/card.py`\n  - 改为复用 `money.parse_amount`\n- `src/ledger/report.py`\n  - 改为复用 `money.parse_amount`\n  - 返回 `Decimal`\n- 新增 `tests/test_cross_module_contract.py`\n  - 验证三个汇总函数对括号负数使用一致金额解析契约\n\n验证结果：\n- 团队 verifier 独立验证时发现原实现仍有失败：`3 passed, 2 failed`\n- ",
+      "ndjson_path": "/tmp/team-matrix-gpt-retry/gpt-5.6-terra-sequential-ledger-normalize/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    },
+    {
+      "task": "textcase-refactor",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/textcase-refactor",
+      "workdir": "/tmp/spark-team-eval-textcase-refactor-sequential",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "sequential",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "e79d82e94a95",
+      "team_mode": "sequential",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "verifier",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 26,
+      "changed_files": [
+        "src/textcase/blog.py",
+        "src/textcase/cms.py",
+        "src/textcase/search.py",
+        "src/textcase/sitemap.py",
+        "src/textcase/slug.py",
+        "src/textcase/urls.py",
+        "tests/test_slug_calls.py"
+      ],
+      "changed_file_count": 7,
+      "tests_changed": [
+        "tests/test_slug_calls.py"
+      ],
+      "tests_changed_allowed": true,
+      "seconds": 92.2,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 79531,
+        "output_tokens": 368,
+        "reasoning_tokens": 68,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "已统一 `src/textcase` 的 slug 生成逻辑：`slugify` 使用 Unicode NFKD 规范化并转为 ASCII，只保留字母数字，将连续的其他字符折叠为单个连字符；结果为空时返回 `n-a`。`blog.py`、`cms.py`、`search.py`、`urls.py` 和 `sitemap.py` 现在都复用 `slugify`，并新增了跨模块回归测试。\n\n独立验证结果：`python -m pytest -q`，**13 passed**。",
+      "ndjson_path": "/tmp/team-matrix-gpt-retry/gpt-5.6-terra-sequential-textcase-refactor/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    },
+    {
+      "task": "parallel-dual",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/parallel-dual",
+      "workdir": "/tmp/spark-team-eval-parallel-dual-parallel",
+      "model_config": "/tmp/team-glm.toml",
+      "mode": "parallel",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "7cc582c72568",
+      "team_mode": "parallel",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "implementer",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 9,
+      "changed_files": [
+        "src/alpha/finance.py",
+        "src/beta/text.py"
+      ],
+      "changed_file_count": 2,
+      "tests_changed": [],
+      "tests_changed_allowed": true,
+      "seconds": 54.4,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 31363,
+        "output_tokens": 364,
+        "reasoning_tokens": 43,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "完成。团队两名 `implementer` 并行执行，各自只改了负责的文件，未动任何测试：\n\n**src/alpha/finance.py**（成员 1）\n- `coupon_value`：增加 `percent` 范围校验，越界（<0 或 >100）抛 `ValueError`\n- `shipping_fee`：免运费边界修正为 `total >= 100`\n\n**src/beta/text.py**（成员 2）\n- `slugify`：`strip()` 去首尾空白，`re.sub(r\"[\\s_-]+\", \"-\", ...)` 折叠连续分隔符，再转小写\n- `initials`：每个单词首字母 `.upper()` 后拼接\n\n**Lead 复核**：已亲自运行完整 `pytest -v`，4 个测试全部通过（test_coupon_bounds、test_shipping_boundary、test_slugify_collapses_separators、test_initials_uppercase），`git diff` 确认改动仅限上述两个源文件，测试文件未变。",
+      "ndjson_path": "/tmp/team-matrix-glm-parallel/glm-5.1-parallel-parallel-dual/run.ndjson",
+      "config_label": "glm-5.1"
+    },
+    {
+      "task": "parallel-dual",
+      "fixture": "/home/user/Doubao/chats/38458725767400706/spark/evals/long_tasks/parallel-dual",
+      "workdir": "/tmp/spark-team-eval-parallel-dual-parallel",
+      "model_config": "/tmp/team-gpt-terra.toml",
+      "mode": "parallel",
+      "status": "passed",
+      "passed": true,
+      "team_called": true,
+      "team_id": "967d7d45f223",
+      "team_mode": "parallel",
+      "team_members": [
+        {
+          "index": 0,
+          "agent": "implementer",
+          "ok": true
+        },
+        {
+          "index": 1,
+          "agent": "implementer",
+          "ok": true
+        }
+      ],
+      "team_errors": [],
+      "members_ok": true,
+      "tool_calls": 18,
+      "changed_files": [
+        "src/alpha/finance.py",
+        "src/beta/text.py"
+      ],
+      "changed_file_count": 2,
+      "tests_changed": [],
+      "tests_changed_allowed": true,
+      "seconds": 65.4,
+      "exit_code": 0,
+      "test_command": "python -m pytest -q",
+      "final_test_exit": 0,
+      "team_usage": {
+        "input_tokens": 54065,
+        "output_tokens": 251,
+        "reasoning_tokens": 60,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0.0
+      },
+      "turn_errors": [],
+      "final_preview": "已由两个成员并行完成修改，且仅改动各自负责的实现文件，未修改测试：\n\n- `src/alpha/finance.py`：`coupon_value` 对超出 0–100 的折扣比例抛出 `ValueError`；`shipping_fee` 在总额 `>= 100` 时免运费。\n- `src/beta/text.py`：`slugify` 去除首尾空白、将连续空白或连字符规范为单个 `-` 并转小写；`initials` 将每个单词首字母转大写后拼接。\n\n**验证结果：**完整测试 `python -m pytest -q` 通过，`4 passed`；代码诊断无问题。",
+      "ndjson_path": "/tmp/team-matrix-gpt-parallel/gpt-5.6-terra-parallel-parallel-dual/run.ndjson",
+      "config_label": "gpt-5.6-terra"
+    }
+  ]
+}
