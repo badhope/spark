@@ -39,3 +39,11 @@
 - 真实 provider 扣费账单仍未对账；`cost_usd` 只是 models.dev 估算，未收录模型为 `unpriced`。
 - 运行视图只读，停止/恢复仍走队列，不支持中断正在运行的模型进程。
 - UI 未跑浏览器截图验收；本轮只做了 `tsc -b`、生产构建与接口测试。
+
+## 线上验证
+
+- 部署作业 `1796958353488` 成功，时间戳 `20261211-110552`；`bash scripts/deploy-ops.sh` 返回 `deployed: https://spark.badhope.top/`。
+- 登录后 `GET /api/status` 返回 `version=1.5.34`、`model=Agents-A1`、`workdir=/workspace`。
+- 未登录 `GET /api/autopilot` 返回 401；管理员登录后返回 `runs=0`、`root=/workspace/.spark/autopilot`。
+- 生产入口 `assets/index-B-DJeNPB.js` 内可检出 `api/autopilot` 与“Autopilot 运行”文案。
+- 生产主模型仍是 `Agents-A1`；本轮没有改线上模型路由，避免把测试模型直接推给现网。
