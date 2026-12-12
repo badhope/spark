@@ -30,7 +30,7 @@
 
 - Ops 作业 `1797041465133`，时间戳 `20261212-101103`。
 - `/api/status` 返回 `version=1.5.44`、`model=glm-5.3-flashx-DR`、`model_status.ready=true`。
-- 生产自动化复验：写入旧 `spark-page=profile` 后刷新，旧 key 被清空，对话输入框可见，没有再进「我的」；「我的」页返回按钮显示「← 对话」并可返回；「全部设置」默认打开「模型」页；设置「外观→深色/浅色」实际切换 `data-theme`；320 / 360 / 390px 手机视口与 1440px 桌面均无横向溢出，控制台无 pageerror。
+- 生产自动化复验：写入旧 `spark-page=profile` 后刷新，旧 key 被清空，对话输入框可见，没有再进「我的」；「我的」页返回按钮显示「← 对话」并可返回；「全部设置」默认打开「模型」页；设置「外观→深色/浅色」实际切换 `data-theme`；「测试连接」返回「连接成功 · 延迟 12435ms · glm-5.3-flashx-DR」；320 / 360 / 390px 手机视口与 1440px 桌面均无横向溢出，控制台无 pageerror。
 - 截图：`docs/mvp/screenshots/mobile-home-prod-1.5.44.png`、`mobile-profile-prod-1.5.44.png`、`mobile-settings-prod-1.5.44.png`。
 
 ## 5. 边界
