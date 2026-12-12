@@ -79,6 +79,7 @@ A2A 全量 pytest（本轮前端改动前）：**2344 passed, 17 skipped**。本
 - 手机生产页（390×844）：
   - 首页无横向溢出，四个空态快捷入口可点；
   - 点“切换模型”打开设置，dialog 可见，模型服务/外观/系统/Agent/记忆/知识库导航正常；
+  - 点输入区“联网搜索”开关，右侧出现 sonner 通知“联网搜索已关闭（本轮不提供联网工具）”，再点一次恢复开启；
   - `pageerror` 为空。
 
 截图：
@@ -86,6 +87,7 @@ A2A 全量 pytest（本轮前端改动前）：**2344 passed, 17 skipped**。本
 - `docs/mvp/screenshots/mobile-home-1.5.47.png`
 - `docs/mvp/screenshots/mobile-settings-1.5.47.png`
 - `docs/mvp/screenshots/mobile-toast-1.5.47.png`（本地真实触发 sonner）
+- `docs/mvp/screenshots/mobile-toast-prod-1.5.47.png`（生产联网开关真实触发 sonner）
 
 ## 5. 仍未做（不冒充完成）
 
