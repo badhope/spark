@@ -3,7 +3,7 @@
 日期：2026-12-12  
 版本：`1.5.48`  
 上一版：`1.5.47`（前端生态替换与 A2A SDK 收口）  
-状态：**已做完，待生产部署复验**
+状态：**已做完并上线**
 
 ## 1. 用户看到的问题
 
@@ -62,11 +62,19 @@ npm run build
 
 ## 4. 生产复验
 
-待部署后补充：
-
-- 生产 `/api/status` 的 version/model；
-- 生产手机端：打开设置 → 模型 → 刷新模型 → 从扫描结果下拉选一个模型 → 保存 → status 模型变化；
-- 页面 `pageerror` 为空。
+- Ops 作业：`1797075130083`（最终 UI 位置调整）
+- 时间戳：`20261212-193208`
+- 生产 `/api/status`：`version=1.5.48`，恢复后 `model=glm-5.3-flashx-DR`、`model_runtime.session_profile_name=星极免费组`
+- 生产手机端真实流程（390×844）：
+  1. 打开设置 → 模型 → 刷新模型，扫描出 150 个模型；
+  2. 「从扫描结果选择」下拉可见，选择 `glm-5.1-DR`；
+  3. 点「保存设置」，页面提示已保存并生效；
+  4. `/api/status` 变为 `model=glm-5.1-DR`，`session_profile_name` 为空，证明直连保存已解除旧档案覆盖；
+  5. 用档案「星极免费组」恢复，status 回到 `glm-5.3-flashx-DR`；
+  6. `pageerror` 为空。
+- 截图：
+  - `docs/mvp/screenshots/mobile-model-switch-1.5.48.png`
+  - `docs/mvp/screenshots/mobile-model-saved-1.5.48.png`
 
 ## 5. 产物
 
