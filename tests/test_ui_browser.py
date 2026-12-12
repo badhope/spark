@@ -212,7 +212,10 @@ def test_settings_controls_are_clickable(page) -> None:
             dialog.locator("[data-settings-tab]:visible").nth(ti).click()
             page.wait_for_timeout(200)
             seen = 0
-            while seen < 10:
+            # All non-destructive controls, not an arbitrary first-10 sample.
+            # The old cap meant deeper controls in a long tab were never
+            # exercised; 200 is only a runaway guard.
+            while seen < 200:
                 content = _settings_content(dialog)
                 if content is None:
                     break
