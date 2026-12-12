@@ -395,11 +395,7 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
     }
   }
 
-  async function handleActivate(profile: ModelProfile) {
-    if (hasUnsavedChanges) {
-      setNotice({ kind: "info", text: t("model.profileUnsaved", lang) })
-      return
-    }
+  async function activateProfile(profile: ModelProfile) {
     setBusy(`activate:${profile.id}`)
     setNotice(null)
     try {
@@ -413,6 +409,23 @@ export default function ModelProfilesSection({ lang, hasUnsavedChanges, onActiva
     } finally {
       setBusy("")
     }
+  }
+
+  function handleActivate(profile: ModelProfile) {
+    if (!hasUnsavedChanges) {
+      void activateProfile(profile)
+      return
+    }
+    // A profile card is an explicit switch target.  The old code only showed
+    // "save or cancel first", but the direct model form has no cancel action,
+    // which left the user unable to switch at all.  Confirm the discard
+    // instead of dead-ending the click.
+    requestConfirm({
+      title: t("model.profileSwitchTitle", lang),
+      message: t("model.profileSwitchMessage", lang, { name: profile.name || profile.model }),
+      confirmLabel: t("model.profileActivate", lang),
+      onConfirm: () => void activateProfile(profile),
+    })
   }
 
   function handleDelete(profile: ModelProfile) {

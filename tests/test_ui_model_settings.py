@@ -64,6 +64,60 @@ def test_model_profiles_are_collapsible_cards_on_desktop_and_mobile(tmp_path) ->
             browser.close()
 
 
+def test_scanned_models_are_visible_and_selectable_on_mobile(tmp_path) -> None:
+    """The scan result must be a real control, not only a datalist hint.
+
+    Mobile browsers do not reliably open ``<datalist>`` suggestions.  A user
+    who scans 150 models needs a visible, tappable list that fills the model
+    field before saving.
+    """
+    import json
+
+    with _missing_key_server(tmp_path) as (base, _state):
+        with sync_playwright() as playwright:
+            browser = launch(playwright)
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            page = context.new_page()
+            page.set_default_timeout(8000)
+
+            def discover(route):
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps({
+                        "ok": True,
+                        "base_url": "http://127.0.0.1:9/v1",
+                        "latency_ms": 12,
+                        "models": [
+                            {"id": "scan-model-a", "context_length": 32768},
+                            {"id": "scan-model-b", "context_length": 131072},
+                        ],
+                    }),
+                )
+
+            def probe(route):
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps({"ok": False, "error": "fixture probe"}),
+                )
+
+            page.route("**/api/models/discover", discover)
+            page.route("**/api/test", probe)
+            page.goto(f"{base}/?onboarding=skip&panel=settings&tab=model", wait_until="domcontentloaded")
+            page.get_by_role("button", name="刷新模型").click()
+
+            select = page.get_by_test_id("model-discovered-select")
+            select.wait_for(state="visible")
+            assert select.locator("option").count() == 3
+            select.select_option("scan-model-b")
+            model_input = page.locator('input[list="spark-discovered-models"]')
+            assert model_input.input_value() == "scan-model-b"
+
+            context.close()
+            browser.close()
+
+
 def test_demo_toggle_one_click_and_restores_real_error(tmp_path, monkeypatch) -> None:
     with _missing_key_server(tmp_path) as (base, _state):
         with sync_playwright() as playwright:

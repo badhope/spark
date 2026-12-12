@@ -740,6 +740,10 @@ class _PreparedSettings:
     memory_updates: dict[str, Any]
     parsed_hooks: list[HookConfig] | None
     parsed_mcp: list | None
+    #: True when this save changes the provider/model target.  A direct-form
+    #: save is an explicit "use this endpoint" action and must not leave the
+    #: current session pinned to an older model profile.
+    provider_target_changed: bool
 
 
 def _display_flags(agent_in: dict) -> dict[str, bool]:
@@ -862,6 +866,9 @@ def _prepare_settings(
         fields["provider_name"] == state.cfg.provider.name
         and fields["base_url"] == state.cfg.provider.base_url
     )
+    provider_target_changed = (
+        not same_target or fields["model"] != state.cfg.provider.model
+    )
     # ``api_key`` 已由 _resolve_provider_fields 解析完毕：openai_compat 只写入用户
     # 真正提交或同端点已存的密钥（环境变量的值绝不落盘）；mock/ollama 不需要凭据，
     # 同端点保留旧值、跨端点清空，避免把旧端点的密钥带到新主机。
@@ -883,17 +890,72 @@ def _prepare_settings(
             memory_updates=memory_updates,
             parsed_hooks=parsed_hooks,
             parsed_mcp=parsed_mcp,
+            provider_target_changed=provider_target_changed,
         ),
         None,
     )
 
 
-def _rollback_settings(state, old_cfg, old_sandbox, old_loop, old_session, old_approver, old_bridge, parsed_mcp, candidate) -> None:
+def _capture_model_profile_binding(state) -> tuple[str, str, str, str]:
+    """Capture the current session's profile binding for rollback.
+
+    Returns ``(session_id, row_profile_id, row_model, runtime_profile_id)``.
+    Tests and lightweight states may have no store/runtime; missing pieces
+    degrade to empty strings rather than blocking a settings save.
+    """
+    sid = str(getattr(state, "session_id", "") or "")
+    if not sid:
+        return "", "", "", ""
+    store = getattr(state, "store", None)
+    row = store.get_session(sid) if store is not None else None
+    runtime = state.runtime_for(sid) if hasattr(state, "runtime_for") else None
+    return (
+        sid,
+        str((row or {}).get("model_profile_id") or ""),
+        str((row or {}).get("model") or ""),
+        str(getattr(runtime, "model_profile_id", "") or ""),
+    )
+
+
+def _restore_model_profile_binding(state, binding: tuple[str, str, str, str]) -> None:
+    sid, row_profile, row_model, runtime_profile = binding
+    if not sid:
+        return
+    store = getattr(state, "store", None)
+    if store is not None and hasattr(store, "set_session_model_profile"):
+        store.set_session_model_profile(sid, row_profile, model=row_model or None)
+    runtime = state.runtime_for(sid) if hasattr(state, "runtime_for") else None
+    if runtime is not None:
+        runtime.model_profile_id = runtime_profile
+
+
+def _clear_current_model_profile_binding(state, model: str) -> None:
+    """Make a direct-form save apply to the current session immediately.
+
+    ``/api/settings`` is the direct-provider path.  A session previously bound
+    to a model profile would otherwise keep overriding the freshly saved
+    config through ``_loop_cfg_for_runtime``; the save returned 200 while the
+    next turn still used the old profile.  Clear only the current session;
+    other sessions keep their explicit bindings.
+    """
+    sid = str(getattr(state, "session_id", "") or "")
+    if not sid:
+        return
+    store = getattr(state, "store", None)
+    if store is not None and hasattr(store, "set_session_model_profile"):
+        store.set_session_model_profile(sid, "", model=model or None)
+    runtime = state.runtime_for(sid) if hasattr(state, "runtime_for") else None
+    if runtime is not None:
+        runtime.model_profile_id = ""
+
+
+def _rollback_settings(state, old_cfg, old_sandbox, old_loop, old_session, old_approver, old_bridge, parsed_mcp, candidate, profile_binding) -> None:
     for name in type(state.cfg).model_fields:
         setattr(state.cfg, name, getattr(old_cfg, name))
     state.sandbox, state.loop = old_sandbox, old_loop
     state.session_id, state.approver = old_session, old_approver
     state.mcp_bridge = old_bridge
+    _restore_model_profile_binding(state, profile_binding)
     if old_bridge is not None and old_loop is not None and parsed_mcp is None:
         old_bridge.register_into(old_loop.registry)
         old_bridge.set_sampling_handler(old_loop.provider)
@@ -910,6 +972,7 @@ def _commit_settings(state, prepared: _PreparedSettings) -> tuple[int, str] | No
     old_sandbox, old_loop = state.sandbox, state.loop
     old_session, old_approver = state.session_id, state.approver
     old_bridge = state.mcp_bridge
+    profile_binding = _capture_model_profile_binding(state)
     candidate = None
     try:
         _apply_validated_settings(
@@ -929,6 +992,8 @@ def _commit_settings(state, prepared: _PreparedSettings) -> tuple[int, str] | No
         candidate_error = _validate_candidate(state.cfg)
         if candidate_error:
             raise ConfigError(candidate_error)
+        if prepared.provider_target_changed:
+            _clear_current_model_profile_binding(state, prepared.fields["model"])
         if prepared.parsed_mcp is not None:
             candidate = state.prepare_mcp(prepared.parsed_mcp)
             state.mcp_bridge = candidate
@@ -945,6 +1010,7 @@ def _commit_settings(state, prepared: _PreparedSettings) -> tuple[int, str] | No
             old_bridge,
             prepared.parsed_mcp,
             candidate,
+            profile_binding,
         )
         if isinstance(exc, SparkError):
             return 400, str(exc)

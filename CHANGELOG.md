@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.48] - 2026-12-12
+
+### Fixed
+
+- 修复「扫描到模型但切不过去」：`/api/settings` 保存新的 provider / base_url / model 时，除清空 `cfg.active_profile_id` 外，同步解除**当前会话**的 `model_profile_id` 与 runtime 绑定，并更新会话列表里的模型名。此前保存返回 200，但 `_loop_cfg_for_runtime` 仍按旧档案重建私有配置，下一轮继续用旧模型；现在直连表单保存后立即生效，其他会话的显式档案绑定不受影响。保存事务失败时会把绑定一起回滚。
+- 扫描结果不再只塞进原生 `<datalist>`：模型页新增 `model-discovered-select` 下拉，移动端可直接点选扫描到的模型并看到上下文长度；选中后按底部「保存设置」生效。原生 datalist 保留作为手动输入辅助。
+- 模型档案「应用到当前会话」不再被未保存的直连编辑死锁：有未保存修改时弹出确认，确认后丢弃表单修改并切换档案，不再只显示一条无法继续操作的提示。
+
+### Tests
+
+- 新增 `test_settings_direct_model_save_unbinds_current_session_profile`：绑定档案的会话保存新模型后，会话行、runtime 与 status 都切到新模型。
+- 新增 `test_scanned_models_are_visible_and_selectable_on_mobile`：390px 下扫描结果下拉真实出现，选中后模型输入框同步更新。
+- 设置/模型后端组：107 passed；模型设置 UI 组：3 passed。
+
 ## [1.5.47] - 2026-12-12
 
 ### Changed

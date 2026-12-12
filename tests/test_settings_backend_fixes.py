@@ -662,3 +662,36 @@ def test_settings_save_detaches_stale_active_profile(web) -> None:
     assert state.cfg.active_profile_id == ""
     assert state.cfg.provider.model == "form-model"
     assert _reload(saved, tmp_path).active_profile_id == ""
+
+
+def test_settings_direct_model_save_unbinds_current_session_profile(web) -> None:
+    """Changing the direct model form must apply to the current session.
+
+    Regression: ``/api/settings`` cleared ``cfg.active_profile_id`` but left
+    the session row/runtime bound to the old profile.  The save returned 200,
+    yet the next turn still used the profile model because
+    ``_loop_cfg_for_runtime`` rebuilt a private snapshot from the stale binding.
+    """
+    base, state, _saved, _tmp_path = web
+    state.cfg.model_profiles = [
+        ModelProfile(id="profile", name="p", provider="mock", model="profile-model")
+    ]
+    state.cfg.active_profile_id = "profile"
+    state.store.set_session_model_profile(
+        state.session_id, "profile", model="profile-model"
+    )
+    runtime = state.runtime_for(state.session_id)
+    assert runtime is not None
+    runtime.model_profile_id = "profile"
+
+    status, body = _request(
+        base, "/api/settings", {"provider": {"model": "form-model"}}
+    )
+    assert status == 200, body
+    row = state.store.get_session(state.session_id)
+    assert row is not None
+    assert row["model_profile_id"] == ""
+    assert row["model"] == "form-model"
+    assert runtime.model_profile_id == ""
+    assert body["status"]["model"] == "form-model"
+    assert body["status"]["model_runtime"]["session_profile_id"] == ""
