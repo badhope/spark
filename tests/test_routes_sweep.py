@@ -460,8 +460,19 @@ def test_post_memory_add_search_delete(web) -> None:
     mem_id = body["id"]
     status, body = _request(base, "/api/memory?q=pnpm")
     assert status == 200
+    status, body = _request(base, "/api/memory", {"action": "archive", "id": mem_id})
+    assert status == 200 and body["ok"] and body["changed"] is True
+    status, body = _request(base, "/api/memory?scope=all")
+    assert status == 200
+    archived = next(item for item in body["items"] if item["id"] == mem_id)
+    assert archived["status"] == "archived"
+    status, body = _request(base, "/api/memory", {"action": "restore", "id": mem_id})
+    assert status == 200 and body["ok"] and body["changed"] is True
+    status, body = _request(base, "/api/memory?scope=all")
+    restored = next(item for item in body["items"] if item["id"] == mem_id)
+    assert restored["status"] == "active"
     status, body = _request(base, "/api/memory", {"action": "delete", "id": mem_id})
-    assert status == 200 and body["ok"]
+    assert status == 200 and body["ok"] and body["changed"] is True
     status, body = _request(base, "/api/memory", {"action": "bogus"})
     assert status == 400
 

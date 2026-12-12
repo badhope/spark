@@ -31,3 +31,23 @@ export async function deleteMemory(id: number): Promise<MemoryList> {
     }),
   )
 }
+
+export async function archiveMemory(id: number): Promise<MemoryList & { changed?: boolean }> {
+  return readJson(
+    await fetchWithTimeout("/api/memory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "archive", id }),
+    }),
+  )
+}
+
+export async function restoreMemory(id: number): Promise<MemoryList & { changed?: boolean }> {
+  return readJson(
+    await fetchWithTimeout("/api/memory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "restore", id }),
+    }),
+  )
+}

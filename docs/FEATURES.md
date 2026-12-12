@@ -1,4 +1,4 @@
-> **状态提示：** 本文以 2026-12-12 的 `1.5.45` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
+> **状态提示：** 本文以 2026-12-12 的 `1.5.46` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
 
 # 功能总览（以实现为准）
 
@@ -41,7 +41,7 @@
 | 工作区插件 | `plugins.py` + `spark plugins` | `spark-plugin.json` 校验（permissions/tools/commands/hooks）、本地/git 安装、卸载/备份、Web 本机 enable/disable（远程只读）；`[plugins].enabled` + 对应权限双重 opt-in 后，hook/tool 走独立子进程（超时/无 stdin/环境变量清洗），插件工具以 `plugin__<plugin>__<tool>` 命名空间注册进 ToolRegistry 并走正常审批；插件命令、市场索引、版本检查/升级、`official` bundle 一次装全（成员仍可单独 disable）已接，仓库内 `review-checklist` / `ship-checklist` 为无 hook/tool 权限的官方命令示例 |
 | 钩子配置 | `web/_handlers_hooks.py` + `GET/POST /api/hooks` + `HooksSettings.tsx` | 设置→系统→钩子：列表、单条新增/编辑/删除、按草稿或已有条目干跑；事件清单直接读 API，前端不再维护第二份；`id` 为当前位置，写操作 agent 忙 `409`、失败回滚、成功落 `hooks_changed` 审计；create/update 拒绝运行时 `SHELL_METACHARACTERS`，test 不执行命令；重建仍保留 `plugins.enabled` 的插件钩子。权限页保留跳转入口，旧的双写编辑器已移除 |
 | 安全审计视图 | `web/_handlers_audit.py` + `GET /api/audit` + `AuditSection.tsx` | 设置→高级→安全审计：默认显示最近 6 条，可展开到 200 条并导出 JSONL；仅读取已脱敏的审计记录，不开 `SPARK_AUDIT_LOG` 时明确显示未开启；不暴露日志路径。失败的工具块默认展开参数与结果，消息头保留工具数与失败数摘要 |
-| 长期记忆 | `memory/` | 自动抽取 + 关键词/可选向量检索 + 工作区隔离/保留期 + 网页面板管理；程序性记忆 v1 从显式验证通过的成功回合提炼流程卡（建议性，不自动执行） |
+| 长期记忆 | `memory/` | 自动抽取 + 关键词/可选向量检索 + 工作区隔离/保留期 + 网页面板管理；1.5.46 起支持条目归档/恢复与已归档过滤，归档不丢数据、可逆；程序性记忆 v1 从显式验证通过的成功回合提炼流程卡（建议性，不自动执行） |
 | 项目知识库 | `knowledge.py` | 导入文档（md/txt/rst/json/yaml/csv/toml，可多行填多个工作区相对路径）；BM25 始终可用，开启 `memory.embedding_enabled` 后叠加向量召回并按轮注入只读参考；向量存 `knowledge/<project>/vectors.json` sidecar，embedding 不可用时自动退回 BM25；文档身份用工作区相对路径，`a/readme.md` 与 `b/readme.md` 不会互相覆盖 |
 | 会话全文检索 | `store.search()` + FTS5 | 侧栏搜索命中聊天正文，结果带片段 |
 | 长上下文压缩 | `core/compact.py` + `core/context_window.py` + `store.search_session_history()` | opencode 5 段结构化摘要（Objective/Important Details/Work State/Next Move/Relevant Files）缺段自动补 `(not provided)` 并告警；摘要按 5 段独立预算，尾部 actionable 段不再被整体裁掉；压缩前 microcompact 只把旧的成功大工具输出换成占位符；`/compact [保留重点]` 在 Web/TUI/CLI 均可手动触发；压缩后回填最近 5 个读写文件（30 分钟 TTL、24k 字符上限）；超大工具输出落盘 `.spark/tool-outputs`（0600，7 天/200 份清理）并在上下文中只留预览指针；压缩后仍按当前问题在 `compact_from` 之前做会话内有界召回；小窗口工具 schema 按 55% 预算裁剪，40 回合压缩基准见 `tests/test_context_long_task.py` |

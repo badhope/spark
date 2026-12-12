@@ -793,3 +793,26 @@ def test_empty_state_shortcuts_are_real_actions(page) -> None:
     page.get_by_role("button", name="代码生成与重构", exact=True).click()
     page.wait_for_timeout(250)
     assert page.locator("textarea").first.input_value().strip()
+
+
+def test_memory_archive_and_restore_round_trip(page) -> None:
+    """Soft delete must be reversible from the same memory shelf."""
+    page, _base = page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    page.get_by_role("button", name="新建会话", exact=True).click()
+    page.wait_for_timeout(300)
+    page.get_by_role("button", name="长程记忆", exact=True).click()
+    dialog = page.get_by_role("dialog", name="设置")
+    dialog.wait_for(state="visible")
+    box = dialog.get_by_placeholder("写一条值得长期保留的偏好、项目事实或经验…")
+    box.fill("浏览器回归：可归档也可恢复的记忆")
+    dialog.get_by_role("button", name="添加记忆", exact=True).click()
+    dialog.get_by_text("浏览器回归：可归档也可恢复的记忆", exact=True).wait_for(state="visible")
+
+    dialog.get_by_title("归档").first.click()
+    dialog.get_by_text("已归档", exact=True).first.wait_for(state="visible")
+    dialog.get_by_title("恢复").first.click()
+    dialog.get_by_text("已归档", exact=True).first.wait_for(state="detached")
+    assert dialog.get_by_text("浏览器回归：可归档也可恢复的记忆", exact=True).count() == 1

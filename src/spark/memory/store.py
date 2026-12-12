@@ -640,14 +640,22 @@ class MemoryStore:
             raw["id"], raw["document"], raw["metadata"], raw["embedding"]
         )
 
-    def _archive_if_version(self, memory_id: int, expected_version: int) -> bool:
+    def _transition_status(
+        self,
+        memory_id: int,
+        expected_status: str,
+        next_status: str,
+        expected_version: int | None = None,
+    ) -> bool:
         raw = self._get_raw(memory_id)
         if raw is None:
             return False
         meta = raw["metadata"]
-        if int(meta.get("version", 0)) != expected_version or meta.get("status") != "active":
+        if meta.get("status") != expected_status:
             return False
-        meta["status"] = "archived"
+        if expected_version is not None and int(meta.get("version", 0)) != expected_version:
+            return False
+        meta["status"] = next_status
         meta["updated_at"] = self._now()
         meta["version"] = int(meta.get("version", 1)) + 1
         emb = None
@@ -661,12 +669,26 @@ class MemoryStore:
         )
         return True
 
+    def _archive_if_version(self, memory_id: int, expected_version: int) -> bool:
+        return self._transition_status(
+            memory_id, "active", "archived", expected_version=expected_version
+        )
+
     def archive(self, memory_id: int) -> bool:
         """Soft-delete a memory by marking it as 'archived'. Returns True on success."""
         row = self.get(memory_id)
         if row is None or row.status != "active":
             return False
         return self._archive_if_version(memory_id, row.version)
+
+    def restore(self, memory_id: int) -> bool:
+        """Undo archive() by marking an archived memory active again."""
+        row = self.get(memory_id)
+        if row is None or row.status != "archived":
+            return False
+        return self._transition_status(
+            memory_id, "archived", "active", expected_version=row.version
+        )
 
     def delete(self, memory_id: int) -> bool:
         """Hard-delete a memory. Returns True if it existed and was removed."""

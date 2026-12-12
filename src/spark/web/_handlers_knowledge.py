@@ -72,13 +72,25 @@ def _handle_memory(handler: HandlerBase, body: dict) -> None:
             {"ok": True, "id": mid, "scope": scope, "stats": state.memory.stats()},
         )
         return
-    if action == "delete":
+    if action in {"archive", "restore", "delete"}:
         mem_id = body.get("id")
         if not isinstance(mem_id, int):
             handler._json(400, {"error": "id required"})
             return
-        state.memory.delete(mem_id)
-        handler._json(200, {"ok": True, "stats": state.memory.stats()})
+        if action == "archive":
+            changed = state.memory.archive(mem_id)
+        elif action == "restore":
+            changed = state.memory.restore(mem_id)
+        else:
+            changed = state.memory.delete(mem_id)
+        handler._json(
+            200,
+            {
+                "ok": True,
+                "changed": changed,
+                "stats": state.memory.stats(),
+            },
+        )
         return
     if action == "optimize":
         if state.busy:
@@ -87,4 +99,4 @@ def _handle_memory(handler: HandlerBase, body: dict) -> None:
         report = state.memory.optimize()
         handler._json(200, {"ok": True, "report": report})
         return
-    handler._json(400, {"error": "action must be add, delete or optimize"})
+    handler._json(400, {"error": "action must be add, archive, restore, delete or optimize"})

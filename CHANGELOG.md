@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.46] - 2026-12-12
+
+### Added
+
+- 记忆条目可逆治理：新增 `MemoryStore.restore()` 与 `/api/memory` 的 `archive` / `restore` 动作；归档不删除原始内容，恢复后重新参与检索。
+- 设置页记忆列表默认只显示启用项；归档后自动展开「已归档」，可恢复或彻底删除。`archive` / `restore` 返回真实 `changed`，重复操作会明确提示“已是归档/启用状态”。
+
+### Tests
+
+- 存储层：`archive` → `restore` 版本递增、重复恢复返回 `False`。
+- HTTP 路由：`add` → `archive` → 列表状态 `archived` → `restore` → 状态 `active` → `delete`。
+- 浏览器：390px 真实点选「记忆 → 归档 → 恢复」，归档徽章出现后消失。
+- 定向：记忆相关 53 passed。
+
 ## [1.5.45] - 2026-12-12
 
 ### Added

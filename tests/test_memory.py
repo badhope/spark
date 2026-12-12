@@ -53,6 +53,10 @@ def test_update_and_archive(tmp_path):
     assert store.get(mid).status == "archived"
     assert store.get(mid).version == 3
     assert store.all_active() == []
+    assert store.restore(mid) is True
+    assert store.get(mid).status == "active"
+    assert store.get(mid).version == 4
+    assert store.restore(mid) is False
 
 
 def test_capacity_eviction(tmp_path):

@@ -711,9 +711,17 @@ class MemoryService:
                 scope=scope,
             )
 
-    def delete(self, memory_id: int) -> None:
+    def delete(self, memory_id: int) -> bool:
         with self._lock:
-            self.store.delete(memory_id)
+            return self.store.delete(memory_id)
+
+    def archive(self, memory_id: int) -> bool:
+        with self._lock:
+            return self.store.archive(memory_id)
+
+    def restore(self, memory_id: int) -> bool:
+        with self._lock:
+            return self.store.restore(memory_id)
 
     def list_memories(
         self,
