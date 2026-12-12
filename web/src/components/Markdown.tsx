@@ -1,17 +1,18 @@
-import { memo, useCallback, useState } from "react"
+import { memo } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import hljs from "highlight.js/lib/common"
 import { IconCheck, IconCopy } from "./icons"
 import { useUiStore } from "../store/uiStore"
-import { resolveTheme } from "../theme"
 import { cls } from "./ui"
 import { t } from "../i18n"
+import { useCopy } from "../lib/useCopy"
+import { DiffView, looksLikeDiff } from "./DiffView"
 
 // 语言缺失时由 CodeBlock 内的 highlightAuto 兜底，无需手动注册
 
 function CodeBlock({ code, lang }: { code: string; lang: string }) {
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopy(code)
   const uiLang = useUiStore((s) => s.lang)
   const language = lang.toLowerCase()
   let highlighted = ""
@@ -27,12 +28,6 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   } catch {
     ok = false
   }
-
-  const copy = useCallback(() => {
-    navigator.clipboard?.writeText(code).catch(() => {})
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1400)
-  }, [code])
 
   return (
     <div className="codeblock anim-fade">
@@ -57,39 +52,6 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   )
 }
 
-function DiffBlock({ code }: { code: string }) {
-  const theme = useUiStore((s) => s.theme)
-  const lang = useUiStore((s) => s.lang)
-  const dark = resolveTheme(theme) === "dark"
-  const lines = code.split("\n")
-  return (
-    <pre className="codeblock max-h-[520px] overflow-auto p-0" tabIndex={0} aria-label={t("markdown.diffBlock", lang)}>
-      <div className="codeblock-header">
-        <span className="font-semibold text-ink2">diff</span>
-        <span className="text-[10px] text-ink3">+{lines.filter((l) => l.startsWith("+") && !l.startsWith("+++")).length} / -{lines.filter((l) => l.startsWith("-") && !l.startsWith("---")).length}</span>
-      </div>
-      <div className="p-0">
-        {lines.map((line, i) => {
-          const add = line.startsWith("+") && !line.startsWith("+++")
-          const del = line.startsWith("-") && !line.startsWith("---")
-          const hunk = line.startsWith("@@")
-          const clsLine = add ? cls("add", dark && "dark") : del ? cls("del", dark && "dark") : hunk ? "hunk" : "ctx"
-          return (
-            <div key={i} className={cls("diff-line", clsLine)}>
-              {line || " "}
-            </div>
-          )
-        })}
-      </div>
-    </pre>
-  )
-}
-
-function looksLikeDiff(text: string): boolean {
-  const lines = text.split("\n")
-  return lines.some((l) => l.startsWith("@@")) && (lines.some((l) => l.startsWith("+")) || lines.some((l) => l.startsWith("-")))
-}
-
 const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
     <div className="md-body">
@@ -109,7 +71,7 @@ const Markdown = memo(function Markdown({ text }: { text: string }) {
             }
             const content = raw.replace(/\n$/, "")
             if (!match && looksLikeDiff(content)) {
-              return <DiffBlock code={content} />
+              return <DiffView diff={content} />
             }
             return <CodeBlock code={content} lang={match?.[1] || ""} />
           },

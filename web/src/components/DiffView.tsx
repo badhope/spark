@@ -71,6 +71,12 @@ function parseDiff(raw: string): DiffLine[] {
   return out
 }
 
+/** True when a fenced code block looks like a unified diff rather than source. */
+export function looksLikeDiff(text: string): boolean {
+  const lines = text.split("\n")
+  return lines.some((l) => l.startsWith("@@")) && (lines.some((l) => l.startsWith("+")) || lines.some((l) => l.startsWith("-")))
+}
+
 /** 自绘 unified diff 视图（行号 + 增删高亮），用于工具结果与审批卡片。 */
 export const DiffView = memo(function DiffView({ diff, maxLines = 400 }: { diff: string; maxLines?: number }) {
   const lang = useUiStore((s) => s.lang)

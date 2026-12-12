@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from spark.mathutil import cosine as _cosine
 from spark.textutil import render_budgeted_block, tokenize
 
 logger = logging.getLogger(__name__)
@@ -51,18 +52,6 @@ DEFAULT_TOP_K = 6
 _TEXT_SUFFIXES = {".md", ".markdown", ".txt", ".rst", ".json", ".yaml", ".yml", ".csv", ".ini", ".toml"}
 
 Embedder = Callable[[list[str]], list[list[float]] | None]
-
-
-def _cosine(a: list[float], b: list[float]) -> float:
-    """本地余弦；不 import memory.store，避免知识库为一次点积拉起 chromadb。"""
-    if len(a) != len(b):
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b, strict=True))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    if na == 0.0 or nb == 0.0:
-        return 0.0
-    return max(0.0, min(1.0, dot / (na * nb)))
 
 
 class EmbeddingClient:

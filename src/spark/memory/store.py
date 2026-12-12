@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from spark.config import MemoryConfig
+from spark.mathutil import cosine
 
 # 分词器移入 spark.textutil 以便知识库复用而不牵连 chromadb；此处保留原名导出，
 # 既有 import 路径（tests / memory 内部）不变。
@@ -46,17 +47,6 @@ def unpack_vector(blob: bytes | None) -> list[float] | None:
     arr = array("f")
     arr.frombytes(blob)
     return list(arr)
-
-
-def cosine(a: list[float], b: list[float]) -> float:
-    if len(a) != len(b):
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b, strict=True))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    if na == 0.0 or nb == 0.0:
-        return 0.0
-    return max(0.0, min(1.0, dot / (na * nb)))
 
 
 class MemoryRow:

@@ -15,8 +15,7 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 
 from spark.sandbox import WorkdirSandbox
-
-_UTF8_BOM = "\ufeff"
+from spark.textio import encode_text, read_text
 
 
 class WorkspaceEditError(ValueError):
@@ -33,21 +32,9 @@ class FileEditPlan:
     edit_count: int
 
 
-def read_text(path: Path) -> tuple[str, str, str]:
-    """Return (normalized text, newline, BOM), preserving CRLF/BOM on write."""
-    raw = path.read_bytes().decode("utf-8", errors="replace")
-    bom = ""
-    if raw.startswith(_UTF8_BOM):
-        bom = _UTF8_BOM
-        raw = raw[len(_UTF8_BOM) :]
-    newline = "\r\n" if "\r\n" in raw else "\n"
-    return raw.replace("\r\n", "\n"), newline, bom
-
-
 def write_text(path: Path, text: str, newline: str, bom: str) -> None:
-    rendered = text.replace("\n", newline)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        handle.write(bom + rendered)
+        handle.write(encode_text(text, newline, bom))
 
 
 def uri_to_path(uri: str) -> Path:

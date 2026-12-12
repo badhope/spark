@@ -10,6 +10,8 @@ from spark.errors import PathEscapeError
 from spark.models import ToolResult
 from spark.ports.exec import ExecSandbox
 from spark.sandbox import SandboxPolicyError
+from spark.textio import encode_text as _encode_file
+from spark.textio import read_text as _decode_file
 
 
 class ReadFileArgs(BaseModel):
@@ -36,30 +38,6 @@ class ApplyPatchArgs(BaseModel):
 
 MAX_READ_BYTES = 5 * 1024 * 1024
 MAX_READ_LINES = 2000
-
-_UTF8_BOM = "\ufeff"
-
-
-def _decode_file(path: Path) -> tuple[str, str, str]:
-    """Read a file as (text with ``\\n`` endings, original newline, BOM prefix).
-
-    Matching is done on normalised text while the original line endings and BOM
-    are remembered, so editing one line of a CRLF file does not rewrite every
-    other line too.
-    """
-    raw = path.read_bytes().decode("utf-8", errors="replace")
-    bom = ""
-    if raw.startswith(_UTF8_BOM):
-        bom = _UTF8_BOM
-        raw = raw[len(_UTF8_BOM) :]
-    newline = "\r\n" if "\r\n" in raw else "\n"
-    return raw.replace("\r\n", "\n"), newline, bom
-
-
-def _encode_file(text: str, newline: str, bom: str) -> str:
-    if newline == "\r\n":
-        text = text.replace("\n", "\r\n")
-    return bom + text
 
 
 def read_file(sandbox: ExecSandbox, args: ReadFileArgs) -> ToolResult:

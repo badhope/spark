@@ -16,6 +16,7 @@ import type {
   GoalState,
 } from "./types"
 import type { CheckpointRow } from "./api-types"
+import { readSse } from "./lib/sse"
 import { useUiStore } from "./store/uiStore"
 
 export type { CheckpointRow } from "./api-types"
@@ -384,47 +385,20 @@ export async function followSessionEvents(
     600_000,
   )
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
-  const reader = res.body.getReader()
-  const onAbort = () => {
+  for await (const frame of readSse(res, signal)) {
+    if (!frame.data || frame.data === "[DONE]") continue
+    let parsed: ChatEvent
     try {
-      void reader.cancel()
+      parsed = JSON.parse(frame.data) as ChatEvent
     } catch {
-      /* stream already closed */
+      // A proxy can inject an HTML error page mid-stream. Skip that frame
+      // instead of tearing down an otherwise live session.
+      continue
     }
-  }
-  signal?.addEventListener("abort", onAbort, { once: true })
-  try {
-    const decoder = new TextDecoder()
-    let buffer = ""
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) return
-      buffer += decoder.decode(value, { stream: true })
-      let idx: number
-      while ((idx = buffer.indexOf("\n\n")) >= 0) {
-        const frame = buffer.slice(0, idx)
-        buffer = buffer.slice(idx + 2)
-        for (const line of frame.split("\n")) {
-          if (!line.startsWith("data: ")) continue
-          const payload = line.slice(6)
-          if (!payload || payload === "[DONE]") continue
-          let parsed: ChatEvent
-          try {
-            parsed = JSON.parse(payload) as ChatEvent
-          } catch {
-            // A proxy can inject an HTML error page mid-stream. Skip that
-            // frame instead of tearing down an otherwise live session.
-            continue
-          }
-          if ((parsed as { type?: string }).type === "reset_required") {
-            throw new Error("session event buffer reset; reload history")
-          }
-          onEvent(parsed)
-        }
-      }
+    if ((parsed as { type?: string }).type === "reset_required") {
+      throw new Error("session event buffer reset; reload history")
     }
-  } finally {
-    signal?.removeEventListener("abort", onAbort)
+    onEvent(parsed)
   }
 }
 
@@ -1143,17 +1117,13 @@ export async function streamChat(
 
   // 不自动重发：POST /api/chat/stream 一到达服务器就开跑一回合，
   // 断线重发会重复执行同一 prompt（重复工具调用与计费）；失败由用户重发。
-  let lastEventId: string | undefined
-
   {
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" }
-      if (lastEventId) headers["Last-Event-ID"] = lastEventId
       const res = await fetchWithTimeout(
         "/api/chat/stream",
         {
           method: "POST",
-          headers,
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ prompt, images, web_search: webSearch, attachments }),
           signal,
         },
@@ -1169,46 +1139,15 @@ export async function streamChat(
         }
         throw new Error(msg)
       }
-      const reader = res.body.getReader()
-      // fetchWithTimeout() detaches the caller's abort listener once the
-      // response headers arrive, so from here on nothing observes `signal`.
-      // Without this hook, Stop only flipped a local flag while the server kept
-      // running the turn (and its tools) until it finished on its own.
-      const onAbort = () => {
+      // readSse owns the reader and removes its abort listener in `finally`,
+      // so Stop cancels the server turn just like the previous inline reader.
+      for await (const frame of readSse(res, signal)) {
+        if (!frame.data || frame.data === "[DONE]") continue
         try {
-          void reader.cancel()
+          onEvent(JSON.parse(frame.data) as ChatEvent)
         } catch {
-          /* stream already closed */
+          /* skip malformed frame */
         }
-      }
-      signal?.addEventListener("abort", onAbort, { once: true })
-      try {
-        const decoder = new TextDecoder()
-        let buffer = ""
-        for (;;) {
-          const { done, value } = await reader.read()
-          if (done) return
-          buffer += decoder.decode(value, { stream: true })
-          let idx: number
-          while ((idx = buffer.indexOf("\n\n")) >= 0) {
-            const frame = buffer.slice(0, idx)
-            buffer = buffer.slice(idx + 2)
-            for (const line of frame.split("\n")) {
-              if (line.startsWith("id: ")) { lastEventId = line.slice(4).trim(); continue }
-              if (!line.startsWith("data: ")) continue
-              const payload = line.slice(6)
-              if (!payload || payload === "[DONE]") continue
-              try {
-                onEvent(JSON.parse(payload) as ChatEvent)
-              } catch {
-                /* skip malformed frame */
-              }
-            }
-          }
-        }
-      } finally {
-        signal?.removeEventListener("abort", onAbort)
-        try { reader.cancel() } catch { /* ignore */ }
       }
     } catch (e) {
       if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) {

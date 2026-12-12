@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useState } from "react"
+import { lazy, memo, Suspense, useEffect, useState } from "react"
 import type { ChatMsg, Segment } from "../store/chatStore"
 // Markdown + highlight.js are only needed once an assistant message with text
 // exists, so they are not part of the first paint (saves ~112 KB gzip).
@@ -8,6 +8,7 @@ import { ThinkingBlock } from "./ThinkingBlock"
 import { PlanCard } from "./PlanCard"
 import { IconCheck, IconChevronDown, IconCopy, IconFile, IconPencil, IconRefresh, IconSettings, IconSpark, IconThumbDown, IconThumbUp, IconTrash } from "./icons"
 import { cls, formatElapsed } from "./ui"
+import { useCopy } from "../lib/useCopy"
 import { modelErrorCodeLabel, modelErrorText } from "../modelErrors"
 import { useChatStore } from "../store/chatStore"
 import { useSessionStore } from "../store/sessionStore"
@@ -55,16 +56,6 @@ function MessageAction({
       {children}
     </button>
   )
-}
-
-function useCopy(text: string) {
-  const [copied, setCopied] = useState(false)
-  const copy = useCallback(() => {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1400)
-  }, [text])
-  return { copied, copy }
 }
 
 /** 消息时间：只显示本地时刻，没有真实时间就不显示。 */

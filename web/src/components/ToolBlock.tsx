@@ -1,20 +1,11 @@
 import { memo, useEffect, useState } from "react"
 import type { SubtaskTrace, ToolCallState } from "../store/chatStore"
 import { cls, formatElapsed, Spinner } from "./ui"
+import { useCopy } from "../lib/useCopy"
 import { IconCheck, IconChevronRight, IconClock, IconCommand, IconCopy, IconFile, IconFolder, IconGlobe, IconSearch, IconTerminal, IconX } from "./icons"
-import { DiffView } from "./DiffView"
+import { DiffView, looksLikeDiff } from "./DiffView"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
-
-function useCopy(text: string) {
-  const [copied, setCopied] = useState(false)
-  function copy() {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1400)
-  }
-  return { copied, copy }
-}
 
 /** 工具 → 卡片类型分发（IDE 工件语义） */
 type CardKind = "diff" | "terminal" | "subagent" | "web" | "image" | "default"
@@ -62,11 +53,6 @@ function argSummary(args: unknown): string {
   if (typeof pick === "string" && pick) return pick
   const json = JSON.stringify(a)
   return json.length > 80 ? json.slice(0, 80) + "…" : json
-}
-
-function looksLikeDiff(text: string): boolean {
-  const lines = text.split("\n")
-  return lines.some((l) => l.startsWith("@@")) && (lines.some((l) => l.startsWith("+")) || lines.some((l) => l.startsWith("-")))
 }
 
 function imageUrlsOf(tool: ToolCallState): string[] {

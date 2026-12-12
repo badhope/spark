@@ -3,6 +3,7 @@ import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
 import "@xterm/xterm/css/xterm.css"
 import { openPtyStream, ptyClose, ptyOpen, ptyResize, ptyWrite } from "../api"
+import { readSse } from "../lib/sse"
 import { IconTerminal } from "./icons"
 import { t } from "../i18n"
 import { useUiStore } from "../store/uiStore"
@@ -106,34 +107,21 @@ export function TerminalPanel({
     })
 
     async function consumeStream(res: Response): Promise<"exit" | "error" | "closed"> {
-      if (!res.body) throw new Error("PTY stream has no body")
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ""
-      while (!disposed) {
-        const { value, done } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n")
-        const frames = buffer.split("\n\n")
-        buffer = frames.pop() ?? ""
-        for (const frame of frames) {
-          const line = frame.split("\n").find((part) => part.startsWith("data: "))
-          if (!line) continue
-          let event: { type?: string; data?: string; error?: string }
-          try {
-            event = JSON.parse(line.slice(6))
-          } catch {
-            continue
-          }
-          if (event.type === "pty_data" && event.data) write(event.data)
-          else if (event.type === "pty_exit") {
-            setStatus("exited")
-            return "exit"
-          } else if (event.type === "error") {
-            setError(event.error || "PTY stream error")
-            setStatus("error")
-            return "error"
-          }
+      for await (const frame of readSse(res, controller?.signal)) {
+        let event: { type?: string; data?: string; error?: string }
+        try {
+          event = JSON.parse(frame.data)
+        } catch {
+          continue
+        }
+        if (event.type === "pty_data" && event.data) write(event.data)
+        else if (event.type === "pty_exit") {
+          setStatus("exited")
+          return "exit"
+        } else if (event.type === "error") {
+          setError(event.error || "PTY stream error")
+          setStatus("error")
+          return "error"
         }
       }
       return "closed"

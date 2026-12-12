@@ -178,7 +178,7 @@ export default function AutopilotPanel({ active = true }: { active?: boolean }) 
                 <div className="text-[10.5px] font-medium text-ink2">{t("autopilot.history", lang)}</div>
                 {selected.history.slice(-5).map((row, i) => (
                   <div key={i} className="flex items-center gap-1.5 text-[10px] text-ink3">
-                    {Boolean(row.ok) ? <IconCheck size={10} className="text-ok" /> : <IconClock size={10} />}
+                    {row.ok ? <IconCheck size={10} className="text-ok" /> : <IconClock size={10} />}
                     <span>#{String(row.turn ?? "?")} {String(row.phase ?? "")}</span>
                     <span className="min-w-0 flex-1 truncate">{String(row.error || row.summary || "")}</span>
                   </div>
