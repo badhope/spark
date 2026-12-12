@@ -73,8 +73,8 @@ A2A 全量 pytest（本轮前端改动前）：**2344 passed, 17 skipped**。本
 
 ## 4. 生产部署
 
-- Ops 作业：`1797071709513`
-- 时间戳：`20261212-183507`
+- Ops 作业：`1797073192336`
+- 时间戳：`20261212-185950`
 - 生产 `/api/status`：`version=1.5.47`、`model=glm-5.3-flashx-DR`、`model_status.ready=true`、`sandbox_mode=workspace`
 - 手机生产页（390×844）：
   - 首页无横向溢出，四个空态快捷入口可点；
