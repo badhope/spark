@@ -973,6 +973,31 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                       {discoveryBusy ? <Spinner size={11} /> : t("model.discover", lang)}
                     </Button>
                   </div>
+                  {discovered?.ok && discovered.models.length > 0 && (
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      <span className="text-[11px] font-medium text-ink2">{t("model.pickDiscovered", lang)}</span>
+                      <Select
+                        data-testid="model-discovered-select"
+                        aria-label={t("model.pickDiscovered", lang)}
+                        value={discovered.models.some((m) => m.id === cfg.provider.model) ? cfg.provider.model : ""}
+                        onChange={(e) => {
+                          const model = e.target.value
+                          if (!model) return
+                          dirtyRef.current.cfg = true
+                          setProbe(null)
+                          setCfg((c) => (c ? { ...c, provider: { ...c.provider, model } } : c))
+                        }}
+                      >
+                        <option value="">{t("model.pickDiscoveredPlaceholder", lang)}</option>
+                        {discovered.models.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.id}{m.context_length ? ` · ${formatTokenCount(m.context_length)} ctx` : ""}
+                          </option>
+                        ))}
+                      </Select>
+                      <span className="text-[10px] leading-relaxed text-ink3">{t("model.pickDiscoveredHint", lang)}</span>
+                    </div>
+                  )}
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
@@ -1061,28 +1086,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     <p className="text-[10.5px] leading-relaxed text-ink3">{t("model.discoverCaveat", lang)}</p>
                   )}
                 </Field>
-                {discovered?.ok && discovered.models.length > 0 && (
-                  <Field label={t("model.pickDiscovered", lang)} hint={t("model.pickDiscoveredHint", lang)}>
-                    <Select
-                      data-testid="model-discovered-select"
-                      value={discovered.models.some((m) => m.id === cfg.provider.model) ? cfg.provider.model : ""}
-                      onChange={(e) => {
-                        const model = e.target.value
-                        if (!model) return
-                        dirtyRef.current.cfg = true
-                        setProbe(null)
-                        setCfg((c) => (c ? { ...c, provider: { ...c.provider, model } } : c))
-                      }}
-                    >
-                      <option value="">{t("model.pickDiscoveredPlaceholder", lang)}</option>
-                      {discovered.models.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.id}{m.context_length ? ` · ${formatTokenCount(m.context_length)} ctx` : ""}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                )}
                 <Field label={t("model.apiKey", lang)} hint={t("model.apiKeyHint", lang)}>
                   <TextInput
                     type="password"
