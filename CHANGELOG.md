@@ -18,7 +18,7 @@
 - `npm run build` 通过；i18n 门禁 `1150 keys aligned, 1076 t() calls resolved`；`npm run lint` 通过。
 - 真实浏览器 `tests/test_ui_browser.py`：**24 passed**（设置全部 tab、MCP 注册表嵌套 Escape、命令面板、移动设置全屏/tab、四个空态快捷入口）。
 - `sonner` 真实触发：重置界面后 `[data-sonner-toaster]` 出现，文案为“界面已恢复默认”。
-- A2A 定向：12 passed；全量 Python 最后一次为 **2344 passed, 17 skipped**（本轮前端改动后未重跑全量，改动不涉及 Python 运行时）。
+- A2A 定向：12 passed；全量 Python：**2332 passed, 18 skipped**（15:17，含 UI 全交互/浏览器/a11y）。
 - 包体：主包约 `143.61 kB gzip`（迁移前 `132.70 kB`）；`CommandPalette` 懒加载 chunk 约 `58.02 kB / gzip 19.95 kB`。
 
 ## [1.5.46] - 2026-12-12

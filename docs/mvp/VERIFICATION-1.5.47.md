@@ -69,7 +69,7 @@ PYTHONPATH=src python -m pytest -q tests/test_a2a_server.py
 → 12 passed
 ```
 
-A2A 全量 pytest（本轮前端改动前）：**2344 passed, 17 skipped**。本轮只改前端/版本/文档，未改 Python 运行时；前端改动后未重跑 18 分钟全量，已在 CHANGELOG 如实标注。
+最终全量 pytest：**2332 passed, 18 skipped, 3 warnings in 917.19s（15:17）**。
 
 ## 4. 生产部署
 

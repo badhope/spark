@@ -83,4 +83,4 @@
 - `npm run lint`：通过（无 warning）。
 - `tests/test_ui_browser.py`：**24 passed**，覆盖设置全部 tab、MCP 注册表嵌套 Escape、命令面板、移动设置全屏/tab、四个空态快捷入口。
 - `sonner` 真实浏览器触发：重置界面后 `[data-sonner-toaster]` 出现、toast 文案为“界面已恢复默认”。
-- 后端 A2A 定向：12 passed；全量 pytest 在本轮前端改动前为 **2344 passed, 17 skipped**（不含本次前端改动）。
+- 后端 A2A 定向：12 passed；最终全量 pytest：**2332 passed, 18 skipped**（15:17，含 UI 全交互/浏览器/a11y）。
