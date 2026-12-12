@@ -11,7 +11,7 @@
 
 1. **已经手写了三遍的协议消费端**：SSE 客户端。
 2. **已经复制了两三遍的小工具**：复制按钮、diff 检测、diff 渲染、余弦、CRLF/BOM 文本读写。
-3. **少数应该交给官方 SDK/框架、但迁移成本高的边界**：A2A server、Web 路由/SSE 服务端、前端 API 客户端。
+3. **少数应该交给官方 SDK/框架、但迁移成本高的边界**：A2A server 已切到官方 SDK；Web 路由/SSE 服务端、前端 API 客户端仍待迁移。
 
 第 1、2 类已在本轮处理；第 3 类列了优先级，不假装已经做完。
 
@@ -44,16 +44,31 @@ SSE 看起来只是“按空行切”，实际要处理 CRLF、跨 chunk 的边�
 | `relay.py`（932 行） | 是 Spark 自己的 NAT 穿透 rendezvous，协议/密钥/流式语义都是产品特定的；没有可直接替换的通用库 |
 | 自定义 `/api` 错误体、CSRF、loopback 信任 | 与现有 `ThreadingHTTPServer`、远程配对、Ops 部署绑定；在 Web 框架迁移前单独换没有意义 |
 
-## 3. 应该换、但本轮不硬塞的（按优先级）
+## 2.5 再深入：只做了一半、只覆盖一条路径的
 
-### P0：A2A server → 官方 `a2a-sdk`
+这些不是“没做”，而是**已经有一个能跑的小实现，但只覆盖了完整能力的一角**。A2A 已在本轮补成完整 SDK；其余按收益排。
 
-- 现状：`src/spark/a2a_server.py` 467 行，手写 JSON-RPC 2.0、Agent Card、`message/send`、`tasks/get`、SSE 帧。
-- 生态：PyPI `a2a-sdk` 已有 1.4.1；Spark 已用 MCP/ACP 官方 SDK，A2A 是唯一还手写协议的一层。
-- 另一个需要一起核对的事实：模块注释写“2026 v1.0 规范”，但 `A2A_PROTOCOL_VERSION` 仍是 `"0.3.0"`。迁移前先确认目标客户端支持的协议版本，不能只改常量。
-- 收益：协议类型/错误码/流式响应由 SDK 维护；Spark 只保留 `AgentLoop` 适配器。
-- 风险/成本：中高。现有 A2A 测试覆盖 card、send、tasks/get、SSE 序列，迁移必须原样跑通；鉴权仍由 Spark 自己做。
-- 建议：单独一个 PR，先做 SDK 适配层，不碰 Web 主服务。
+| 位置 | 现在只做到 | 完整能力/依赖 | 判断 |
+| --- | --- | --- | --- |
+| `a2a_server.py` | 手写 JSON-RPC、TaskStore、SSE、v0.3 帧 | 官方 `a2a-sdk` 1.4.1：v1.0 + v0.3 兼容、TaskStore、SSE、错误码、Agent Card | **本轮已完成** |
+| `focusTrap.ts` + 13 处弹层 | 全局 MutationObserver + Tab 循环；Esc/滚动锁/焦点返回各弹窗自己处理 | 原生 `<dialog>` 自带 top layer、focus trap、Esc、backdrop；复杂组合可用 Radix Dialog | 下一项高价值替换；先迁 ConfirmDialog + McpRegistryModal |
+| `DiffView.parseDiff` | 基础 unified diff；对 binary/rename/`\ No newline` 等边界不完整 | `parse-diff` 0.14：完整文件/hunk/行号解析，自带类型 | 候选；当前已覆盖常见 git diff，等边界 bug 再换 |
+| `web/api_spec.py` + `api.ts` | 合同只声明 8 个 GET；前端 60+ 端点手工包装 | OpenAPI 全量合同 + `openapi-typescript`/`openapi-fetch` 生成 | 前置是扩合同；不是直接换客户端 |
+| `CommandPalette.tsx` | 子串过滤 + 上下键 + 手写分组 | `cmdk`：过滤、键盘、分组、异步命令、可访问性 | 体验可换，但包体 +80 KB；非必要不先动 |
+| `Toast.tsx` | 单条定时器 + 手写堆叠 | `sonner`：队列、promise toast、暂停、富交互 | 当前无缺陷；不换 |
+| `icons.tsx` | 品牌需要的 SVG 子集 | `lucide-react` 全量图标 | 会改变视觉识别；保留 |
+
+**判断规则**：如果一个小实现已经覆盖 90% 真实输入，且替换会引入明显包体/视觉/协议风险，就保留并写清边界；如果它只覆盖一条路径、却在多个调用方复制，就换成 SDK/框架。A2A 属于后者，`focusTrap` 和 `parseDiff` 是下一批候选。
+
+## 3. 应该换、按优先级推进
+
+### P0（已落地）：A2A server → 官方 `a2a-sdk`
+
+- 已完成：`src/spark/a2a_server.py` 从 467 行手写 JSON-RPC/TaskStore/SSE 改为官方 `a2a-sdk 1.4.1` 的 `AgentExecutor` + `DefaultRequestHandler` + Starlette/uvicorn；Spark 只保留 `AgentLoop` → A2A artifact 适配。
+- 协议：v1.0 主路径 `SendMessage` / `SendStreamingMessage` / `GetTask`；同一端点保留 v0.3 兼容的 `message/send` / `message/stream` / `tasks/get`；`/.well-known/agent-card.json` 为 v1.0 卡，`/agent.json` 保留 v0.3 旧卡。
+- 依赖：新增可选 extra `a2a = ["a2a-sdk[http-server]>=1.4.1,<2.0"]`，不安装不影响 Web/CLI/TUI；未安装时 `tests/test_a2a_server.py` 自动跳过。
+- 验证：A2A 12 项测试通过（卡片、v1.0 发送、v0.3 发送/流式/tasks/get、ping、错误码）；全量 pytest：**2344 passed, 17 skipped**（含 A2A）。
+- 仍由 Spark 掌握：`contextId → AgentLoop` 会话复用、审批模式、工作目录与沙箱；协议帧和任务存储不再自己维护。
 
 ### P1：Web 服务端 → Starlette/FastAPI + `sse-starlette`
 
@@ -95,11 +110,10 @@ SSE 看起来只是“按空行切”，实际要处理 CRLF、跨 chunk 的边�
 
 ## 4. 建议的推进顺序
 
-1. **A2A SDK 适配**（独立、可测、协议边界清晰）。
-2. **扩 OpenAPI 合同**，同时把前端 `api.ts` 逐步切到生成客户端。
-3. **Starlette/FastAPI 双栈迁移**，按 GET → POST → SSE/PTY 分组迁，保留旧栈回退。
-4. **原生 `<dialog>` 迁移弹窗**，先做确认框/注册表两个。
-5. 最后才评估 `cmdk`、`sonner`、`parse-diff` 这类“体验/体积”替换。
+1. **扩 OpenAPI 合同**，同时把前端 `api.ts` 逐步切到生成客户端。
+2. **Starlette/FastAPI 双栈迁移**，按 GET → POST → SSE/PTY 分组迁，保留旧栈回退。
+3. **原生 `<dialog>` 迁移弹窗**，先做确认框/注册表两个。
+4. 最后才评估 `cmdk`、`sonner`、`parse-diff` 这类“体验/体积”替换。
 
 核心原则：**协议层优先用 SDK，Web 层优先用框架，前端优先用生成物；业务编排和安全边界继续自己掌握。** 不要为了“少写几行”把审批、沙箱、远程鉴权这些 Spark 的差异点交给不理解的库。
 

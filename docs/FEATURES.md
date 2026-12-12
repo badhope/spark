@@ -93,7 +93,7 @@ spark ide install zed             # Zed ACP 一键接入
 spark ide install jetbrains       # JetBrains 25.3+ 原生 ACP 一键接入
 spark ide install neovim          # CodeCompanion ACP 模块（不改 init.lua）
 spark mcp-serve           # 把内置工具暴露给别的 MCP 客户端
-spark a2a-serve           # A2A 协议服务（Agent Card + message/send + 流式）
+spark a2a-serve           # A2A 协议服务（官方 SDK；v1.0 + v0.3 兼容）
 spark --version           # 版本号（与 pyproject / PyPI 同源）
 ```
 
@@ -111,7 +111,7 @@ spark --version           # 版本号（与 pyproject / PyPI 同源）
 | VS Code | — | 可选扩展 `extensions/vscode`；未做真实 GUI 验收 |
 | JetBrains | 原生 ACP 配置写入 + JSON 校验 | 25.3+ `~/.jetbrains/acp.json` 合并/备份/幂等；真实 IDE 冒烟待有客户端环境 |
 | Neovim | 生成 Lua 模块 + `luac -p` | CodeCompanion ACP 适配器、独立文件、不覆盖 `init.lua`；真实 Neovim 冒烟待环境 |
-| A2A | 真实 HTTP | Agent Card、`message/send`、`message/stream` 四帧协议 |
+| A2A | 真实 HTTP（官方 SDK） | Agent Card v1.0 + v0.3 兼容；`SendMessage` / `SendStreamingMessage` / `GetTask`、任务存储与 SSE 由 `a2a-sdk` 提供 |
 
 
 ## 三、安全模型（三层，逐层收窄）

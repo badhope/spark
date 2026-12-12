@@ -57,7 +57,7 @@
 | 包管理器分发（brew/scoop） | ✅ | `bucket/spark.json`（scoop bucket，带 autoupdate，哈希取自 Release asset digest）；brew 需独立 tap 仓库，仍未做 |
 | 状态栏定制（TUI） | ✅ | `agent.status_items` 有序项（`tui/welcome.py:status_text`），未知项跳过、目录空自动省略 |
 | 压缩提示词可编程干预 | ✅ | `.spark/prompts/compact.md`（项目）→ `~/.spark/prompts/compact.md`（全局）覆盖内置提示词，摘要与合并两路径都生效 |
-| A2A Server（Agent2Agent 协议） | ✅ | `spark a2a-serve`：Agent Card + message/send + tasks/get（`a2a_server.py`，9 测试）；流式列为 ⏸ |
+| A2A Server（Agent2Agent 协议） | ✅ | `spark a2a-serve`：官方 `a2a-sdk` 驱动 Agent Card v1.0 + `SendMessage`/`GetTask`，保留 v0.3 兼容（`a2a_server.py`，12 测试）；流式由 SDK 实现 |
 | A2A 流式（message/stream SSE） | ✅ | capabilities.streaming=true；SSE 逐帧下发 TaskStatusUpdateEvent + TaskArtifactUpdateEvent（终帧全量替换），非流式 message/send 复用同一执行路径 |
 | 侧聊 / 旁支（`/side`） | ✅ | `/side <问题>`：辅助模型（small_model 优先）一次性作答，带主对话最近请求作背景；不污染主对话历史，UI 旁支卡片 |
 | Goal 长程模式（`/goal`） | ✅ | `/goal <目标>`：goals 表持久化 + 目标契约注入系统提示词 + `goal_update` 工具（**证据门槛**：complete 需至少一条 done 且带可核查 evidence，否则拒绝）；`agent.goal_auto_turns`（默认 2）在同一 SSE 流内自动续跑，任一回合失败立即熔断；`/api/history`、切换/分叉回显活跃 Goal，刷新/重启后聊天页显示“继续推进”横幅。**边界**：跨重启是可见 + 一键续跑，不是无确认的后台自动开跑 |

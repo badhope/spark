@@ -493,7 +493,8 @@ def a2a_serve_cmd(
 ) -> None:
     """Serve the agent over the A2A protocol (JSON-RPC over HTTP).
 
-    Agent Card 在 /.well-known/agent-card.json；message/send 为非流式实现。
+    Agent Card 在 /.well-known/agent-card.json（v1.0），同时保留
+    /agent.json 旧卡；JSON-RPC 同时接受 v1.0 与 v0.3 客户端。
     """
     from spark.config import load_config as _load
 
@@ -506,6 +507,9 @@ def a2a_serve_cmd(
 
     try:
         server, base_url = serve_a2a(workdir.resolve(), cfg, host=host, port=port)
+    except ImportError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
     except OSError as exc:
         typer.echo(f"A2A server 启动失败：{exc}", err=True)
         raise typer.Exit(1) from exc

@@ -1,83 +1,90 @@
-"""A2A (Agent2Agent) protocol server — 最小 v1 实现。
+"""A2A (Agent2Agent) protocol server backed by the official ``a2a-sdk``.
 
-A2A 是 Linux Foundation 的 agent-to-agent 开放协议（2026 v1.0 规范，
-JSON-RPC 2.0 over HTTP）。Spark 以 A2A Server 形态把自己暴露给其他
-agent 编排器（orchestrator），与本已有的 MCP server（agent-to-tool）、
-ACP server（agent-to-editor）各占一层，互不重叠。
+Spark exposes itself as an A2A Server for other agent orchestrators. The
+protocol layer — Agent Card, JSON-RPC envelopes, task store, SSE framing and
+v0.3 compatibility — is owned by ``a2a-sdk``; this module only adapts an A2A
+request to a Spark ``AgentLoop`` turn and publishes the turn's text back as
+A2A artifacts.
 
-实现范围（诚实边界）：
+Transport: Starlette routes served by uvicorn. The server binds its socket
+before starting uvicorn so ``port=0`` can still report the real Agent Card URL.
 
-* Agent Card 发现：``/.well-known/agent-card.json``（兼答 ``/agent.json``）
-* ``message/send``：非流式——跑一个 turn，返回 completed Task + artifact
-* ``tasks/get``：查任务状态（进程内登记，按 contextId 分会话）
-* ``ping``：连通性探测
-* 未声明 ``streaming`` 能力：``message/stream`` 返回 -32601，客户端会
-  降级到 message/send（规范允许的能力协商行为）
+Install the optional protocol stack with::
 
-安全默认：只监听 127.0.0.1；审批模式显式传参（无人值守服务默认
-full-auto，调用方自负其责——与 ``spark web --approval`` 同一语义）。
+    pip install "spark-agent[a2a]"
+
+Security default: listen on 127.0.0.1 only. Approval is explicit in the CLI
+(``full-auto`` for unattended use, same semantics as ``spark web``).
 """
 
 from __future__ import annotations
 
-import json
 import logging
+import socket
 import threading
-import time
-from collections import OrderedDict
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, AsyncIterator
 
 from spark.config import SparkConfig
-from spark.errors import SparkError
 
 logger = logging.getLogger(__name__)
 
-A2A_PROTOCOL_VERSION = "0.3.0"
+try:
+    from a2a.server.agent_execution import AgentExecutor as _AgentExecutor
+except ImportError:  # pragma: no cover - optional dependency
+
+    class _AgentExecutor:  # type: ignore[no-redef]
+        """Fallback base so the module can be imported without the a2a extra."""
+
+
+# Re-exported for callers and docs; the SDK also accepts v0.3 on the same
+# endpoint when ``enable_v0_3_compat=True``.
+A2A_PROTOCOL_VERSION = "1.0"
+_LEGACY_PROTOCOL_VERSION = "0.3.0"
 
 # contextId → 会话的 LRU 上限：A2A 客户端可能为每个上下文开新会话，
 # 不设上限的服务器等于一个无界内存泄漏。
 _MAX_CONTEXTS = 64
 
 
-class A2AError(Exception):
-    """JSON-RPC 可报告的 A2A 错误（code/message/data 直接进响应）。"""
-
-    def __init__(self, code: int, message: str, data: Any = None) -> None:
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.data = data
+def _require_sdk() -> None:
+    try:
+        import a2a  # noqa: F401
+    except ImportError as exc:  # pragma: no cover - optional dependency
+        raise ImportError(
+            'A2A support requires the optional "a2a" extra: pip install "spark-agent[a2a]"'
+        ) from exc
 
 
 class A2AState:
-    """进程内任务与会话登记簿。
+    """Process-local contextId → AgentLoop registry.
 
-    每个 contextId 对应一个独立会话（独立 AgentLoop），同一 contextId 的
-    请求串行执行——A2A 允许并发，但同一会话的 turn 状态绝不能互相踩。
+    A2A tasks are stored by the SDK's TaskStore; this class only owns the
+    long-lived coding sessions so the same contextId keeps its conversation.
     """
 
     def __init__(self, workdir: Path, cfg: SparkConfig) -> None:
         self._workdir = workdir
         self._cfg = cfg
-        self._loops: OrderedDict[str, dict] = OrderedDict()
-        self._tasks: dict[str, dict] = {}
+        self._loops: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
+        self._closed = False
 
-    # ------------------------------------------------------------------ loops
-    def _loop_for(self, context_id: str) -> dict:
-        """取（或创建）contextId 对应的 loop 会话；LRU 上限内复用。"""
+    def session_for(self, context_id: str) -> Any:
+        """Return the AgentLoop for *context_id*, creating it on first use."""
         with self._lock:
             entry = self._loops.get(context_id)
             if entry is not None:
-                self._loops.move_to_end(context_id)
-                return entry
+                self._loops.pop(context_id)
+                self._loops[context_id] = entry
+                return entry["loop"]
             while len(self._loops) >= _MAX_CONTEXTS:
-                _, oldest = self._loops.popitem(last=False)
+                oldest_context, oldest = next(iter(self._loops.items()))
+                del self._loops[oldest_context]
                 try:
                     oldest["store"].close()
-                except Exception:  # noqa: BLE001 - 清理失败不应影响新会话
+                except Exception:  # noqa: BLE001 - cleanup must not block new sessions
                     logger.debug("关闭最旧 A2A 会话失败", exc_info=True)
 
             from spark.config import default_home
@@ -100,193 +107,104 @@ class A2AState:
                 store=store,
                 session_id=session_id,
             )
-            entry = {"loop": loop, "store": store}
-            self._loops[context_id] = entry
-            return entry
-
-    # ------------------------------------------------------------------ tasks
-    def _validate_message(self, params: dict) -> tuple[str, str, str]:
-        """校验 message/send|stream 参数，返回 (prompt, context_id, task_id)。"""
-        message = params.get("message")
-        if not isinstance(message, dict):
-            raise A2AError(-32602, "Invalid params: message is required")
-        parts = message.get("parts") or []
-        texts = [
-            p.get("text", "")
-            for p in parts
-            if isinstance(p, dict) and p.get("kind", "text") == "text"
-        ]
-        prompt = "\n".join(t for t in texts if t).strip()
-        if not prompt:
-            raise A2AError(-32602, "Invalid params: message needs a text part")
-        context_id = str(
-            message.get("contextId") or message.get("context_id") or "default"
-        )
-        task_id = str(message.get("taskId") or f"task-{int(time.time() * 1000)}")
-        return prompt, context_id, task_id
-
-    def _register_task(self, task_id: str, context_id: str) -> None:
-        with self._lock:
-            self._tasks[task_id] = {
-                "id": task_id,
-                "contextId": context_id,
-                "status": {"state": "working", "timestamp": _now()},
-            }
-
-    def _finish_task(self, task_id: str, state_name: str, output: str = "") -> None:
-        with self._lock:
-            task = self._tasks.setdefault(
-                task_id, {"id": task_id, "contextId": "default"}
-            )
-            task["status"] = {"state": state_name, "timestamp": _now()}
-            if state_name == "completed":
-                task["artifacts"] = [
-                    {
-                        "artifactId": f"{task_id}-out",
-                        "parts": [{"kind": "text", "text": output}],
-                    }
-                ]
-
-    def stream_message(self, params: dict, emit: Callable[[dict], None]) -> None:
-        """message/stream 共用执行路径：边跑 turn 边回调 A2A 流事件帧。
-
-        ``emit`` 收到的每个 dict 都是一帧 ``SendStreamingResponse`` 的 result
-        （TaskStatusUpdateEvent / TaskArtifactUpdateEvent，A2A 规范的
-        ``kind`` 判别字段）。``send_message`` 复用本方法收集文本。
-        """
-        prompt, context_id, task_id = self._validate_message(params)
-        loop = self._loop_for(context_id)["loop"]
-        self._register_task(task_id, context_id)
-        artifact_id = f"{task_id}-out"
-        emitted = 0
-
-        def status_event(state_name: str, final: bool) -> dict:
-            return {
-                "kind": "status-update",
-                "taskId": task_id,
-                "contextId": context_id,
-                "status": {"state": state_name, "timestamp": _now()},
-                "final": final,
-            }
-
-        def artifact_event(text: str, last: bool, append: bool) -> dict:
-            return {
-                "kind": "artifact-update",
-                "taskId": task_id,
-                "contextId": context_id,
-                "artifact": {
-                    "artifactId": artifact_id,
-                    "parts": [{"kind": "text", "text": text}],
-                },
-                "append": append,
-                "lastChunk": last,
-            }
-
-        emit(status_event("working", final=False))
-        text_parts: list[str] = []
-        failed = False
-
-        try:
-            import asyncio
-
-            async def _run() -> None:
-                nonlocal emitted
-                async for event in loop.iter_turn(prompt):
-                    chunk = ""
-                    if event.type == "text_delta" and event.text:
-                        chunk = event.text
-                    elif event.type == "turn_error":
-                        chunk = f"\n[error] {event.text}"
-                    if chunk:
-                        emit(artifact_event(chunk, last=False, append=emitted > 0))
-                        text_parts.append(chunk)
-                        emitted += 1
-
-            asyncio.run(_run())
-        except Exception:  # noqa: BLE001 - 任何失败都转成 failed 终态
-            logger.warning("A2A turn 执行失败", exc_info=True)
-            failed = True
-        output = "".join(text_parts).strip()
-        if emitted:
-            # 终帧用全量替换（append=False, lastChunk=True）：客户端增量渲染
-            # 之后收到权威全文，无需担心分块边界。
-            emit(artifact_event(output, last=True, append=False))
-        emit(status_event("failed" if failed else "completed", final=True))
-        self._finish_task(task_id, "failed" if failed else "completed", output)
-
-    def send_message(self, request_id: Any, params: dict) -> dict:
-        """message/send：跑一个 turn，返回 A2A Task 对象（复用流式执行路径）。"""
-        buffer: dict = {}
-
-        def collect(frame: dict) -> None:
-            if frame.get("kind") == "artifact-update":
-                chunk = frame["artifact"]["parts"][0]["text"]
-                # The final frame carries the authoritative full text with
-                # append=False; concatenating it like a delta duplicated the
-                # whole answer in every message/send response.
-                if frame.get("append", True):
-                    buffer["text"] = buffer.get("text", "") + chunk
-                else:
-                    buffer["text"] = chunk
-            elif frame.get("kind") == "status-update" and frame.get("final"):
-                buffer["task_id"] = frame["taskId"]
-                buffer["context_id"] = frame["contextId"]
-                buffer["state"] = frame["status"]["state"]
-
-        self.stream_message(params, collect)
-        return _task_response(
-            request_id,
-            str(buffer.get("task_id", "")),
-            str(buffer.get("context_id", "default")),
-            str(buffer.get("state", "failed")),
-            str(buffer.get("text", "")),
-        )
-
-    def get_task(self, request_id: Any, params: dict) -> dict:
-        task_id = str(params.get("id") or "")
-        with self._lock:
-            task = self._tasks.get(task_id)
-        if task is None:
-            raise A2AError(-32001, f"Task not found: {task_id}")
-        return _rpc_result(request_id, task)
+            self._loops[context_id] = {"loop": loop, "store": store}
+            return loop
 
     def close(self) -> None:
-        for _, entry in list(self._loops.items()):
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            entries = list(self._loops.values())
+            self._loops.clear()
+        for entry in entries:
             try:
                 entry["store"].close()
             except Exception:  # noqa: BLE001
                 pass
 
 
-def _now() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+class SparkAgentExecutor(_AgentExecutor):
+    """A2A ``AgentExecutor`` adapter around one Spark turn."""
 
+    def __init__(self, state: A2AState) -> None:
+        _require_sdk()
+        self.state = state
 
-def _rpc_result(request_id: Any, result: Any) -> dict:
-    return {"jsonrpc": "2.0", "id": request_id, "result": result}
+    async def execute(self, context: Any, event_queue: Any) -> None:
+        from a2a.server.tasks import TaskUpdater
+        from a2a.types import Part, Task, TaskState, TaskStatus
+        from a2a.utils.errors import InvalidParamsError
 
+        prompt = (context.get_user_input() or "").strip()
+        if not prompt:
+            raise InvalidParamsError(message="message needs a text part")
 
-def _rpc_error(request_id: Any, code: int, message: str, data: Any = None) -> dict:
-    err: dict = {"code": code, "message": message}
-    if data is not None:
-        err["data"] = data
-    return {"jsonrpc": "2.0", "id": request_id, "error": err}
+        task_id = context.task_id or "task"
+        context_id = context.context_id or "default"
+        artifact_id = f"{task_id}-out"
 
+        # A2A event consumers require the Task object before any status/artifact
+        # update. The SDK's TaskUpdater intentionally starts at the status layer.
+        await event_queue.enqueue_event(
+            Task(
+                id=task_id,
+                context_id=context_id,
+                status=TaskStatus(state=TaskState.TASK_STATE_SUBMITTED),
+            )
+        )
+        updater = TaskUpdater(event_queue, task_id, context_id)
+        await updater.start_work()
 
-def _task_response(
-    request_id: Any, task_id: str, context_id: str, state: str, output: str = ""
-) -> dict:
-    task: dict = {
-        "id": task_id,
-        "contextId": context_id,
-        "status": {"state": state, "timestamp": _now()},
-        "kind": "task",
-    }
-    if state == "completed":
-        task["artifacts"] = [
-            {"artifactId": f"{task_id}-out", "parts": [{"kind": "text", "text": output}]}
-        ]
-    return _rpc_result(request_id, task)
+        text_parts: list[str] = []
+        emitted = 0
+        failed = False
+        try:
+            loop = self.state.session_for(context_id)
+            async for event in loop.iter_turn(prompt):
+                chunk = ""
+                if event.type == "text_delta" and event.text:
+                    chunk = event.text
+                elif event.type == "turn_error":
+                    chunk = f"\n[error] {event.text}"
+                    failed = True
+                if chunk:
+                    await updater.add_artifact(
+                        [Part(text=chunk)],
+                        artifact_id=artifact_id,
+                        append=emitted > 0,
+                        last_chunk=False,
+                    )
+                    text_parts.append(chunk)
+                    emitted += 1
+        except Exception:  # noqa: BLE001 - any failure becomes a failed task
+            logger.warning("A2A turn 执行失败", exc_info=True)
+            failed = True
+
+        output = "".join(text_parts).strip()
+        if output:
+            # 终帧用全量替换（append=False, last_chunk=True）：客户端增量渲染
+            # 之后收到权威全文，无需担心分块边界。
+            await updater.add_artifact(
+                [Part(text=output)],
+                artifact_id=artifact_id,
+                append=False,
+                last_chunk=True,
+            )
+        if failed:
+            await updater.failed()
+        else:
+            await updater.complete()
+
+    async def cancel(self, context: Any, event_queue: Any) -> None:
+        from a2a.server.tasks import TaskUpdater
+
+        updater = TaskUpdater(
+            event_queue,
+            context.task_id or "task",
+            context.context_id or "default",
+        )
+        await updater.cancel()
 
 
 def _spark_version() -> str:
@@ -300,8 +218,9 @@ def _spark_version() -> str:
         return __version__ or "development build"
 
 
-def agent_card(cfg: SparkConfig, url: str) -> dict:
-    """A2A Agent Card（能力自描述）。url 用真实绑定地址。"""
+def legacy_agent_card(cfg: SparkConfig, url: str) -> dict:
+    """Pre-v1 A2A Agent Card kept for ``/agent.json`` clients."""
+    del cfg  # kept in signature for callers that build the card from config
     return {
         "name": "spark",
         "description": (
@@ -311,7 +230,7 @@ def agent_card(cfg: SparkConfig, url: str) -> dict:
         ),
         "url": url,
         "version": _spark_version(),
-        "protocolVersion": A2A_PROTOCOL_VERSION,
+        "protocolVersion": _LEGACY_PROTOCOL_VERSION,
         "capabilities": {"streaming": True, "pushNotifications": False},
         "defaultInputModes": ["text/plain"],
         "defaultOutputModes": ["text/plain"],
@@ -326,116 +245,152 @@ def agent_card(cfg: SparkConfig, url: str) -> dict:
     }
 
 
-def make_handler(card_fn: Callable[[], dict], state: A2AState) -> type[BaseHTTPRequestHandler]:
-    """构建 HTTP handler。card_fn 惰性取卡（绑定端口后 url 才是真实的）。"""
+def agent_card(cfg: SparkConfig, url: str) -> Any:
+    """v1.0 Agent Card proto served at ``/.well-known/agent-card.json``."""
+    del cfg
+    from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 
-    class Handler(BaseHTTPRequestHandler):
-        server_version = "spark-a2a"
+    return AgentCard(
+        name="spark",
+        description=(
+            "Spark — browser-native, cross-platform AI coding application "
+            "with auditable approval, sandboxing and rollback. "
+            "Bring any OpenAI-compatible endpoint."
+        ),
+        version=_spark_version(),
+        supported_interfaces=[
+            AgentInterface(
+                url=url,
+                protocol_binding="JSONRPC",
+                protocol_version=A2A_PROTOCOL_VERSION,
+            )
+        ],
+        capabilities=AgentCapabilities(streaming=True, push_notifications=False),
+        default_input_modes=["text/plain"],
+        default_output_modes=["text/plain"],
+        skills=[
+            AgentSkill(
+                id="coding",
+                name="coding agent",
+                description="Read, edit and run code in a sandboxed workdir",
+                tags=["coding", "tools", "sandbox"],
+            )
+        ],
+    )
 
-        def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003
-            logger.debug("a2a %s", fmt % args)
 
-        def _send_json(self, code: int, payload: dict) -> None:
-            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(code)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+class SparkJsonRpcDispatcher:
+    """SDK dispatcher plus Spark's ``ping`` extension.
 
-        def do_GET(self) -> None:  # noqa: N802 - http.server 命名
-            path = self.path.split("?")[0]
-            if path in ("/.well-known/agent-card.json", "/agent.json"):
-                self._send_json(200, card_fn())
-            elif path == "/health":
-                self._send_json(200, {"ok": True})
-            else:
-                self._send_json(404, {"error": "not found"})
+    ``ping`` is not an A2A standard method, but existing Spark health checks
+    use it. Everything else is delegated to ``a2a-sdk`` so method routing,
+    validation and v0.3 adaptation stay in one maintained place.
+    """
 
-        def do_POST(self) -> None:  # noqa: N802
-            payload: dict = {}
-            request_id: Any = None
-            try:
-                length = int(self.headers.get("Content-Length") or 0)
-                raw = self.rfile.read(length) if length else b"{}"
-                parsed = json.loads(raw or b"{}")
-                if not isinstance(parsed, dict) or parsed.get("jsonrpc") != "2.0":
-                    self._send_json(200, _rpc_error(None, -32600, "Invalid Request"))
-                    return
-                payload = parsed
-                request_id = payload.get("id")
-                method = str(payload.get("method") or "")
-                params = payload.get("params") or {}
-                if method == "message/send":
-                    result = state.send_message(request_id, params)
-                elif method == "tasks/get":
-                    result = state.get_task(request_id, params)
-                elif method == "ping":
-                    result = _rpc_result(request_id, {})
-                elif method == "message/stream":
-                    # SSE 流式：TaskStatusUpdateEvent / TaskArtifactUpdateEvent
-                    # 逐帧下发；A2AError（参数错误）仍以普通 JSON-RPC 错误返回。
-                    self._send_sse(request_id, state, params)
-                    return
-                elif method == "tasks/pushNotificationConfig/set":
-                    # 未声明的能力按规范拒绝。
-                    self._send_json(
-                        200,
-                        _rpc_error(
-                            request_id, -32601, f"Capability not supported: {method}"
-                        ),
-                    )
-                    return
-                else:
-                    self._send_json(
-                        200, _rpc_error(request_id, -32601, "Method not found")
-                    )
-                    return
-                self._send_json(200, result)
-            except A2AError as exc:
-                self._send_json(
-                    200, _rpc_error(request_id, exc.code, exc.message, exc.data)
-                )
-            except SparkError as exc:
-                self._send_json(200, _rpc_error(request_id, -32000, str(exc)))
-            except json.JSONDecodeError:
-                self._send_json(200, _rpc_error(None, -32700, "Parse error"))
-            except Exception:  # noqa: BLE001 - 兜底不让连接挂死
-                logger.exception("A2A 请求处理失败")
-                self._send_json(200, _rpc_error(request_id, -32603, "Internal error"))
+    def __init__(self, handler: Any) -> None:
+        _require_sdk()
+        from a2a.server.routes.jsonrpc_dispatcher import JsonRpcDispatcher
 
-        def _send_sse(self, request_id: Any, a2a_state: A2AState, params: dict) -> None:
-            """message/stream：SSE 逐帧下发，每帧一条 SendStreamingResponse。"""
-            # 先校验参数再开流：A2AError 要以普通 JSON-RPC 错误返回，
-            # 不能写进已经发出的 SSE 流里。
-            a2a_state._validate_message(params)
+        self._dispatcher = JsonRpcDispatcher(
+            request_handler=handler,
+            enable_v0_3_compat=True,
+        )
 
-            def write_frame(result: dict) -> None:
-                frame = json.dumps(
-                    {"jsonrpc": "2.0", "id": request_id, "result": result},
-                    ensure_ascii=False,
-                )
-                self.wfile.write(f"data: {frame}\n\n".encode("utf-8"))
-                self.wfile.flush()
+    async def handle_requests(self, request: Any) -> Any:
+        from starlette.responses import JSONResponse
 
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "close")
-            self.end_headers()
-            try:
-                a2a_state.stream_message(params, write_frame)
-            except A2AError as exc:
-                # 流开始前的参数错误：退回单帧 JSON-RPC 错误（规范允许）。
-                self._send_json(
-                    200, _rpc_error(request_id, exc.code, exc.message, exc.data)
-                )
-            except (BrokenPipeError, ConnectionResetError):
-                logger.debug("A2A 流式客户端提前断开")
-            except Exception:  # noqa: BLE001
-                logger.exception("A2A 流式处理失败")
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return await self._dispatcher.handle_requests(request)
+        if not isinstance(body, dict) or body.get("method") != "ping":
+            return await self._dispatcher.handle_requests(request)
+        if body.get("jsonrpc") != "2.0":
+            return await self._dispatcher.handle_requests(request)
+        request_id = body.get("id")
+        if isinstance(request_id, bool) or not isinstance(request_id, str | int | None):
+            return await self._dispatcher.handle_requests(request)
+        return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": {}})
 
-    return Handler
+
+class A2AServer:
+    """Small lifecycle wrapper around uvicorn for ``serve_forever()`` callers."""
+
+    def __init__(self, app: Any, sock: socket.socket, state: A2AState) -> None:
+        import uvicorn
+
+        self._sock = sock
+        self._state = state
+        self._served = threading.Event()
+        self._server = uvicorn.Server(
+            uvicorn.Config(
+                app,
+                log_level="warning",
+                access_log=False,
+                lifespan="on",
+            )
+        )
+        self.a2a_state = state
+
+    @property
+    def server_address(self) -> tuple[Any, ...]:
+        return self._sock.getsockname()
+
+    def serve_forever(self) -> None:
+        try:
+            self._server.run(sockets=[self._sock])
+        finally:
+            self._served.set()
+
+    def shutdown(self) -> None:
+        self._server.should_exit = True
+        self._served.wait(timeout=10)
+
+    def server_close(self) -> None:
+        try:
+            self._sock.close()
+        except OSError:
+            pass
+        self._state.close()
+
+
+def _build_app(cfg: SparkConfig, base_url: str, state: A2AState) -> Any:
+    _require_sdk()
+    from a2a.server.request_handlers import DefaultRequestHandler
+    from a2a.server.routes.agent_card_routes import create_agent_card_routes
+    from a2a.server.tasks import InMemoryTaskStore
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+
+    card = agent_card(cfg, base_url)
+    handler = DefaultRequestHandler(
+        SparkAgentExecutor(state),
+        InMemoryTaskStore(),
+        card,
+    )
+
+    async def health(_request: Any) -> JSONResponse:
+        return JSONResponse({"ok": True})
+
+    async def legacy_card(_request: Any) -> JSONResponse:
+        return JSONResponse(legacy_agent_card(cfg, base_url))
+
+    @asynccontextmanager
+    async def lifespan(_app: Any) -> AsyncIterator[None]:
+        yield
+        try:
+            await handler.aclose()
+        finally:
+            state.close()
+
+    routes = [
+        *create_agent_card_routes(card),
+        Route("/agent.json", endpoint=legacy_card, methods=["GET"]),
+        Route("/health", endpoint=health, methods=["GET"]),
+        Route("/", endpoint=SparkJsonRpcDispatcher(handler).handle_requests, methods=["POST"]),
+    ]
+    return Starlette(routes=routes, lifespan=lifespan)
 
 
 def serve_a2a(
@@ -443,25 +398,24 @@ def serve_a2a(
     cfg: SparkConfig,
     host: str = "127.0.0.1",
     port: int = 0,
-) -> tuple[ThreadingHTTPServer, str]:
-    """启动 A2A server；返回 (server, base_url)。调用方负责 shutdown/close。
+) -> tuple[A2AServer, str]:
+    """Start an A2A server; return ``(server, base_url)``.
 
-    测试里传 port=0 由系统选口；生产建议显式 --port。
+    The socket is bound here (before uvicorn starts) so ``port=0`` still yields
+    a correct Agent Card URL. Caller owns ``shutdown()`` / ``server_close()``.
     """
+    _require_sdk()
     state = A2AState(workdir, cfg)
-    holder: dict = {}
-
-    def card_fn() -> dict:
-        srv = holder.get("server")
-        if srv is not None:
-            bound_host, bound_port = srv.server_address[:2]
-            return agent_card(cfg, f"http://{bound_host}:{bound_port}")
-        return agent_card(cfg, f"http://{host}:{port}")
-
-    handler = make_handler(card_fn, state)
-    server = ThreadingHTTPServer((host, port), handler)
-    server.a2a_state = state  # type: ignore[attr-defined]  # 调用方关闭时顺带释放会话
-    holder["server"] = server
-    bound_host, bound_port = server.server_address[:2]
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind((host, port))
+    except OSError:
+        sock.close()
+        state.close()
+        raise
+    bound_host, bound_port = sock.getsockname()[:2]
     host_str = bound_host.decode() if isinstance(bound_host, bytes) else str(bound_host)
-    return server, f"http://{host_str}:{bound_port}"
+    base_url = f"http://{host_str}:{bound_port}"
+    app = _build_app(cfg, base_url, state)
+    return A2AServer(app, sock, state), base_url

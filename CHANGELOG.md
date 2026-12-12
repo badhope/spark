@@ -3,6 +3,19 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [Unreleased]
+
+### Changed
+
+- A2A server 从手写 JSON-RPC/TaskStore/SSE 迁到官方 `a2a-sdk 1.4.1` + Starlette/uvicorn：v1.0 `SendMessage` / `SendStreamingMessage` / `GetTask` 为主路径，同一端点保留 v0.3 `message/send` / `message/stream` / `tasks/get` 兼容；`/.well-known/agent-card.json` 返回 v1.0 卡，`/agent.json` 保留旧卡。
+- `a2a-sdk` 作为 `a2a` optional extra，并加入 `dev` 测试依赖；不安装不影响 Web/CLI/TUI，未安装时 A2A 测试自动跳过。
+- `docs/A2A.md`、`docs/FEATURES.md`、`docs/REMAINING.md` 与框架复用审计同步到 SDK 口径。
+
+### Tests
+
+- A2A 定向：12 passed（v1.0 卡/发送、v0.3 发送/流式/tasks/get、ping、错误码）。
+- 全量：**2344 passed, 17 skipped**（含 A2A 12 项）。
+
 ## [1.5.46] - 2026-12-12
 
 ### Added

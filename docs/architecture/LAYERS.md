@@ -21,7 +21,7 @@
 | **L3** | Agent 运行时 | 回合循环、上下文、压缩、计划、审批、恢复、子代理 | `core/`（5,765 行）、`providers/`（2,922 行） | **Python 保留**（LangGraph + LiteLLM） | 抽 `AgentRuntime`、`TurnState`；Provider 只做适配，不把 100 家厂商搬走 |
 | **L4** | 工具与执行 | 文件、Shell、PTY、沙箱、浏览器、Git、LSP、索引、MCP 工具 | `tools/`（8,245 行）、`sandbox.py`、`pty/`、`edit/`、`lsp/`、`symbol_graph.py`、`semantic_index.py` | Python 编排；Rust 只做执行/索引热点；Go 做 MCP 网关 | 先抽 `ports/tool.py`、`ports/exec.py`；Rust 只在有基准后接 sidecar |
 | **L5** | 扩展与知识 | Skills、插件、命令、提示词、Hooks、知识库、记忆抽取 | `skills.py`、`plugins.py`、`slash.py`、`prompts/`、`hooks.py`、`knowledge.py` | Python + 标准 manifest；插件走独立进程 | 插件 SDK 化；提示词按命名空间拆；不把插件运行时塞进主进程 |
-| **L6** | 运输层 | HTTP/SSE、CLI/TUI、ACP/A2A、relay、远程访问 | `web/`（11,473 行）、`cli.py`（3,905 行）、`tui/`（847 行）、`acp_server.py`、`a2a_server.py`、`relay.py` | **Go 做边缘**（`services/gateway`）；Python 做 API/CLI/TUI；TS 不做后端 | Python stdlib HTTP/SSE 替换为 FastAPI/Starlette；Go 边缘先影子再切 |
+| **L6** | 运输层 | HTTP/SSE、CLI/TUI、ACP/A2A、relay、远程访问 | `web/`（11,473 行）、`cli.py`（3,905 行）、`tui/`（847 行）、`acp_server.py`、`a2a_server.py`、`relay.py` | **Go 做边缘**（`services/gateway`）；Python 做 API/CLI/TUI；TS 不做后端 | A2A 已由官方 SDK + Starlette 承接；Web HTTP/SSE 仍待迁 FastAPI/Starlette；Go 边缘先影子再切 |
 | **L7** | 产品界面 | 对话优先 Web、设置、工作台、移动布局、审批卡 | `web/src/`（79 TS/TSX，24,144 行） | React + Vite + Tailwind；Radix/shadcn、TanStack、i18next、cmdk、sonner | 先清死代码；再用成熟组件库替换手写弹窗/图标/表单/i18n |
 | **L8** | 企业控制面 | 多租户、OIDC、授权、文档/会议/表格、审计 | `control/`（4,802 行） | Python FastAPI + SQLAlchemy + Alembic + Authlib/Casbin | 与本地 Web 共用 domain/ports；不复制第二套会话模型 |
 | **L9** | 交付与运维 | 打包、安装、部署、可观测、发布、品牌 | `deploy/`、`scripts/`、`perf/`、`docs/`、`brand/` | 手动脚本 + SBOM；不恢复自动部署 | 先保证本地可构建、可诊断；发布链等平台稳定后再建 |
