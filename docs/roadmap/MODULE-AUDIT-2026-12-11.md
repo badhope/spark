@@ -1,5 +1,7 @@
 # Spark 模块完整度对账（2026-12-11，1.5.39）
 
+> 代码真实性与重复实现专项审计（2026-12-12）：见 [`CODE-REALITY-AUDIT-2026-12-12.md`](CODE-REALITY-AUDIT-2026-12-12.md)。
+
 > 口径：不是“功能点数量”，而是“用户每天能不能用、真实任务能不能闭环、失败能不能恢复、边界是否诚实”。
 > 对标对象取 Cursor / Claude Code / Codex / Qoder / ZCode / opencode 的共同基线，不逐家复刻。
 >

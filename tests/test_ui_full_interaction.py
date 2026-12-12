@@ -128,14 +128,14 @@ def test_settings_groups_and_tabs_render(ui) -> None:
     assert errors == [], errors
 
 
-def test_workbench_seven_tabs_and_file_actions(ui, tmp_path: Path) -> None:
-    """Files, code, changes, terminal, web, run and delivery are the workbench tabs."""
+def test_workbench_all_tabs_and_file_actions(ui, tmp_path: Path) -> None:
+    """Every workbench tab is reachable; the file tab still previews fixtures."""
     page, base = ui
     errors = _watch_errors(page, base)
     _open_tool(page, "文件查看器")
     wb = page.get_by_test_id("workbench")
     assert wb.is_visible()
-    for label in ("文件", "代码", "变更", "终端", "网页", "运行", "交付"):
+    for label in ("文件", "代码", "变更", "终端", "网页", "运行", "交付", "自动", "团队", "证据"):
         button = wb.get_by_title(label, exact=True).first
         assert button.count() == 1, label
         button.click()

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from spark.proc import run_bounded
-from spark.symbol_graph import node_text
+from spark.symbol_graph import load_language, node_text
 
 logger = logging.getLogger(__name__)
 
@@ -40,40 +40,6 @@ class RepoMapConfig:
     max_chars: int = MAX_MAP_CHARS
     max_files: int = 200
     max_depth: int = 5
-
-
-def _try_language(name: str):
-    """按名称构造 tree-sitter Language；失败返回 None（降级）。"""
-    try:
-        if name == "python":
-            import tree_sitter_python
-            from tree_sitter import Language
-
-            return Language(tree_sitter_python.language())
-        if name in {"typescript", "tsx"}:
-            import tree_sitter_typescript
-            from tree_sitter import Language
-
-            lang = tree_sitter_typescript.language_typescript() if name == "typescript" else tree_sitter_typescript.language_tsx()
-            return Language(lang)
-        if name == "javascript":
-            import tree_sitter_javascript
-            from tree_sitter import Language
-
-            return Language(tree_sitter_javascript.language())
-        if name == "go":
-            import tree_sitter_go
-            from tree_sitter import Language
-
-            return Language(tree_sitter_go.language())
-        if name == "rust":
-            import tree_sitter_rust
-            from tree_sitter import Language
-
-            return Language(tree_sitter_rust.language())
-    except Exception as exc:  # pragma: no cover - 环境差异
-        logger.debug("tree-sitter %s unavailable: %s", name, exc)
-    return None
 
 
 def _symbol_query(name: str) -> list[str] | None:
@@ -128,7 +94,7 @@ _EXT_LANG = {
 
 def _extract_symbols(path: Path, lang_name: str) -> list[str]:
     """用 tree-sitter 提取文件内符号名；解析失败返回空列表。"""
-    lang = _try_language(lang_name)
+    lang = load_language(lang_name)
     if lang is None:
         return []
     queries = _symbol_query(lang_name)

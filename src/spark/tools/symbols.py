@@ -20,7 +20,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from spark.symbol_graph import MAX_FILES, iter_source_files
+from spark.symbol_graph import MAX_FILES, iter_source_files, load_language
 
 logger = logging.getLogger(__name__)
 
@@ -73,49 +73,12 @@ _DEF_QUERIES: dict[str, list[str]] = {
 _DEF_QUERIES["tsx"] = _DEF_QUERIES["typescript"]
 
 
-def _load_language(name: str):
-    try:
-        if name == "python":
-            import tree_sitter_python
-            from tree_sitter import Language
-
-            return Language(tree_sitter_python.language())
-        if name in {"typescript", "tsx"}:
-            import tree_sitter_typescript
-            from tree_sitter import Language
-
-            lang = (
-                tree_sitter_typescript.language_typescript()
-                if name == "typescript"
-                else tree_sitter_typescript.language_tsx()
-            )
-            return Language(lang)
-        if name == "javascript":
-            import tree_sitter_javascript
-            from tree_sitter import Language
-
-            return Language(tree_sitter_javascript.language())
-        if name == "go":
-            import tree_sitter_go
-            from tree_sitter import Language
-
-            return Language(tree_sitter_go.language())
-        if name == "rust":
-            import tree_sitter_rust
-            from tree_sitter import Language
-
-            return Language(tree_sitter_rust.language())
-    except Exception as exc:  # pragma: no cover - 环境差异
-        logger.debug("tree-sitter %s unavailable: %s", name, exc)
-    return None
-
-
 def _definitions_in(path: Path, symbol: str) -> list[dict[str, Any]]:
     """在单个文件里找 *symbol* 的定义位置。"""
     lang_name = _EXT_LANG.get(path.suffix.lower())
     if not lang_name:
         return []
-    language = _load_language(lang_name)
+    language = load_language(lang_name)
     if language is None:
         return []
     try:

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from typing import Any
+
 
 def _save_config(cfg) -> None:
     """Resolve save_config through the server module so that tests can
@@ -9,3 +12,13 @@ def _save_config(cfg) -> None:
     import importlib
 
     importlib.import_module("spark.web.server").save_config(cfg)
+
+
+def audit_event(kind: str, **fields: Any) -> None:
+    """Write the audit stream without ever failing the request."""
+    try:
+        from spark import audit
+
+        audit.record(kind, **fields)
+    except Exception:  # noqa: BLE001 - audit must never break the request
+        logging.getLogger(__name__).debug("audit write failed", exc_info=True)

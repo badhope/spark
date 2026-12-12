@@ -13,7 +13,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from spark.repo_map import _EXT_LANG, _symbol_query, _try_language
+from spark.repo_map import _EXT_LANG, _symbol_query
+from spark.symbol_graph import load_language
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ class AstCheckResult:
 
 def _symbols_from_text(lang_name: str, text: str) -> list[str]:
     """在内存文本上提取符号名（repo_map._extract_symbols 是按文件读的，这里按文本）。"""
-    lang = _try_language(lang_name)
+    lang = load_language(lang_name)
     if lang is None:
         return []
     patterns = _symbol_query(lang_name)
@@ -69,7 +70,7 @@ def _symbols_from_text(lang_name: str, text: str) -> list[str]:
 
 def _has_syntax_error(lang_name: str, text: str) -> str:
     """返回语法错误描述；无错误返回空串。失败视为无错误（不阻塞）。"""
-    lang = _try_language(lang_name)
+    lang = load_language(lang_name)
     if lang is None:
         return ""
     try:

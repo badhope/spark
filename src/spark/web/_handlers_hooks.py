@@ -16,8 +16,8 @@ from spark.hooks import (
     HookRegistry,
     _has_shell_metacharacters,
 )
-from spark.web._handlers_common import _save_config
-from spark.web._handlers_settings import _audit, _parse_hooks
+from spark.web._handlers_common import _save_config, audit_event
+from spark.web._handlers_settings import _parse_hooks
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 
@@ -121,7 +121,7 @@ def _commit_hooks(state: Any, new_hooks: list[HookConfig]) -> None:
 def _mutation_response(
     handler: HandlerBase, state: Any, action: str, changed_id: str, event: str
 ) -> None:
-    _audit(
+    audit_event(
         "hooks_changed",
         action=action,
         hook_id=changed_id,

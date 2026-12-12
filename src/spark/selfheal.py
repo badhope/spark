@@ -20,12 +20,12 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
 from spark.config import (
     SparkConfig,
+    _backup_broken_config,
     default_home,
     env_api_key,
     write_config_template,
@@ -191,13 +191,6 @@ def diagnose(
     )
     return rows
 
-def _backup(path: Path) -> Path:
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    target = path.with_name(f"{path.name}.broken-{stamp}")
-    shutil.copy2(path, target)
-    return target
-
-
 def _apply(action: dict) -> None:
     kind = action["kind"]
     if kind == "workdir.missing":
@@ -210,7 +203,7 @@ def _apply(action: dict) -> None:
         write_config_template(target)
     elif kind == "config.unreadable":
         target = Path(action["_path"])
-        backup = _backup(target)
+        backup = _backup_broken_config(target)
         target.unlink()
         write_config_template(target)
         action["detail"] = f"已备份到 {backup.name} 并重建默认配置"

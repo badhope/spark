@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api"
+import { fetchWithTimeout, readJson } from "./api"
 
 export type DeliveryStatus = "review" | "accepted" | "rejected" | "rolled_back"
 
@@ -47,36 +47,20 @@ export interface DeliveryRow {
   updated_at?: number
 }
 
-async function readDeliveryResponse<T>(res: Response): Promise<T> {
-  const text = await res.text()
-  let data: unknown = null
-  try {
-    data = text ? JSON.parse(text) : null
-  } catch {
-    data = null
-  }
-  if (!res.ok) {
-    const nested = (data as { error?: { message?: string } } | null)?.error?.message
-    const plain = (data as { error?: string } | null)?.error
-    throw new Error(nested || plain || `HTTP ${res.status} ${text.slice(0, 120)}`.trim())
-  }
-  return data as T
-}
-
 export async function fetchDeliveries(): Promise<DeliveryRow[]> {
-  const data = await readDeliveryResponse<{ deliveries?: DeliveryRow[] }>(await fetchWithTimeout("/api/deliveries"))
+  const data = await readJson<{ deliveries?: DeliveryRow[] }>(await fetchWithTimeout("/api/deliveries"))
   return data.deliveries ?? []
 }
 
 export async function fetchDeliveryMarkdown(id: string): Promise<string> {
   const qs = new URLSearchParams({ id })
-  const data = await readDeliveryResponse<{ markdown?: string }>(await fetchWithTimeout(`/api/deliveries/export?${qs.toString()}`))
+  const data = await readJson<{ markdown?: string }>(await fetchWithTimeout(`/api/deliveries/export?${qs.toString()}`))
   if (!data.markdown) throw new Error("delivery markdown is empty")
   return data.markdown
 }
 
 export async function updateDeliveryStatus(id: string, status: DeliveryStatus): Promise<void> {
-  await readDeliveryResponse<{ ok: boolean }>(
+  await readJson<{ ok: boolean }>(
     await fetchWithTimeout("/api/deliveries/update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

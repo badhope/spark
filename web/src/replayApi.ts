@@ -1,4 +1,4 @@
-import { fetchWithTimeout, type ReplayTurnSummary } from "./api"
+import { fetchWithTimeout, readJson, type ReplayTurnSummary } from "./api"
 
 export interface ReplayToolCall {
   id?: string
@@ -35,8 +35,5 @@ export interface ReplayTurnDetail {
 
 export async function fetchReplayTurn(index: number): Promise<ReplayTurnDetail> {
   const qs = new URLSearchParams({ index: String(index) })
-  const res = await fetchWithTimeout(`/api/replays/turn?${qs.toString()}`)
-  const text = await res.text()
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`)
-  return JSON.parse(text) as ReplayTurnDetail
+  return readJson<ReplayTurnDetail>(await fetchWithTimeout(`/api/replays/turn?${qs.toString()}`))
 }

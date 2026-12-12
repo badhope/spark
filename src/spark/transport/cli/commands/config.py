@@ -47,8 +47,6 @@ def _default_home():
 
 config_app = typer.Typer(help="查看或修改配置", no_args_is_help=True)
 
-config_app = typer.Typer(help="查看或修改配置", no_args_is_help=True)
-
 
 @config_app.command("show")
 def config_show_cmd(

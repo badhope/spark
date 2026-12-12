@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api"
+import { fetchWithTimeout, readJson } from "./api"
 
 export interface EvalTask {
   id: string
@@ -55,30 +55,14 @@ export interface EvalScorecardDetail extends EvalScorecardSummary {
   known_issues?: string[]
 }
 
-async function read<T>(res: Response): Promise<T> {
-  const text = await res.text()
-  let data: unknown = null
-  try {
-    data = text ? JSON.parse(text) : null
-  } catch {
-    data = null
-  }
-  if (!res.ok) {
-    const message =
-      (data as { error?: string } | null)?.error || `HTTP ${res.status} ${text.slice(0, 120)}`
-    throw new Error(message)
-  }
-  return data as T
-}
-
 export async function fetchEvals(): Promise<EvalScorecardSummary[]> {
-  const data = await read<{ scorecards?: EvalScorecardSummary[] }>(await fetchWithTimeout("/api/evals"))
+  const data = await readJson<{ scorecards?: EvalScorecardSummary[] }>(await fetchWithTimeout("/api/evals"))
   return data.scorecards ?? []
 }
 
 export async function fetchEvalScorecard(id: string): Promise<EvalScorecardDetail> {
   const qs = new URLSearchParams({ id })
-  const data = await read<{ scorecard?: EvalScorecardDetail; summary?: EvalScorecardSummary }>(
+  const data = await readJson<{ scorecard?: EvalScorecardDetail; summary?: EvalScorecardSummary }>(
     await fetchWithTimeout(`/api/evals?${qs.toString()}`),
   )
   if (!data.scorecard) throw new Error("eval scorecard is empty")

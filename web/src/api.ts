@@ -111,7 +111,8 @@ export async function readJson<T>(res: Response): Promise<T> {
     }
   }
   if (!res.ok) {
-    const fromBody = (data as { error?: string } | null)?.error
+    const rawError = (data as { error?: string | { message?: string } } | null)?.error
+    const fromBody = typeof rawError === "string" ? rawError : rawError?.message
     const err = new Error(fromBody || `HTTP ${res.status} ${text.slice(0, 120)}`.trim()) as Error & { status?: number }
     err.status = res.status
     throw err

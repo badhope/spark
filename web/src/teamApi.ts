@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api"
+import { fetchWithTimeout, readJson } from "./api"
 
 /** One persisted team ledger, as projected by GET /api/teams. */
 export interface TeamUsage {
@@ -47,30 +47,14 @@ export interface TeamLedgerDetail extends TeamLedgerSummary {
   [key: string]: unknown
 }
 
-async function read<T>(res: Response): Promise<T> {
-  const text = await res.text()
-  let data: unknown = null
-  try {
-    data = text ? JSON.parse(text) : null
-  } catch {
-    data = null
-  }
-  if (!res.ok) {
-    const message =
-      (data as { error?: string } | null)?.error || `HTTP ${res.status} ${text.slice(0, 120)}`
-    throw new Error(message)
-  }
-  return data as T
-}
-
 export async function fetchTeams(): Promise<TeamLedgerSummary[]> {
-  const data = await read<{ teams?: TeamLedgerSummary[] }>(await fetchWithTimeout("/api/teams"))
+  const data = await readJson<{ teams?: TeamLedgerSummary[] }>(await fetchWithTimeout("/api/teams"))
   return data.teams ?? []
 }
 
 export async function fetchTeam(teamId: string): Promise<TeamLedgerDetail> {
   const qs = new URLSearchParams({ id: teamId })
-  const data = await read<{ team?: TeamLedgerDetail; summary?: TeamLedgerSummary }>(
+  const data = await readJson<{ team?: TeamLedgerDetail; summary?: TeamLedgerSummary }>(
     await fetchWithTimeout(`/api/teams?${qs.toString()}`),
   )
   if (!data.team) throw new Error("team ledger is empty")

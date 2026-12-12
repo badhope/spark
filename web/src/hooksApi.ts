@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api"
+import { fetchWithTimeout, readJson } from "./api"
 
 export type HookOnDeny = "warn" | "block"
 
@@ -37,24 +37,8 @@ export interface HookTestData {
   issues: string[]
 }
 
-async function readHookResponse<T>(res: Response): Promise<T> {
-  const text = await res.text()
-  let data: unknown = null
-  try {
-    data = text ? JSON.parse(text) : null
-  } catch {
-    data = null
-  }
-  if (!res.ok) {
-    const nested = (data as { error?: { message?: string } } | null)?.error?.message
-    const plain = (data as { error?: string } | null)?.error
-    throw new Error(nested || plain || `HTTP ${res.status} ${text.slice(0, 120)}`.trim())
-  }
-  return data as T
-}
-
 async function hookAction<T>(body: Record<string, unknown>): Promise<T> {
-  return readHookResponse<T>(await fetchWithTimeout("/api/hooks", {
+  return readJson<T>(await fetchWithTimeout("/api/hooks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -62,7 +46,7 @@ async function hookAction<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export async function fetchHooks(): Promise<HookListData> {
-  return readHookResponse<HookListData>(await fetchWithTimeout("/api/hooks"))
+  return readJson<HookListData>(await fetchWithTimeout("/api/hooks"))
 }
 
 export async function createHook(hook: HookDraft): Promise<{ ok: true; data: HookListData }> {

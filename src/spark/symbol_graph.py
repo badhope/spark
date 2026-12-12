@@ -291,7 +291,14 @@ class SymbolGraph:
         }
 
 
-def _language(name: str):
+@lru_cache(maxsize=None)
+def load_language(name: str):
+    """Construct a tree-sitter language once; missing grammars degrade to None.
+
+    repo-map, find_symbol and AST checks all need the same optional imports.
+    Keeping this here avoids three copies drifting apart and re-importing the
+    grammar modules on every file.
+    """
     try:
         if name == "python":
             import tree_sitter_python
@@ -328,9 +335,8 @@ def _language(name: str):
     return None
 
 
-@lru_cache(maxsize=None)
-def _cached_language(name: str):
-    return _language(name)
+# Backward-compatible private alias for callers that still import it directly.
+_cached_language = load_language
 
 
 def node_text(source: bytes, node) -> str:
@@ -456,7 +462,7 @@ def _parse_file(root: Path, path: Path) -> tuple[list[Symbol], list[dict[str, An
     language_name = _EXT_LANG.get(path.suffix.lower())
     if not language_name:
         return [], []
-    language = _cached_language(language_name)
+    language = load_language(language_name)
     if language is None:
         return [], []
     try:

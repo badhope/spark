@@ -15,30 +15,17 @@
 
 from __future__ import annotations
 
-import logging
 import uuid
 from typing import Any, cast
 
 from spark.config import PermissionRule
 from spark.errors import SparkError
-from spark.web._handlers_common import _save_config
+from spark.web._handlers_common import _save_config, audit_event
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 
-logger = logging.getLogger(__name__)
-
 _PERMISSION_ACTIONS = {"allow", "prompt", "deny"}
 _WRITABLE_SCOPES = {"user"}
-
-
-def _audit(kind: str, **fields: Any) -> None:
-    """写审计流；失败绝不影响请求（与 hooks 同一纪律）。"""
-    try:
-        from spark import audit
-
-        audit.record(kind, **fields)
-    except Exception:  # noqa: BLE001 - 审计不得打断请求
-        logger.debug("audit write failed", exc_info=True)
 
 
 def _parse_rules(raw: Any) -> tuple[list[PermissionRule], str | None]:
@@ -130,7 +117,7 @@ def _handle_permissions_rules(handler: HandlerBase, body: dict) -> None:
             state.cfg.permission_rules = before
             handler._json(500, {"error": f"failed to save permission rules: {exc}"})
             return
-        _audit(
+        audit_event(
             "permission_rules_written",
             scope=scope,
             count=len(rules),
@@ -178,7 +165,7 @@ def _handle_permissions_rules_delete(handler: HandlerBase, body: dict) -> None:
             state.cfg.permission_rules = rules[:index] + [removed] + rules[index:]
             handler._json(500, {"error": f"failed to save permission rules: {exc}"})
             return
-        _audit(
+        audit_event(
             "permission_rules_written",
             scope=scope,
             count=len(rules),
@@ -251,7 +238,7 @@ def _handle_approval_profiles_save(handler: HandlerBase, body: dict) -> None:
         except Exception as exc:  # aqg: top-level boundary
             handler._json(500, {"error": f"failed to save approval profile: {exc}"})
             return
-        _audit("approval_profile_written", id=profile.id, name=profile.name, approval=profile.approval)
+        audit_event("approval_profile_written", id=profile.id, name=profile.name, approval=profile.approval)
         handler._json(200, {"ok": True, "id": profile.id})
 
     _with_settings_guard(handler, body, _run)
@@ -275,7 +262,7 @@ def _handle_approval_profiles_delete(handler: HandlerBase, body: dict) -> None:
         except Exception as exc:  # aqg: top-level boundary
             handler._json(500, {"error": f"failed to delete approval profile: {exc}"})
             return
-        _audit("approval_profile_deleted", id=pid)
+        audit_event("approval_profile_deleted", id=pid)
         handler._json(200, {"ok": True})
 
     _with_settings_guard(handler, body, _run)
@@ -318,7 +305,7 @@ def _handle_approval_profiles_activate(handler: HandlerBase, body: dict) -> None
             state.cfg.active_approval_profile_id = old_id
             handler._json(500, {"error": f"failed to activate approval profile: {exc}"})
             return
-        _audit("approval_profile_activated", id=profile.id, approval=profile.approval)
+        audit_event("approval_profile_activated", id=profile.id, approval=profile.approval)
         handler._json(
             200,
             {

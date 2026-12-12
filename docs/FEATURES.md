@@ -12,7 +12,7 @@
 | 与模型对话（流式） | `providers/openai_compat.py` | Web / TUI / CLI 任一入口输入即可 |
 | 移动端对话壳 | `platform/PlatformShell.tsx` + `Composer.tsx` + `EmptyState.tsx` + `store/uiStore.ts` | 1.5.45：刷新始终回对话；顶栏只保留会话列表、标题/模型、上下文、新建和更多；网页/终端/交付收进底部工作台面板；移动输入区短占位并隐藏 VIM/推理强度；空态提供 2×2 真实快捷入口（代码、长程记忆、沙箱、检查点），全部可点且接真实动作 |
 | 原生/国产模型一键切换 | `providers/presets.py` + 设置→模型 | 18 个预设（5 家原生通道 + 9 家 OpenAI 兼容云 + Ollama/LM Studio/vLLM/Mock）；新增端点只要兼容 OpenAI 协议就无需写适配器，填 base_url + Key 后「拉取模型」自动列出真实 model id；`spark providers` 可列 |
-| 中英双语与构建门禁 | `web/src/i18n.ts` + `web/scripts/check-i18n.mjs` + `npm run build` | 构建门禁实测 773 个 key 中英一一对齐；en 词典禁止中文；721 个 `t()` 调用必须命中 key；JSX/字符串硬编码中文直接失败；provider/MCP/本地模型预设含英文展示字段；`tests/test_ui_i18n.py` 浏览器验证英文主界面/模型设置 0 中文 |
+| 中英双语与构建门禁 | `web/src/i18n.ts` + `web/scripts/check-i18n.mjs` + `npm run build` | 构建门禁实测 1151 个 key 中英一一对齐；en 词典禁止中文；1075 个 `t()` 调用必须命中 key；JSX/字符串硬编码中文直接失败；provider/MCP/本地模型预设含英文展示字段；`tests/test_ui_i18n.py` 浏览器验证英文主界面/模型设置 0 中文 |
 | 内置本地模型目录 | `local_models.py` + 设置→模型→本地模型 | 5 个可一键下载的 GGUF：MiniCPM5-1B（轻量）、MiniCPM5-2B（平衡）、Qwen3.5-2B、Qwen3.5-4B（4B 稳定档）、BotPsy-0.8B（英文实验）；均校验精确体积、GGUF 文件头与 SHA256 sidecar，支持断点续传、ModelScope/HF 镜像与一键启用 |
 | Mock 展示模式与真实模式分离 | `providers/factory.py` + `/api/demo` + 设置→模型 | 只有显式选择 Mock 才是展示模式，回复由脚本生成并明确标注；真实模式缺 Key 返回 `UnavailableProvider` 并阻止回合，不生成假回答。设置页「进入/退出 Mock 展示模式」一键切换，进入前保存真实配置、退出原样恢复；缺 Key、模型未下载、连接失败按真实错误呈现 |
 | 成本与缓存面板 | `store.token_usage` + `GET /api/cost` + 设置→模型 | 每会话 token、cache hit、按模型成本、预算上限；未知价格显示 — |
@@ -71,7 +71,7 @@
 | 手机端布局（RC-03） | `web/src/platform/PlatformShell.tsx` + `useIsMobile.ts` + `App.tsx` | <768px 切对话优先手机壳：顶部菜单、会话标题/模型、上下文、网页、终端、交付与新建；会话列表走抽屉；审批卡片优先占据输入区，聊天复用 SSE、会话租约与 `Composer`；`Composer` 增加浏览器 `SpeechRecognition` 语音输入，不支持/拒绝/无结果时提示并保留文本输入；网页、终端、交付都是全屏页，交付页复用同一 `DeliveryPanel`（任务队列状态、只读交付、可导出、可接受/拒绝，不重跑测试）；`tests/test_ui_a11y.py` 390×844 无横向溢出，`test_ui_browser.py` 交互回归通过 |
 | 手机/PWA 入口 | `web/public/manifest.webmanifest` + `web/index.html` + `web/public/sw.js` | 可安装的 standalone manifest、192/512 图标、apple-touch-icon；普通访问也注册 `sw.js`（scope `/`，只处理 push/notificationclick，不做页面缓存），Chrome `Page.getInstallabilityErrors` 为空 |
 | 能力注册表（只读） | `web/_handlers_capabilities.py` + `web/src/components/CapabilitiesSection.tsx` | 设置→高级底部展示 `GET /api/capabilities` 的脱敏索引：当前会话工具、工作区技能、MCP server 的 name/summary/status/参数名；只读，不启停、不返回密钥或技能正文 |
-| 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` + `GET /api/deliveries` + `GET /api/queue` + `GET /api/autopilot` | 单一 Workbench 壳，8 个 tab：文件（树）、代码（预览/图片，可直接输入相对路径）、变更（Git 只读状态/diff）、终端（内嵌 PTY）、网页（阅读模式）、运行（本次会话 `!命令` 的本地结果）、交付（任务队列状态 + 本工作区最近 50 条任务回执：变更文件、验证证据、审批、成本、隐私与检查点，可展开任务详情并跳转关联交付，可导出 Markdown 并接受/拒绝；只读展示，不重跑测试）、自动（`.spark/autopilot` 运行账本的阶段/轮次/测试门/成本只读视图，5 秒轮询）；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
+| 右侧工作台 | `web/src/components/RightPanel.tsx` + `GET /api/git/changes` + `GET /api/deliveries` + `GET /api/queue` + `GET /api/autopilot` | 单一 Workbench 壳，10 个 tab：文件、代码、变更、终端、网页、运行、交付、自动、团队、证据；文件树、代码预览、Git 只读 diff、内嵌 PTY、网页阅读、会话命令结果、交付账本（队列状态 + 最近 50 条任务回执 + 导出/接受/拒绝）、Autopilot 运行账本、Team Canvas 只读执行图、轨迹回放/证据中心；旧的文件/浏览器/终端/执行图独立弹层已从 App 入口移除，工具菜单统一打开工作台 |
 | 配色主题 | `web/src/theme.ts` + `index.css` | 5 套强调色（Ember/Ocean/Forest/Violet/Mono），与明暗正交 |
 | 代码文档（Repo Wiki） | `wiki.py` + `spark wiki` + 设置→代码文档 | 用 tree-sitter 从源码结构生成本地文档：每个模块一张符号表，行号可核对；按内容哈希增量，可重复可 diff；`--summarize` 才调模型 |
 | 会议录音转写 | `control/audio.py` + `/api/v1/office/audio/transcribe` | faster-whisper 本地 CPU 推理，音频不出机器；返回带时间戳文本，可直接生成纪要；上限 200MB / 3 小时 |
@@ -102,7 +102,7 @@ spark --version           # 版本号（与 pyproject / PyPI 同源）
 | 形态 | 实测方式 | 结果 |
 | --- | --- | --- |
 | TUI | PTY 内启动、键入任务、回车提交、读屏 | 输入 → 工具调用 → 结果渲染 → 回复，全链路可用 |
-| Web | Playwright（Chromium/Chrome/Edge/Firefox/WebKit，支持 Profile 与 CDP） | 设置 5 页（模型/外观/工作区/扩展/系统，页内 16 个细分页签）、30+ 控件、Workbench 7 tab、会话/工具/文件树/终端/命令面板 |
+| Web | Playwright（Chromium/Chrome/Edge/Firefox/WebKit，支持 Profile 与 CDP） | 设置 3 组 10 页签、30+ 控件、Workbench 10 tab、会话/工具/文件树/终端/命令面板 |
 | 桌面 | pywebview + WebView2 | 起服务、加载完整前端、窗口创建 |
 | CLI | `spark exec --json` | NDJSON 事件流，`final` 收尾 |
 | 企业控制面 | 真实 PostgreSQL + Keycloak | OIDC 鉴权、Casbin 授权、会议/报告/审计、全格式导出 |
@@ -164,7 +164,7 @@ spark --version           # 版本号（与 pyproject / PyPI 同源）
   `Ctrl+` 加反引号开终端、`Esc` 停止生成、`?` 帮助。六个全局键均可在
   设置→快捷键里改键并做冲突检测。
 - **审批卡片**：展示工具名、摘要、diff，并可展开查看完整参数。
-- **多级导航**：会话侧栏 → 会话 → 消息内工具块折叠 → 设置分 3 组 9 页签
+- **多级导航**：会话侧栏 → 会话 → 消息内工具块折叠 → 设置分 3 组 10 页签
   （模型服务：模型/Agent/记忆/知识库 · 外观：展示/快捷键 · 系统：权限/MCP/高级），
   默认只呈现一层；分组标题可折叠，同一时刻只展开一组。
 - **会话检索**：侧栏搜索走 FTS5（trigram，中文子串友好），命中消息正文时

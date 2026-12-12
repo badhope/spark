@@ -1,3 +1,5 @@
+import { fetchWithTimeout, readJson } from "./api"
+
 /** One row from the idle task queue. The queue is the upstream of a delivery. */
 export interface QueueTask {
   id: string
@@ -23,13 +25,7 @@ export interface QueueSnapshot {
   counts?: Record<string, number>
 }
 
-async function request<T>(path: string): Promise<T> {
-  const res = await fetch(path, { credentials: "same-origin" })
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
-  return (await res.json()) as T
-}
-
 /** The queue's own status endpoint; cheap enough to refresh with the ledger. */
 export function fetchQueueSnapshot(): Promise<QueueSnapshot> {
-  return request<QueueSnapshot>("/api/queue")
+  return fetchWithTimeout("/api/queue").then((res) => readJson<QueueSnapshot>(res))
 }

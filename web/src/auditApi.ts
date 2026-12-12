@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api"
+import { fetchWithTimeout, readJson } from "./api"
 import type { TranslationKey } from "./i18n"
 
 /** One audit line; fields vary by kind (all values are already redacted server-side). */
@@ -37,23 +37,7 @@ export const AUDIT_KIND_LABEL: Record<string, TranslationKey> = {
   hooks_changed: "audit.kind.hooksChanged",
 }
 
-async function readAuditResponse<T>(res: Response): Promise<T> {
-  const text = await res.text()
-  let data: unknown = null
-  try {
-    data = text ? JSON.parse(text) : null
-  } catch {
-    data = null
-  }
-  if (!res.ok) {
-    const nested = (data as { error?: { message?: string } } | null)?.error?.message
-    const plain = (data as { error?: string } | null)?.error
-    throw new Error(nested || plain || `HTTP ${res.status} ${text.slice(0, 120)}`.trim())
-  }
-  return data as T
-}
-
 export async function fetchAudit(limit = 200): Promise<AuditPage> {
   const qs = new URLSearchParams({ limit: String(limit) })
-  return readAuditResponse<AuditPage>(await fetchWithTimeout(`/api/audit?${qs.toString()}`))
+  return readJson<AuditPage>(await fetchWithTimeout(`/api/audit?${qs.toString()}`))
 }

@@ -25,7 +25,7 @@ from spark.config import (
 )
 from spark.errors import ConfigError, SparkError
 from spark.sandbox import WorkdirSandbox, safe_bare_filename
-from spark.web._handlers_common import _save_config
+from spark.web._handlers_common import _save_config, audit_event
 from spark.web._httpbase import HandlerBase
 from spark.web._routing import _route_state
 from spark.web.device_admin import reject_denied_settings
@@ -39,14 +39,6 @@ _ENV_NAME_RE = _re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _SPARK_CONFIG_ADAPTER: TypeAdapter[SparkConfig] = TypeAdapter(SparkConfig)
 
 
-def _audit(kind: str, **fields: Any) -> None:
-    """审计写入失败不影响设置保存（与 hooks 同一纪律）。"""
-    try:
-        from spark import audit
-
-        audit.record(kind, **fields)
-    except Exception:  # noqa: BLE001 - audit must never break settings
-        logging.getLogger(__name__).debug("settings audit failed", exc_info=True)
 # 只读配置段：读写路径需要独立的权限模型（deny 跨层优先、档案激活会改审批
 # 语义），半成品写路径比不支持更危险。这里显式拒绝而不是静默忽略——静默
 # 忽略会让调用方以为保存成功。设计见 docs/API.md。
@@ -412,7 +404,7 @@ def _apply_mcp_servers(state, mcp_in: Any) -> tuple[list[str], str | None]:
     old_names = [server.name for server in state.cfg.mcp_servers]
     new_names = [server.name for server in servers]
     state.cfg.mcp_servers = servers
-    _audit(
+    audit_event(
         "mcp_settings_changed",
         servers=new_names,
         added=[name for name in new_names if name not in old_names],
