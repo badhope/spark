@@ -30,6 +30,7 @@
 - 用临时账本（两条成员、6 次工具调用、1 个失败工具）验证生产 API 返回 `tool_count=6`、`failed_tool_count=1`；团队面板显示 `Lead → backend/tester → 工具`、失败成员/工具标红。截图见 `docs/mvp/screenshots/teams-graph-prod-1.5.42.png`。
 - 该临时账本只用于渲染/API 验收，已通过容器内 `rm` 删除；截图中的团队不是一次真实模型执行，不能据此宣称已完成真实团队验收。
 - 生产 `/api/teams` 随后回到空列表。
+- Git 同步：Gitee / GitCode `main` 已到 `1f57f86`；GitHub `main` 仍停在 `d348296`，原因是当前环境没有对 `badhope/spark` 有写权限的 PAT（详见 1.5.41 验收与待办 #53），**不能算三端同步完成**。
 
 ## 5. 边界
 
