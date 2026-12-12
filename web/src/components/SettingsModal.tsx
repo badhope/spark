@@ -702,7 +702,19 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
         label={t("settings.title", lang)}
         panelClassName="settings-shell flex h-[min(92vh,680px)] w-[min(96vw,920px)] items-center justify-center rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
       >
-        <Spinner size={20} className="text-accent" />
+        <div className="flex max-w-[300px] flex-col items-center gap-3 px-6 text-center">
+          {notice ? (
+            <>
+              <p className="break-words text-[12px] leading-relaxed text-err">{notice}</p>
+              <Button size="sm" variant="outline" onClick={onClose}>{t("common.close", lang)}</Button>
+            </>
+          ) : (
+            <>
+              <Spinner size={20} className="text-accent" />
+              <p className="text-[11.5px] text-ink3">{t("common.loading", lang)}</p>
+            </>
+          )}
+        </div>
       </Modal>
     )
   }

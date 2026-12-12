@@ -136,7 +136,7 @@ export const RightPanel = () => {
       {/* 面板头：tab 切换 + 关闭；浏览器折叠时整行让位给页面 */}
       {!hideWorkbenchHeader && (
       <div className="flex items-center gap-1 border-b border-line px-2 py-2">
-        <div className="flex flex-1 items-center gap-1">
+        <div className="grid min-w-0 flex-1 grid-cols-5 gap-1" role="tablist" aria-label={t("rightPanel.title", lang)}>
           {(
             [
               ["files", "workbench.files", <IconFolder key="f" size={13} />],
@@ -154,10 +154,12 @@ export const RightPanel = () => {
             <button
               key={key}
               type="button"
+              role="tab"
+              aria-selected={tab === key}
               onClick={() => setTab(key)}
               className={cls(
-                "flex items-center gap-1 rounded-[7px] px-2 py-1.5 text-[11.5px] font-medium transition-colors duration-150 sm:gap-1",
-                tab === key ? "bg-panel3 text-ink" : "text-ink3 hover:bg-hover hover:text-ink2",
+                "flex w-full min-w-0 items-center justify-center gap-1 rounded-[7px] px-1.5 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-colors duration-150",
+                tab === key ? "bg-accent-soft text-accent" : "text-ink3 hover:bg-hover hover:text-ink2",
               )}
               title={t(label, lang)}
             >

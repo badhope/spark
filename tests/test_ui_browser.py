@@ -163,9 +163,12 @@ def test_mcp_settings_adds_row_and_opens_registry(page) -> None:
     """1.4 MCP page: empty state, add-server form and Registry entry work."""
     page, base = page
     page.goto(f"{base}/?onboarding=skip&panel=settings&tab=mcp", wait_until="domcontentloaded")
-    page.wait_for_timeout(700)
     dialog = page.get_by_role("dialog")
     dialog.wait_for(state="visible")
+    # Config can take longer than the 700ms paint budget under a loaded
+    # browser shard.  Wait for the real pane instead of asserting the
+    # transient loading state; a genuinely stuck fetch still fails at 5s.
+    dialog.get_by_text("MCP 服务器", exact=False).first.wait_for(state="visible", timeout=5000)
     text = dialog.inner_text()
     assert "MCP 服务器" in text
     assert "还没有 MCP server" in text
@@ -537,11 +540,14 @@ def test_mobile_settings_uses_full_viewport(page) -> None:
     page, base = page
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(f"{base}/?onboarding=skip&panel=settings&tab=model", wait_until="domcontentloaded")
-    page.wait_for_timeout(700)
     dialog = page.get_by_role("dialog")
     dialog.wait_for(state="visible")
     box = dialog.bounding_box()
     assert box and box["x"] == 0 and box["width"] == 390
+    # The viewport assertion above is geometry; wait for fetched config before
+    # asserting model text so a slow config round-trip does not look like a
+    # broken settings view.
+    dialog.get_by_text("当前：Mock 展示模式", exact=False).first.wait_for(state="visible", timeout=5000)
     text = dialog.inner_text()
     assert "当前：Mock 展示模式" in text
     assert "退出演示，恢复真实模型" in text

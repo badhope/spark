@@ -238,3 +238,78 @@ def test_session_actions_rename_dialog_and_checkpoints(tmp_path: Path) -> None:
         browser.close()
 
     assert errors == [], errors[:20]
+
+
+def test_deep_links_open_files_settings_and_palette(tmp_path: Path) -> None:
+    with _live_server(tmp_path) as base, sync_playwright() as p:
+        browser = launch(p)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        page.goto(f"{base}/?onboarding=skip&panel=files", wait_until="domcontentloaded")
+        page.wait_for_timeout(700)
+        page.get_by_test_id("workbench").wait_for(state="visible")
+
+        page.goto(f"{base}/?onboarding=skip&panel=settings&tab=appearance", wait_until="domcontentloaded")
+        page.locator("[data-settings-page]:visible").first.wait_for(state="visible", timeout=8000)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+
+        page.goto(f"{base}/?onboarding=skip&panel=palette", wait_until="domcontentloaded")
+        page.wait_for_timeout(700)
+        page.get_by_role("dialog", name="命令面板").wait_for(state="visible")
+
+        context.close()
+        browser.close()
+
+
+def test_workbench_tab_strip_is_readable_and_complete(tmp_path: Path) -> None:
+    with _live_server(tmp_path) as base, sync_playwright() as p:
+        browser = launch(p)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        page.goto(f"{base}/?onboarding=skip&panel=files", wait_until="domcontentloaded")
+        wb = page.get_by_test_id("workbench")
+        wb.wait_for(state="visible")
+        tabs = wb.get_by_role("tab")
+        assert tabs.count() == 10
+        for i in range(tabs.count()):
+            box = tabs.nth(i).bounding_box()
+            assert box and box["height"] <= 44, f"tab {i} wrapped: {box}"
+            assert tabs.nth(i).evaluate("el => getComputedStyle(el).whiteSpace") == "nowrap"
+        tabs.nth(1).click()
+        page.wait_for_timeout(200)
+        assert tabs.nth(1).get_attribute("aria-selected") == "true"
+        context.close()
+        browser.close()
+
+
+def test_single_user_profile_hides_account_controls(tmp_path: Path) -> None:
+    with _live_server(tmp_path) as base, sync_playwright() as p:
+        browser = launch(p)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        page.goto(f"{base}/?onboarding=skip", wait_until="domcontentloaded")
+        page.wait_for_timeout(500)
+        page.get_by_role("button", name="我的", exact=True).click()
+        page.wait_for_timeout(300)
+        assert page.get_by_text("accounts are not enabled").count() == 0
+        assert page.get_by_text("单用户模式，当前无需登录").count() == 1
+        assert page.get_by_role("button", name="退出登录").count() == 0
+        assert page.get_by_text("修改密码").count() == 0
+        context.close()
+        browser.close()
+
+
+def test_settings_load_failure_is_visible_and_closable(tmp_path: Path) -> None:
+    with _live_server(tmp_path) as base, sync_playwright() as p:
+        browser = launch(p)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        page.route("**/api/config", lambda route: route.fulfill(status=500, content_type="application/json", body='{"error":"boom"}'))
+        page.goto(f"{base}/?onboarding=skip&panel=settings", wait_until="domcontentloaded")
+        page.get_by_text(re.compile("配置加载失败")).wait_for(state="visible", timeout=8000)
+        page.get_by_role("button", name="关闭", exact=True).click()
+        page.wait_for_timeout(250)
+        assert page.locator("[data-settings-page]:visible").count() == 0
+        context.close()
+        browser.close()

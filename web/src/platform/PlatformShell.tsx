@@ -61,7 +61,10 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
   })()
 
   useEffect(() => {
-    if (!configPage) setRightPanelOpen(false)
+    // Opening the profile page intentionally hides the workbench. Do not run
+    // the inverse on mount: a `?panel=files` deep link sets rightPanelOpen
+    // before this shell mounts, and the old unconditional close wiped it.
+    if (configPage) setRightPanelOpen(false)
   }, [configPage, setRightPanelOpen])
 
   useEffect(() => {

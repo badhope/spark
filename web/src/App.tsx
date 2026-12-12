@@ -74,6 +74,18 @@ export default function App() {
   }, [authChecked, pairing, loginRequired, isMember])
 
   useEffect(() => {
+    if (!authChecked || pairing || loginRequired || isMember) return
+    // Palette/checkpoints are opened from the keyboard and should not show a
+    // one-off "Loading…" card on first use. Warm their small chunks after the
+    // first paint; settings stays on-demand because it is much heavier.
+    const timer = window.setTimeout(() => {
+      void import("./components/CommandPalette")
+      void import("./components/CheckpointModal")
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [authChecked, pairing, loginRequired, isMember])
+
+  useEffect(() => {
     // A token in the URL is a one-shot legacy device handoff. Account login
     // remains the normal path; a paired token can still be used when present.
     try {
@@ -330,11 +342,12 @@ function useSeenSurfaces(open: Record<string, boolean>): Record<string, boolean>
 
 /** Minimal placeholder while a lazily-loaded surface chunk arrives. */
 function SurfaceLoading() {
+  const lang = useUiStore((s) => s.lang)
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/20 backdrop-blur-[1px]" role="status" aria-live="polite">
       <div className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs text-ink2">
         <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-        <span>Loading…</span>
+        <span>{t("common.loading", lang)}</span>
       </div>
     </div>
   )

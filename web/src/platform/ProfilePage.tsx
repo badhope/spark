@@ -19,6 +19,7 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const openSettings = useUiStore((s) => s.openSettings)
   const user = useAuthStore((s) => s.user)
   const role = useAuthStore((s) => s.role)
+  const authEnabled = useAuthStore((s) => s.authEnabled)
   const isMember = role === "member"
 
   const [oldPassword, setOldPassword] = useState("")
@@ -137,6 +138,7 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
         </section>
       )}
 
+      {authEnabled && (
       <section>
         <SectionTitle>修改密码</SectionTitle>
         <Card className="p-3">
@@ -162,8 +164,9 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
           {pwMessage && <p className="mt-2 text-[11px] text-ink3">{pwMessage}</p>}
         </Card>
       </section>
+      )}
 
-      {!isMember && (
+      {!isMember && authEnabled && (
         <section>
           <SectionTitle>账号管理</SectionTitle>
           <UserAdminPanel />
@@ -176,9 +179,13 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
             全部设置 →
           </Button>
         )}
-        <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-          退出登录
-        </Button>
+        {authEnabled ? (
+          <Button variant="ghost" size="sm" onClick={() => void signOut()}>
+            退出登录
+          </Button>
+        ) : (
+          <span className="px-1 text-[11px] text-ink3">单用户模式，当前无需登录</span>
+        )}
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-> **状态提示：** 本文以 2026-12-12 的 `1.5.48` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
+> **状态提示：** 本文以 2026-12-12 的 `1.5.49` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
 
 # 功能总览（以实现为准）
 
@@ -13,7 +13,7 @@
 | 移动端对话壳 | `platform/PlatformShell.tsx` + `Composer.tsx` + `EmptyState.tsx` + `store/uiStore.ts` | 1.5.45：刷新始终回对话；顶栏只保留会话列表、标题/模型、上下文、新建和更多；网页/终端/交付收进底部工作台面板；移动输入区短占位并隐藏 VIM/推理强度；空态提供 2×2 真实快捷入口（代码、长程记忆、沙箱、检查点），全部可点且接真实动作 |
 | 原生/国产模型一键切换 | `providers/presets.py` + 设置→模型 | 18 个预设（5 家原生通道 + 9 家 OpenAI 兼容云 + Ollama/LM Studio/vLLM/Mock）；新增端点只要兼容 OpenAI 协议就无需写适配器，填 base_url + Key 后「拉取模型」自动列出真实 model id；`spark providers` 可列 |
 | 中英双语与构建门禁 | `web/src/i18n.ts` + `web/scripts/check-i18n.mjs` + `npm run build` | 构建门禁实测 1150 个 key 中英一一对齐；en 词典禁止中文；1076 个 `t()` 调用必须命中 key；JSX/字符串硬编码中文直接失败；provider/MCP/本地模型预设含英文展示字段；`tests/test_ui_i18n.py` 浏览器验证英文主界面/模型设置 0 中文 |
-| Web 组件层（1.5.48） | `Modal.tsx` + `CommandPalette.tsx` + `DiffView.tsx` + `Toast.tsx` + `icons.tsx` | 原生 `<dialog>` 统一 13 个弹层（top layer/焦点/Esc/嵌套）；`cmdk` 命令面板；`parse-diff` 解析 unified diff；`sonner` 通知（队列/暂停/aria-live）；`lucide-react` 通用图标，品牌 `IconSpark` 保留；`focusTrap.ts` 已删除 |
+| Web 组件层（1.5.49） | `Modal.tsx` + `CommandPalette.tsx` + `DiffView.tsx` + `Toast.tsx` + `icons.tsx` | 原生 `<dialog>` 统一 13 个弹层（top layer/焦点/Esc/嵌套）；`cmdk` 命令面板；`parse-diff` 解析 unified diff；`sonner` 通知（队列/暂停/aria-live）；`lucide-react` 通用图标，品牌 `IconSpark` 保留；`focusTrap.ts` 已删除 |
 | 内置本地模型目录 | `local_models.py` + 设置→模型→本地模型 | 5 个可一键下载的 GGUF：MiniCPM5-1B（轻量）、MiniCPM5-2B（平衡）、Qwen3.5-2B、Qwen3.5-4B（4B 稳定档）、BotPsy-0.8B（英文实验）；均校验精确体积、GGUF 文件头与 SHA256 sidecar，支持断点续传、ModelScope/HF 镜像与一键启用 |
 | Mock 展示模式与真实模式分离 | `providers/factory.py` + `/api/demo` + 设置→模型 | 只有显式选择 Mock 才是展示模式，回复由脚本生成并明确标注；真实模式缺 Key 返回 `UnavailableProvider` 并阻止回合，不生成假回答。设置页「进入/退出 Mock 展示模式」一键切换，进入前保存真实配置、退出原样恢复；缺 Key、模型未下载、连接失败按真实错误呈现 |
 | 成本与缓存面板 | `store.token_usage` + `GET /api/cost` + 设置→模型 | 每会话 token、cache hit、按模型成本、预算上限；未知价格显示 — |
