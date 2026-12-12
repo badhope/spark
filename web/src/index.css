@@ -1195,3 +1195,21 @@ body::after {
   background: rgb(0 0 0 / 0.45);
   backdrop-filter: blur(2px);
 }
+
+/* 通知层宿主：manual popover 用于在原生 <dialog> 之上显示 sonner；
+   popover 本身不拦截点击，只有 toast 卡片可交互。 */
+.spark-toast-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+}
+.spark-toast-layer [data-sonner-toaster] {
+  pointer-events: auto;
+}

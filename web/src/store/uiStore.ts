@@ -63,6 +63,7 @@ interface UiState {
   closeHelp: () => void
   setCheckpoints: (rows: CheckpointRow[]) => void
   setCpsBusy: (busy: boolean) => void
+  toastNonce: number
   pushToast: (key: TranslationKey, kind?: "error" | "success" | "info", message?: string) => void
   setLang: (lang: Lang) => void
   requestConfirm: (req: ConfirmRequest) => void
@@ -71,6 +72,7 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set, get) => ({
   theme: initTheme(),
+  toastNonce: 0,
   palette: getStoredPalette(),
   settingsOpen: false,
   // 对话是唯一默认首页。旧版本把 "profile" 写进 localStorage，
@@ -133,6 +135,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   setCpsBusy: (busy) => set({ cpsBusy: busy }),
 
   pushToast: (key, kind = "error", message) => {
+    set((s) => ({ toastNonce: s.toastNonce + 1 }))
     const text = message || t(key, get().lang)
     if (kind === "success") toast.success(text)
     else if (kind === "info") toast.info(text)

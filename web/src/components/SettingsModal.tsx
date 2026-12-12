@@ -20,7 +20,7 @@ import { IconBrain, IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
-import { useAuthStore } from "../store/authStore"
+import { getCachedConfig, setCachedConfig } from "../store/settingsCache"
 import { useUiStore, type SettingsTab } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
 import { notificationsEnabled, notificationPermission, requestNotificationPermission, setNotificationsEnabled } from "../notify"
@@ -106,13 +106,6 @@ function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "")
 }
 
-// 同一页面会话内复用上次配置：再次打开设置时先渲染真实面板，再后台刷新；
-// 避免每次重挂载都只剩一个 spinner 的空壳。
-let configCache: { owner: number; config: FullConfig } | null = null
-function configOwner(): number {
-  return useAuthStore.getState().user?.id ?? 0
-}
-
 const DEFAULT_MEMORY: NonNullable<FullConfig["memory"]> = {
   enabled: true,
   top_k: 6,
@@ -153,9 +146,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     }
   }, [settingsQuery, settingsGroups, activeGroup.key])
   const activeTabs = settingsGroups.find((group) => group.key === activeGroup.key)?.tabs ?? activeGroup.tabs
-  const [cfg, setCfg] = useState<FullConfig | null>(() =>
-    configCache && configCache.owner === configOwner() ? configCache.config : null,
-  )
+  const [cfg, setCfg] = useState<FullConfig | null>(() => getCachedConfig())
   // provider 的合法取值以后端 /api/providers/presets 为准；旧的前端清单只留文案映射。
   const [providerNames, setProviderNames] = useState<string[]>([])
   useEffect(() => {
@@ -318,7 +309,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     fetchConfig()
       .then((data) => {
         if (!dirtyRef.current.cfg) {
-          configCache = { owner: configOwner(), config: data }
+          setCachedConfig(data)
           setCfg(data)
         }
         savedBaseUrlRef.current = data.provider.base_url
@@ -422,7 +413,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       const data = await saveSettings(payload)
       // Re-base the form on what the backend actually stored, so masked echoes
       // and server-side normalisation are reflected without a reload.
-      configCache = { owner: configOwner(), config: data.config }
+      setCachedConfig(data.config)
       setCfg(data.config)
       setMemoryApiKey("")
       savedBaseUrlRef.current = data.config.provider.base_url

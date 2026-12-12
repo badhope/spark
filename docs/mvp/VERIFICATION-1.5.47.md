@@ -27,7 +27,7 @@
 - `web/src/components/CommandPalette.tsx`：改用 `cmdk@^1.1.1`。
 - `web/src/components/Toast.tsx` + `store/uiStore.ts`：改用 `sonner@^2.0.8`；删除 `toasts`/`dismissToast` 状态。
 - `web/src/components/icons.tsx`：`lucide-react@^0.545.0` 包装层，保留 `IconSpark`。
-- `web/src/components/SettingsModal.tsx`：配置缓存按 `useAuthStore` 用户 id 隔离。
+- `web/src/store/settingsCache.ts`：配置缓存按 `useAuthStore` 用户 id 隔离；App 启动后预取 `/api/config`，首次打开设置也先渲染真实面板。
 - A2A：`src/spark/a2a_server.py` 官方 SDK 适配层；`pyproject.toml` 增加 `a2a` optional extra。
 - 文档：`docs/roadmap/FRAMEWORK-REUSE-AUDIT-2026-12-12.md`、`docs/architecture/LAYERS.md`、`docs/architecture/MODULE_MAP.md`、`docs/architecture/LANGUAGE_MATRIX.md`、`docs/FEATURES.md` 同步；新增 `docs/roadmap/HARD-TODO/09-web-framework-and-openapi.md`。
 
@@ -54,11 +54,11 @@ PYTHONPATH=src python -m pytest -q tests/test_ui_a11y.py
 → 9 passed
 ```
 
-`sonner` 真实触发：设置 → 恢复默认界面 → 确认，`[data-sonner-toaster]` 出现，文案“界面已恢复默认”。
+`sonner` 真实触发：设置 → 恢复默认界面 → 确认，`[data-sonner-toaster]` 出现，文案“界面已恢复默认”。Toast 宿主使用 manual popover，已验证全屏设置 dialog 打开时仍显示在 top layer。
 
 包体：
 
-- 主包 `dist/assets/index-CDpaaO1_.js`：491.86 kB / **gzip 143.30 kB**（迁移前约 132.70 kB gzip）。
+- 主包 `dist/assets/index-CzqeA2_e.js`：492.58 kB / **gzip 143.61 kB**（迁移前约 132.70 kB gzip）。
 - `CommandPalette` 懒加载 chunk：58.02 kB / **gzip 19.95 kB**。
 - 增加主要是 `sonner` + `cmdk` 的运行时；命令面板只在打开时加载。
 

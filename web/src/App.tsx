@@ -19,6 +19,7 @@ import { activateModelProfile, listModelProfiles } from "./api"
 import { useIsMobile } from "./useIsMobile"
 import { PlatformShell } from "./platform/PlatformShell"
 import { useAuthStore } from "./store/authStore"
+import { prefetchSettingsConfig } from "./store/settingsCache"
 
 // Heavy, rarely-first-action surfaces are split out of the initial bundle:
 // Settings, palette and checkpoint/diff UIs stay out of the first-message path.
@@ -66,6 +67,11 @@ export default function App() {
         setLoginRequired(true)
       })
   }, [pairing, setAuth])
+
+  useEffect(() => {
+    if (!authChecked || pairing || loginRequired || isMember) return
+    prefetchSettingsConfig()
+  }, [authChecked, pairing, loginRequired, isMember])
 
   useEffect(() => {
     // A token in the URL is a one-shot legacy device handoff. Account login
