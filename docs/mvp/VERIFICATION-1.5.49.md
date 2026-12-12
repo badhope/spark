@@ -3,7 +3,7 @@
 日期：2026-12-12  
 版本：`1.5.49`  
 上一版：`1.5.48`（模型设置真实可切换）  
-状态：**已做完并上线**
+状态：**已做完并上线**（生产 `1.5.49`，2026-12-12 23:38 UTC+8 部署）
 
 ## 1. 这轮修了什么
 
@@ -84,7 +84,22 @@ PYTHONPATH=src python -m pytest -q \
 - `docs/mvp/screenshots/settings-mobile-1.5.49.png`：移动端设置。
 - `docs/mvp/screenshots/palette-preloaded-1.5.49.png`：预取后的命令面板。
 
-## 4. 没有冒充的部分
+## 4. 生产复验
+
+部署后用真实 Chromium 打开生产站并登录管理员（只读检查，不保存配置）：
+
+- `GET /api/status`：`version = 1.5.49`，模型仍为 `glm-5.3-flashx-DR`，未因部署改模型。
+- `?panel=files`：工作台可见，`role=tab` 数量为 **10**；前 5 个标签读出「文件 / 代码 / 变更 / 终端 / 网页」。
+- `?panel=settings&tab=model`：设置弹窗可见，显示「当前：真实模型模式」和真实模型档案；没有触发保存。
+- 首页、工作台、设置、命令面板四个入口各等待 1.6s，控制台 **0 个 error/warning**。
+
+生产截图：
+
+- `docs/mvp/screenshots/prod-home-1.5.49.png`
+- `docs/mvp/screenshots/prod-workbench-1.5.49.png`
+- `docs/mvp/screenshots/prod-settings-1.5.49.png`
+
+## 5. 没有冒充的部分
 
 以下动作仍未逐项执行，不能写成“全按钮通过”：
 
@@ -97,7 +112,7 @@ PYTHONPATH=src python -m pytest -q \
 
 这些属于破坏性或外部依赖动作，已在 `docs/mvp/UI-BUTTON-MATRIX-1.5.49.md` 列为未验。
 
-## 5. 发布
+## 6. 发布
 
 - 前端按 `1.5.49` 重新构建，`src/spark/web/dist` 与版本号一致。
 - 提交后通过 `scripts/deploy-ops.sh` 部署；生产 `/api/status` 的 `version` 必须为 `1.5.49`。
