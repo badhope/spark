@@ -726,3 +726,35 @@ def test_mobile_image_tool_card_keeps_preview_after_history_reload(tmp_path: Pat
                 context.close()
                 browser.close()
 
+
+
+def test_refresh_returns_to_chat_not_stale_profile(page) -> None:
+    """A stale `spark-page=profile` must not make settings the app home."""
+    page, _base = page
+    page.evaluate("localStorage.setItem('spark-page', 'profile')")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    assert page.locator("textarea").first.is_visible()
+    assert page.get_by_text("管理员 · 完整工作台").count() == 0
+
+
+def test_mobile_settings_tabs_and_theme_are_interactive(page) -> None:
+    """Settings must respond on a phone: switch tab and apply a theme."""
+    page, _base = page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    page.get_by_role("button", name="切换模型", exact=True).click()
+    dialog = page.get_by_role("dialog", name="设置")
+    dialog.wait_for(state="visible")
+    dialog.get_by_role("button", name="外观", exact=True).first.click()
+    page.wait_for_timeout(250)
+    dialog.get_by_role("button", name="深色", exact=True).first.click()
+    page.wait_for_timeout(350)
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    dialog.get_by_role("button", name="浅色", exact=True).first.click()
+    page.wait_for_timeout(350)
+    assert page.locator("html").get_attribute("data-theme") == "light"
+    page.get_by_role("dialog", name="设置").get_by_role("button", name="关闭", exact=True).first.click()
+    page.wait_for_timeout(250)
+    assert page.get_by_role("dialog", name="设置").count() == 0

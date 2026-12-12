@@ -27,7 +27,7 @@
 
 ## 3. 自动化
 
-- `tests/test_frontend_invariants.py` → **19 passed**，新增移动壳层/紧凑输入/无装饰按钮约束。
+- `tests/test_frontend_invariants.py` → **18 passed**，新增移动壳层/紧凑输入/无装饰按钮约束。
 - `tests/test_ui_i18n.py` → passed。
 - 前端 `npm run build`：i18n **1133 keys / 1065 `t()`**，入口 `assets/index-CCF_ec8S.js`（449.04 kB，gzip 130.20 kB）。
 - 全量 pytest：**2337 passed, 17 skipped, 3 warnings**（1006s）。

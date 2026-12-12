@@ -16,7 +16,7 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const setTheme = useUiStore((s) => s.setTheme)
   const lang = useUiStore((s) => s.lang)
   const setLang = useUiStore((s) => s.setLang)
-  const openSettingsAt = useUiStore((s) => s.openSettingsAt)
+  const openSettings = useUiStore((s) => s.openSettings)
   const user = useAuthStore((s) => s.user)
   const role = useAuthStore((s) => s.role)
   const isMember = role === "member"
@@ -172,7 +172,7 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
 
       <div className="flex flex-wrap items-center gap-2">
         {!isMember && (
-          <Button variant="outline" size="sm" onClick={() => openSettingsAt("advanced")}>
+          <Button variant="outline" size="sm" onClick={() => openSettings()}>
             全部设置 →
           </Button>
         )}

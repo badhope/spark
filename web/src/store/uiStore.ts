@@ -83,11 +83,10 @@ export const useUiStore = create<UiState>((set) => ({
   theme: initTheme(),
   palette: getStoredPalette(),
   settingsOpen: false,
+  // 对话是唯一默认首页。旧版本把 "profile" 写进 localStorage，
+  // 用户重开站点会直接落在“我的/设置”，误以为首页被换掉了。
   platformPage: (() => {
-    try {
-      const v = localStorage.getItem("spark-page")
-      if (v === "profile") return v as PlatformPage
-    } catch { /* ignore */ }
+    try { localStorage.removeItem("spark-page") } catch { /* ignore */ }
     return "chat" as PlatformPage
   })(),
   sidebarOpen: window.innerWidth >= 1024,
@@ -124,7 +123,8 @@ export const useUiStore = create<UiState>((set) => ({
   settingsTab: null,
   setSettingsTab: (tab) => set({ settingsTab: tab }),
   setPlatformPage: (page) => {
-    try { localStorage.setItem("spark-page", page) } catch { /* ignore */ }
+    // 页面是临时导航，不持久化；刷新后永远回到对话。
+    try { localStorage.removeItem("spark-page") } catch { /* ignore */ }
     set({ platformPage: page })
   },
 

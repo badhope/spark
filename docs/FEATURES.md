@@ -1,4 +1,4 @@
-> **状态提示：** 本文以 2026-12-12 的 `1.5.43` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
+> **状态提示：** 本文以 2026-12-12 的 `1.5.44` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
 
 # 功能总览（以实现为准）
 
@@ -10,7 +10,7 @@
 | 能力 | 实现落点 | 怎么用 |
 | --- | --- | --- |
 | 与模型对话（流式） | `providers/openai_compat.py` | Web / TUI / CLI 任一入口输入即可 |
-| 移动端对话壳 | `platform/PlatformShell.tsx` + `Composer.tsx` + `EmptyState.tsx` | 1.5.43：顶栏只保留会话列表、标题/模型、上下文、新建和更多；网页/终端/交付收进底部工作台面板；移动输入区短占位并隐藏 VIM/推理强度；空态无装饰按钮 |
+| 移动端对话壳 | `platform/PlatformShell.tsx` + `Composer.tsx` + `EmptyState.tsx` + `store/uiStore.ts` | 1.5.44：刷新始终回对话，不再被旧的 `spark-page=profile` 带到「我的」；顶栏只保留会话列表、标题/模型、上下文、新建和更多；网页/终端/交付收进底部工作台面板；移动输入区短占位并隐藏 VIM/推理强度；空态无装饰按钮 |
 | 原生/国产模型一键切换 | `providers/presets.py` + 设置→模型 | 18 个预设（5 家原生通道 + 9 家 OpenAI 兼容云 + Ollama/LM Studio/vLLM/Mock）；新增端点只要兼容 OpenAI 协议就无需写适配器，填 base_url + Key 后「拉取模型」自动列出真实 model id；`spark providers` 可列 |
 | 中英双语与构建门禁 | `web/src/i18n.ts` + `web/scripts/check-i18n.mjs` + `npm run build` | 构建门禁实测 773 个 key 中英一一对齐；en 词典禁止中文；721 个 `t()` 调用必须命中 key；JSX/字符串硬编码中文直接失败；provider/MCP/本地模型预设含英文展示字段；`tests/test_ui_i18n.py` 浏览器验证英文主界面/模型设置 0 中文 |
 | 内置本地模型目录 | `local_models.py` + 设置→模型→本地模型 | 5 个可一键下载的 GGUF：MiniCPM5-1B（轻量）、MiniCPM5-2B（平衡）、Qwen3.5-2B、Qwen3.5-4B（4B 稳定档）、BotPsy-0.8B（英文实验）；均校验精确体积、GGUF 文件头与 SHA256 sidecar，支持断点续传、ModelScope/HF 镜像与一键启用 |

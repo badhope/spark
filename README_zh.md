@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.43-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.5.44-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -168,7 +168,7 @@ Spark 1.5 比 1.4 MVP 覆盖更多能力，但不把未完成的集成写成既�
 - `1.5.x` — minor：账号、远程配对、图片生成/编辑、钥匙串托管密钥、模型预设与 LangGraph 控制流收口。
 - `2.0.0` — major：换一层或换一个产品面。
 
-规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/FEATURES.md`](docs/FEATURES.md)。验收见 [`docs/mvp/VERIFICATION-1.5.43.md`](docs/mvp/VERIFICATION-1.5.43.md)。
+规则见 [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) 与 [`docs/FEATURES.md`](docs/FEATURES.md)。验收见 [`docs/mvp/VERIFICATION-1.5.44.md`](docs/mvp/VERIFICATION-1.5.44.md)。
 
 ## 安全与许可证
 

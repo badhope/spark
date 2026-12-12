@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.44] - 2026-12-12
+
+### Fixed
+
+- 刷新或重新打开站点不再落回「我的/设置」：`platformPage` 不再读取旧的 `localStorage["spark-page"]`，对话是唯一默认首页；进入「我的」也不会再被持久化成下次启动页。
+- 手机「我的」页返回按钮显示可见的「← 对话」，不再只有一枚容易忽略的箭头。
+- 「我的 → 全部设置」改为打开常规「模型」页，不再直接落到「高级与诊断」；设置页内的「浅色/深色」文案与「我的」页统一。
+
+### Tests
+
+- 新增真实浏览器回归：预先写入 `spark-page=profile` 后刷新仍进入对话；手机设置在 390px 下可切换「外观」并实际切换明暗主题。
+- 定向：`tests/test_frontend_invariants.py` 18 passed；移动端 2 个新回归通过。
+- 全量：**2339 passed, 17 skipped**。
+
 ## [1.5.43] - 2026-12-12
 
 ### Changed
@@ -20,7 +34,7 @@
 ### Tests
 
 - 新增移动端前端不变量：更多面板入口、紧凑输入区、上下文百分比、空态无装饰按钮。
-- 定向：`tests/test_frontend_invariants.py` 19 passed；4 个真实浏览器移动用例 4 passed；`tests/test_ui_i18n.py` 通过；构建 i18n **1133 keys / 1065 `t()`**。
+- 定向：`tests/test_frontend_invariants.py` 18 passed；4 个真实浏览器移动用例 4 passed；`tests/test_ui_i18n.py` 通过；构建 i18n **1133 keys / 1065 `t()`**。
 - 全量：**2337 passed, 17 skipped**。
 
 ## [1.5.42] - 2026-12-12

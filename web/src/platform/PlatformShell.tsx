@@ -123,10 +123,11 @@ export const PlatformShell = memo(function PlatformShell({ mobile, recovering = 
               <button
                 type="button"
                 onClick={() => setPage("chat")}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[17px] text-ink2"
+                className="flex h-9 items-center gap-1 rounded-lg px-2 text-[13px] text-ink2 active:bg-selected"
                 aria-label="返回对话"
               >
-                ←
+                <span className="text-[17px] leading-none">←</span>
+                <span>对话</span>
               </button>
               <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
                 我的
