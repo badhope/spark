@@ -64,10 +64,17 @@ cd web && npm run build
 
 ## 5. 生产部署
 
-- Ops 作业：待填
-- 时间戳：待填
-- 生产 `/api/status`：待填
-- 生产手机截图：待填
+- Ops 作业：`1797046733575`
+- 时间戳：`20261212-113852`
+- 生产 `/api/status`：`version=1.5.45`、`model=glm-5.3-flashx-DR`、`model_status.ready=true`
+- 生产手机截图：`docs/mvp/screenshots/mobile-empty-actions-prod-1.5.45.png`
+
+生产登录态（`badhope`，390×844）实测：
+
+- 打开站点落在「新对话」，不是设置页。
+- 四枚快捷入口可见，2×2 排列，无横向溢出（`scrollWidth > innerWidth` 为 false）。
+- 「长程记忆」打开设置记忆页，「沙箱安全执行」打开权限/沙箱，「检查点回滚」打开检查点弹窗，「代码生成与重构」把提示词写入输入框。
+- 无 `pageerror`。
 
 ## 6. 全量测试
 
