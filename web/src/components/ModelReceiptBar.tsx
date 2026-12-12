@@ -10,7 +10,7 @@ import { IconClock } from "./icons"
  * latency, tokens and cost. It intentionally reads from status instead of each
  * chat bubble so a reload can still show the last durable call.
  */
-export const ModelReceiptBar = memo(function ModelReceiptBar() {
+export const ModelReceiptBar = memo(function ModelReceiptBar({ compact = false }: { compact?: boolean }) {
   const status = useSessionStore((s) => s.status)
   const lang = useUiStore((s) => s.lang)
   const runtime = status?.model_runtime
@@ -19,6 +19,8 @@ export const ModelReceiptBar = memo(function ModelReceiptBar() {
   const actual = receipt.actual_model || receipt.model || runtime.actual_model
   if (!actual) return null
   const fallbackFrom = receipt.fallback_from || runtime.fallback_from || ""
+  // 手机端模型名已在标题下方；直连回执只是开发信息，降级时才提示。
+  if (compact && !fallbackFrom) return null
   const latency = Number(receipt.latency_ms || 0)
   const tokens = Number(receipt.total_tokens || 0)
   const cost = typeof receipt.cost_usd === "number" ? receipt.cost_usd : null

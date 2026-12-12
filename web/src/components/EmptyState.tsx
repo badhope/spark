@@ -17,13 +17,6 @@ const memberSuggestions: Array<{ title: TranslationKey; desc: TranslationKey; pr
   { title: "empty.member.ideas", desc: "empty.member.ideasDesc", prompt: "empty.member.ideasPrompt" },
 ]
 
-const features: TranslationKey[] = [
-  "empty.feature.code",
-  "empty.feature.memory",
-  "empty.feature.sandbox",
-  "sidebar.checkpoint",
-]
-
 /**
  * 首屏空态。设计要点：
  * - 背景网格 + 顶部径向光晕，给平面一点空间纵深，而不是一块死黑。
@@ -49,7 +42,7 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
 
       <div className="anim-fade-up relative mx-auto w-full max-w-[560px] px-6 py-10">
         <div className="flex flex-col items-center text-center">
-          <div className="empty-orbit relative mb-8">
+          <div className="empty-orbit relative mb-6 sm:mb-8">
             <div
               aria-hidden
               className="absolute inset-0 -z-10 rounded-full blur-2xl"
@@ -59,7 +52,7 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
           </div>
 
           <h1
-            className="text-[28px] font-bold tracking-[-0.03em]"
+            className="text-[26px] font-bold tracking-[-0.03em] sm:text-[28px]"
             style={{
               background: "linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 55%, transparent))",
               WebkitBackgroundClip: "text",
@@ -74,7 +67,7 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
           </p>
         </div>
 
-        <div className="mt-9 flex flex-col gap-2">
+        <div className="mt-7 flex flex-col gap-2 sm:mt-9">
           {suggestions.map((s, i) => (
             <button
               key={s.title}
@@ -97,16 +90,6 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
           ))}
         </div>
 
-        {!isMember && <div className="mt-10 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
-          {features.map((f) => (
-            <span
-              key={f}
-              className="rounded-full border border-line bg-panel/60 px-2.5 py-1 text-[10.5px] text-ink3"
-            >
-              {t(f, lang)}
-            </span>
-          ))}
-        </div>}
       </div>
     </div>
   )

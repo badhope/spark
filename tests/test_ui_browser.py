@@ -452,9 +452,10 @@ def test_mobile_delivery_ledger_opens(page) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     page.reload(wait_until="domcontentloaded")
     page.wait_for_timeout(700)
-    button = page.get_by_role("button", name="交付账本").first
-    assert button.count() == 1
-    button.click()
+    page.get_by_role("button", name="更多工具", exact=True).click()
+    sheet = page.get_by_role("dialog", name="工作台")
+    sheet.wait_for(state="visible")
+    sheet.get_by_role("button").filter(has_text="交付账本").click()
     page.wait_for_timeout(500)
     panel = page.get_by_test_id("delivery-panel")
     assert panel.is_visible()
@@ -492,7 +493,8 @@ def test_mobile_task_detail_keeps_layout(page) -> None:
 
     page.reload(wait_until="domcontentloaded")
     page.wait_for_timeout(700)
-    page.get_by_role("button", name="交付账本").first.click()
+    page.get_by_role("button", name="更多工具", exact=True).click()
+    page.get_by_role("dialog", name="工作台").get_by_role("button").filter(has_text="交付账本").click()
     page.wait_for_timeout(400)
     panel = page.get_by_test_id("delivery-panel")
     task_row = panel.get_by_test_id("delivery-task-row").filter(has_text=long_title).first
@@ -627,7 +629,8 @@ def test_mobile_browser_auto_uses_mobile_viewport(tmp_path: Path) -> None:
             try:
                 page.goto(f"{base}/?onboarding=skip", wait_until="domcontentloaded")
                 page.wait_for_timeout(500)
-                page.locator('button[aria-label="网页"]').first.click()
+                page.get_by_role("button", name="更多工具", exact=True).click()
+                page.get_by_role("dialog", name="工作台").get_by_role("button").filter(has_text="网页").click()
                 page.wait_for_timeout(1600)
                 toggle = page.get_by_test_id("browser-viewport-toggle")
                 assert toggle.inner_text() == "桌面视图"

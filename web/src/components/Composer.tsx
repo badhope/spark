@@ -42,7 +42,7 @@ function fuzzyScore(name: string, query: string): number {
   return Math.max(1, 40 - gaps)
 }
 
-export const Composer = memo(function Composer() {
+export const Composer = memo(function Composer({ compact = false }: { compact?: boolean }) {
   const input = useChatStore((s) => s.input)
   const streaming = useChatStore((s) => s.streaming)
   const setInput = useChatStore((s) => s.setInput)
@@ -732,10 +732,17 @@ export const Composer = memo(function Composer() {
             onPaste={onPaste}
             placeholder={
               streaming
-                ? t("composer.placeholderStreaming", lang)
-                : t(isMember ? "composer.memberPlaceholder" : "composer.placeholder", lang)
+                ? t(compact ? "composer.mobilePlaceholderStreaming" : "composer.placeholderStreaming", lang)
+                : t(
+                    isMember
+                      ? "composer.memberPlaceholder"
+                      : compact
+                        ? "composer.mobilePlaceholder"
+                        : "composer.placeholder",
+                    lang,
+                  )
             }
-            className="block max-h-[200px] min-h-[4rem] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14.5px] leading-relaxed outline-none placeholder:text-ink3 sm:min-h-0"
+            className="block max-h-[200px] min-h-[3.6rem] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-[14.5px] leading-relaxed outline-none placeholder:text-ink3 sm:min-h-0"
           />
           <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
             <div className="composer-toolbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pr-2 [&>*]:shrink-0">
@@ -785,9 +792,9 @@ export const Composer = memo(function Composer() {
                 <IconGlobe size={14} />
                 <span className="hidden sm:inline">{t("composer.webSearch", lang)}</span>
               </button>}
-              {!isMember && <EffortPicker />}
+              {!isMember && !compact && <EffortPicker />}
               {!isMember && <ApprovalModePicker />}
-              <button
+              {!compact && <button
                 type="button"
                 title={vimEnabled ? t("composer.vimOn", lang) : t("composer.vimOff", lang)}
                 aria-label={vimEnabled ? t("composer.vimOn", lang) : t("composer.vimOff", lang)}
@@ -809,7 +816,7 @@ export const Composer = memo(function Composer() {
               >
                 <span className="font-mono">VIM</span>
                 {vimEnabled && <span className="rounded bg-panel px-1 font-mono text-[9px]">{vimMode === "normal" ? "N" : "I"}</span>}
-              </button>
+              </button>}
               {model && (isMember ? (
                 <span className="ml-1 hidden max-w-[10rem] truncate rounded-md bg-hover px-2 py-1 text-[11px] font-medium text-ink2 sm:inline-flex">
                   {modelLabel}

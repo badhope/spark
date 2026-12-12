@@ -188,7 +188,10 @@ def test_header_menu_and_mobile_web_entry(ui) -> None:
         "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
     )
     assert not overflow
-    page.get_by_role("button", name="网页", exact=True).first.click()
+    page.get_by_role("button", name="更多工具", exact=True).click()
+    sheet = page.get_by_role("dialog", name="工作台")
+    sheet.wait_for(state="visible")
+    sheet.get_by_role("button").filter(has_text="网页").click()
     page.wait_for_timeout(450)
     assert page.get_by_text("网页", exact=True).first.is_visible()
     assert page.locator('input[placeholder*="输入网址"]').is_visible()

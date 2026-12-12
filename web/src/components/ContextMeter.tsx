@@ -38,7 +38,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** 上下文用量环（顶部）；点击打开本轮请求的预算与分段明细。 */
-export const ContextMeter = memo(function ContextMeter() {
+export const ContextMeter = memo(function ContextMeter({ compact = false }: { compact?: boolean }) {
   const context = useSessionStore((s) => s.status?.context)
   const show = useSessionStore((s) => s.status?.display?.show_context ?? true)
   const lang = useUiStore((s) => s.lang)
@@ -96,7 +96,10 @@ export const ContextMeter = memo(function ContextMeter() {
         aria-label={title}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="group flex items-center gap-1.5 rounded-full px-1.5 py-1 transition-colors hover:bg-hover"
+        className={cls(
+          "group flex items-center gap-1.5 rounded-full py-1 transition-colors hover:bg-hover",
+          compact ? "px-0.5" : "px-1.5",
+        )}
       >
         <span className="relative flex h-5.5 w-5.5 items-center justify-center">
           <svg width="22" height="22" viewBox="0 0 24 24" className="-rotate-90">
@@ -115,7 +118,7 @@ export const ContextMeter = memo(function ContextMeter() {
             />
           </svg>
         </span>
-        <span className={cls("font-mono text-[11px] tabular-nums", danger ? "text-err" : warn ? "text-warn" : "text-ink2")}>
+        <span className={cls("font-mono tabular-nums", compact ? "text-[10px]" : "text-[11px]", danger ? "text-err" : warn ? "text-warn" : "text-ink2")}>
           {pct}%
         </span>
       </button>

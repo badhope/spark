@@ -179,3 +179,32 @@ def test_document_language_follows_the_ui_language() -> None:
     assert 'setAttribute("lang"' in main
     store = _read("store/uiStore.ts")
     assert 'setAttribute("lang"' in store
+
+
+def test_mobile_shell_uses_reachable_more_sheet() -> None:
+    """Mobile keeps one visible More entry; web/terminal/delivery live in it."""
+    src = _read("platform/PlatformShell.tsx")
+    assert "MobileToolsSheet" in src
+    assert 'aria-label="更多工具"' in src
+    assert "<ContextMeter compact />" in src
+    assert "<Composer compact />" in src
+    assert "<ModelReceiptBar compact />" in src
+    for tab in ('"browser"', '"terminal"', '"delivery"'):
+        assert tab in src, f"missing mobile workbench tab {tab}"
+    assert "全屏打开，可随时返回" in src
+
+
+def test_composer_mobile_hides_desktop_only_controls() -> None:
+    """VIM/effort stay desktop-only on compact composer; mobile placeholder is short."""
+    src = _read("components/Composer.tsx")
+    assert "{!isMember && !compact && <EffortPicker />}" in src
+    assert "{!compact && <button" in src
+    assert "composer.mobilePlaceholder" in src
+    assert "composer.mobilePlaceholderStreaming" in src
+
+
+def test_empty_state_has_no_decorative_pill_buttons() -> None:
+    """Capability pills looked tappable but were plain spans; keep only real suggestion buttons."""
+    src = _read("components/EmptyState.tsx")
+    assert "empty.feature" not in src
+    assert "features.map" not in src
