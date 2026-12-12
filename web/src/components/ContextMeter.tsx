@@ -1,6 +1,7 @@
-import { memo, useEffect, useState } from "react"
+import { memo, useState } from "react"
 import { Badge, Button, IconButton, cls } from "./ui"
 import { IconSettings, IconX } from "./icons"
+import { Modal } from "./Modal"
 import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
@@ -44,15 +45,6 @@ export const ContextMeter = memo(function ContextMeter({ compact = false }: { co
   const lang = useUiStore((s) => s.lang)
   const openSettingsAt = useUiStore((s) => s.openSettingsAt)
   const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [open])
 
   if (!show || !context) return null
 
@@ -123,19 +115,13 @@ export const ContextMeter = memo(function ContextMeter({ compact = false }: { co
         </span>
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("context.detailTitle", lang)}
-            data-testid="context-detail"
-            className="surface anim-fade-up max-h-[86vh] w-full max-w-md overflow-y-auto p-4"
-            onClick={(event) => event.stopPropagation()}
-          >
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        label={t("context.detailTitle", lang)}
+        panelClassName="surface anim-fade-up max-h-[86vh] w-full max-w-md overflow-y-auto p-4"
+      >
+        <div data-testid="context-detail">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -221,9 +207,8 @@ export const ContextMeter = memo(function ContextMeter({ compact = false }: { co
                 {t("context.settings", lang)}
               </Button>
             </div>
-          </div>
         </div>
-      )}
+      </Modal>
     </>
   )
 })

@@ -1,9 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { Command } from "cmdk"
 import { downloadShareHtml, downloadTranscript } from "../sessionExport"
 import { useUiStore } from "../store/uiStore"
 import { useSessionStore } from "../store/sessionStore"
 import { t } from "../i18n"
 import { cls, Kbd } from "./ui"
+import { Modal } from "./Modal"
 import {
   IconCheck,
   IconCommand,
@@ -46,27 +48,11 @@ export const CommandPalette = memo(function CommandPalette() {
   const status = useSessionStore((s) => s.status)
 
   const [query, setQuery] = useState("")
-  const [sel, setSel] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (open) {
-      setQuery("")
-      setSel(0)
-      window.setTimeout(() => inputRef.current?.focus(), 30)
-    }
+    if (open) setQuery("")
   }, [open])
-
-  // 面板内的快捷键（Ctrl+K 的全局开关在 App.tsx：本组件仅在打开时挂载，
-  // 把"打开自己"的快捷键放在这里会导致它永远无法被触发）
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [open, setOpen])
 
   const commands = useMemo<Cmd[]>(() => {
     const themeOrder: Theme[] = ["light", "dark", "system"]
@@ -216,79 +202,64 @@ export const CommandPalette = memo(function CommandPalette() {
     return [...base, ...sessionCmds]
   }, [theme, lang, sessions, status, handleNewSession, handleSwitch, setOpen, openSettings, openCheckpoints, openWorkbench, setTheme, setLang])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return commands
-    return commands.filter((c) => (c.title + c.group + (c.hint ?? "")).toLowerCase().includes(q))
-  }, [commands, query])
 
-  useEffect(() => {
-    setSel(0)
-  }, [query])
-
-  if (!open) return null
+  const groups = useMemo(() => {
+    const map = new Map<string, Cmd[]>()
+    for (const command of commands) {
+      const rows = map.get(command.group) ?? []
+      rows.push(command)
+      map.set(command.group, rows)
+    }
+    return [...map.entries()]
+  }, [commands])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 pt-[12vh] backdrop-blur-[2px]" onClick={() => setOpen(false)}>
-      <div
-        className="anim-fade-up w-[min(92vw,560px)] overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("palette.title", lang)}
-      >
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      label={t("palette.title", lang)}
+      placement="top"
+      initialFocusRef={inputRef}
+      panelClassName="w-[min(92vw,560px)] overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]"
+    >
+      <Command label={t("palette.title", lang)} shouldFilter loop className="flex max-h-[min(70vh,560px)] flex-col">
         <div className="flex items-center gap-2 border-b border-line px-4">
           <IconCommand size={15} className="text-ink3" />
-          <input
+          <Command.Input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault()
-                setSel((s) => Math.min(s + 1, filtered.length - 1))
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault()
-                setSel((s) => Math.max(s - 1, 0))
-              } else if (e.key === "Enter") {
-                e.preventDefault()
-                const c = filtered[sel]
-                if (c) c.run()
-              }
-            }}
+            onValueChange={setQuery}
             placeholder={t("palette.searchPh", lang)}
             className="h-12 w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-ink3"
           />
           <Kbd>esc</Kbd>
         </div>
-        <div className="max-h-[52vh] overflow-y-auto py-2">
-          {filtered.length === 0 && <p className="px-4 py-8 text-center text-sm text-ink3">{t("palette.noMatch", lang)}</p>}
-          {filtered.map((c, i) => {
-            const showGroup = i === 0 || filtered[i - 1].group !== c.group
-            return (
-              <div key={c.id}>
-                {showGroup && <div className="px-4 pt-2 pb-1 text-[10.5px] font-semibold tracking-wider text-ink3 uppercase">{c.group}</div>}
-                <button
-                  type="button"
-                  onMouseEnter={() => setSel(i)}
-                  onClick={c.run}
+        <Command.List className="min-h-0 flex-1 overflow-y-auto py-2">
+          <Command.Empty className="px-4 py-8 text-center text-sm text-ink3">{t("palette.noMatch", lang)}</Command.Empty>
+          {groups.map(([group, rows]) => (
+            <Command.Group key={group} heading={group} className="[&_[cmdk-group-heading]]:px-4 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[10.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-ink3 [&_[cmdk-group-heading]]:uppercase">
+              {rows.map((command) => (
+                <Command.Item
+                  key={command.id}
+                  value={`${command.title} ${command.group} ${command.hint ?? ""}`}
+                  onSelect={command.run}
                   className={cls(
-                    "flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors",
-                    sel === i ? "bg-hover text-ink" : "text-ink2",
+                    "group flex cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-ink2 transition-colors",
+                    "data-[selected=true]:bg-hover data-[selected=true]:text-ink",
                   )}
                 >
-                  <span className={cls("flex h-7 w-7 items-center justify-center rounded-lg", sel === i ? "bg-accent-soft text-accent" : "bg-hover text-ink3")}>
-                    {c.icon}
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-hover text-ink3 group-data-[selected=true]:bg-accent-soft group-data-[selected=true]:text-accent">
+                    {command.icon}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{c.title}</span>
-                  {c.hint && <span className="shrink-0 font-mono text-[10.5px] text-ink3">{c.hint}</span>}
-                  {sel === i && <IconCheck size={13} className="shrink-0 text-accent" />}
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    </div>
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{command.title}</span>
+                  {command.hint && <span className="shrink-0 font-mono text-[10.5px] text-ink3">{command.hint}</span>}
+                  <IconCheck size={13} className="shrink-0 text-accent opacity-0 group-data-[selected=true]:opacity-100" />
+                </Command.Item>
+              ))}
+            </Command.Group>
+          ))}
+        </Command.List>
+      </Command>
+    </Modal>
   )
 })

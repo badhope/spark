@@ -3,6 +3,7 @@ import { useSessionStore } from "../store/sessionStore"
 import { useUiStore } from "../store/uiStore"
 import { Button, cls } from "./ui"
 import { IconInfo } from "./icons"
+import { Modal } from "./Modal"
 import { t } from "../i18n"
 
 /**
@@ -24,8 +25,6 @@ export const QuestionCard = memo(function QuestionCard() {
     if (question) window.setTimeout(() => inputRef.current?.focus(), 50)
   }, [question])
 
-  if (!question) return null
-
   async function submit(answer: string) {
     if (!answer.trim() || busy) return
     setBusy(true)
@@ -37,13 +36,17 @@ export const QuestionCard = memo(function QuestionCard() {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 backdrop-blur-[2px] sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("question.title", lang)}
+    <Modal
+      open={Boolean(question)}
+      onClose={() => undefined}
+      label={t("question.title", lang)}
+      initialFocusRef={inputRef}
+      closeOnBackdrop={false}
+      closeOnEscape={false}
+      panelClassName="anim-fade-up w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]"
     >
-      <div className="anim-fade-up w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]">
+      {question && (
+        <>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-info/15 text-info">
             <IconInfo size={14} />
@@ -91,7 +94,8 @@ export const QuestionCard = memo(function QuestionCard() {
             {t("question.send", lang)}
           </Button>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   )
 })

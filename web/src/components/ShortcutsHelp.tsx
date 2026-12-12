@@ -1,6 +1,7 @@
-import { memo, useEffect, useMemo } from "react"
+import { memo, useMemo } from "react"
 import { IconButton } from "./ui"
 import { IconCommand, IconX } from "./icons"
+import { Modal } from "./Modal"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
 import { bindingSignature, loadBindings, type ShortcutAction } from "../shortcuts"
@@ -42,28 +43,15 @@ export const ShortcutsHelp = memo(function ShortcutsHelp() {
   // this panel stayed mounted.
   const bindings = useMemo(() => (open ? loadBindings() : null), [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [open, close])
-
-  if (!open) return null
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
-      onClick={close}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("help.title", lang)}
+    <Modal
+      open={open}
+      onClose={close}
+      label={t("help.title", lang)}
+      panelClassName="anim-fade flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
     >
-      <div
-        className="anim-fade flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+      {open && (
+        <>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <IconCommand size={15} className="text-accent" />
           <span className="text-sm font-semibold text-ink">{t("help.title", lang)}</span>
@@ -115,7 +103,8 @@ export const ShortcutsHelp = memo(function ShortcutsHelp() {
           </table>
         </div>
         <div className="border-t border-line px-4 py-2 text-[11px] text-ink3">{t("help.footer", lang)}</div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   )
 })

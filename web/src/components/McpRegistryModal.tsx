@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from "react"
 import { searchMcpRegistry, type McpRegistryItem } from "../api"
 import { Badge, Button, IconButton, Spinner, cls } from "./ui"
 import { IconGlobe, IconSearch, IconX } from "./icons"
+import { Modal } from "./Modal"
 import { t } from "../i18n"
 import { useUiStore } from "../store/uiStore"
 
@@ -50,19 +51,6 @@ export const McpRegistryModal = memo(function McpRegistryModal({ onClose, onPick
     void runSearch("", false)
   }, [])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return
-      // Capture phase: the settings drawer also listens for Escape on window.
-      // Without stopping it here, one Escape closes the registry and the
-      // drawer behind it, losing the user's unsaved MCP edits.
-      e.preventDefault()
-      e.stopPropagation()
-      onClose()
-    }
-    window.addEventListener("keydown", onKey, true)
-    return () => window.removeEventListener("keydown", onKey, true)
-  }, [onClose])
 
   function submit() {
     setApplied(query)
@@ -70,14 +58,13 @@ export const McpRegistryModal = memo(function McpRegistryModal({ onClose, onPick
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        className="anim-fade flex h-[min(84vh,640px)] w-[min(96vw,760px)] flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("mcpRegistry.title", lang)}
-      >
+    <Modal
+      open
+      onClose={onClose}
+      label={t("mcpRegistry.title", lang)}
+      panelClassName="anim-fade flex h-[min(84vh,640px)] w-[min(96vw,760px)] flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
+    >
+      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <IconGlobe size={15} className="text-accent" />
           <span className="text-sm font-semibold text-ink">{t("mcpRegistry.title", lang)}</span>
@@ -172,6 +159,6 @@ export const McpRegistryModal = memo(function McpRegistryModal({ onClose, onPick
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   )
 })

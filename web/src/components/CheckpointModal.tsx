@@ -10,6 +10,7 @@ import {
 } from "../api"
 import { Button, cls, IconButton, Spinner } from "./ui"
 import { IconClock, IconHistory, IconRefresh, IconSearch, IconX } from "./icons"
+import { Modal } from "./Modal"
 import { historyToItems } from "../store/chatStore"
 import { t, type Lang } from "../i18n"
 
@@ -59,14 +60,6 @@ export const CheckpointModal = memo(function CheckpointModal() {
     if (open) load()
   }, [open, load])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [open, close])
 
   function applyHistory(data: { status: unknown; messages: never[] }) {
     const items = historyToItems(data.messages)
@@ -123,14 +116,13 @@ export const CheckpointModal = memo(function CheckpointModal() {
     ? messages.filter((m) => `${m.role} ${m.name || ""} ${m.preview || ""}`.toLowerCase().includes(q))
     : messages
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={close}>
-      <aside
-        className="anim-fade flex h-[min(84vh,640px)] w-[min(94vw,600px)] flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("sidebar.checkpoint", lang)}
-      >
+    <Modal
+      open={open}
+      onClose={close}
+      label={t("sidebar.checkpoint", lang)}
+      panelClassName="anim-fade flex h-[min(84vh,640px)] w-[min(94vw,600px)] flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
+    >
+      <aside className="flex h-full min-h-0 w-full flex-col overflow-hidden">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <IconHistory size={16} className="text-ink2" />
           <span className="text-sm font-semibold text-ink">{t("sidebar.checkpoint", lang)}</span>
@@ -262,6 +254,6 @@ export const CheckpointModal = memo(function CheckpointModal() {
           )}
         </div>
       </aside>
-    </div>
+    </Modal>
   )
 })

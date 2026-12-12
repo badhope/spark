@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.46-ff7a1a?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.5.47-ff7a1a?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.11.5%2B-3776ab?style=flat-square" alt="python">
   <img src="https://img.shields.io/badge/license-Noncommercial-17130f?style=flat-square" alt="license">
 </p>
@@ -168,7 +168,7 @@ Spark 1.5 is broader than the 1.4 MVP, but it does not claim every integration i
 - `1.5.x` — minor: accounts, remote pairing, image generation/editing, keyring-managed keys, model presets and the LangGraph control-flow consolidation.
 - `2.0.0` — major: replace a layer or a product surface.
 
-See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/FEATURES.md`](docs/FEATURES.md). Verification: [`docs/mvp/VERIFICATION-1.5.46.md`](docs/mvp/VERIFICATION-1.5.46.md).
+See [`docs/rebuild/VERSIONING.md`](docs/rebuild/VERSIONING.md) and [`docs/FEATURES.md`](docs/FEATURES.md). Verification: [`docs/mvp/VERIFICATION-1.5.47.md`](docs/mvp/VERIFICATION-1.5.47.md).
 
 ## Safety and license
 

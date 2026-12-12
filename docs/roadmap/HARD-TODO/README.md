@@ -14,6 +14,7 @@
 | 6 | [Team Canvas](06-team-canvas.md) | 多专家可视化编排、handoff、预算、失败恢复，是产品形态决策 | 团队运行时稳定 + 产品交互设计 | 只读执行图 + 手动重跑单节点，不做全自动画布 | P2 |
 | 7 | [企业多人协作](07-enterprise-collaboration.md) | 共享会话、评论、任务分派、组织权限、计费，属于 B2B 产品 | 多租户控制面 + 组织模型 + 运营规则 | 共享只读会话 + 评论 + 任务分派 | P2 |
 | 8 | [Windows/macOS 强隔离](08-windows-macos-sandbox.md) | 各平台内核机制不同，做不到就只能如实降级 | 平台专项工程 + 负向安全测试 | Windows 受限令牌/ACL；macOS Seatbelt 网络+文件边界 | P1 |
+| 9 | [Web 框架与 OpenAPI 生成客户端](09-web-framework-and-openapi.md) | 手写 HTTP/SSE/PTY/鉴权与 60+ 前端端点绑定；换 ASGI 或生成客户端都要保住远程、CSRF、配对、部署 | 完整 OpenAPI 合同 + 真实远程/PTY/SSE 回归 + 可回退双栈 | GET 走 ASGI + 生成只读客户端；POST/SSE 后迁 | P1 |
 
 > **2026-12-12 部分进展**：第 2 项里的“工具级配额”已落地为 MCP 每分钟调用上限 + 连续失败熔断 + 冷却（`src/spark/tools/mcp_bridge.py`、设置页 MCP 卡片）；OAuth、远程 MCP 网关与撤销治理仍未做，条目保持 P0。
 >

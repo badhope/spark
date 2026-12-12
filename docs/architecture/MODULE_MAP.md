@@ -85,10 +85,10 @@
 | 当前落点 | 规模 | 职责 | 重建动作 |
 |---|---:|---|---|
 | `web/src/platform/` | 约 2,000 | 对话壳、会话侧栏、我的/设备 | 保留对话优先 IA；删除旧 MobileShell |
-| `web/src/components/` | 约 12,000 | 聊天、审批、设置、工作台、终端、图 | 按域拆；Dialog/Menu/Tabs 用 Radix；命令面板用 cmdk；toast 用 sonner |
-| `web/src/components/SettingsModal.tsx` | 2,649 | 16 个设置页混在一个文件 | 拆 `settings/{model,agent,security,display,memory,mcp,skills,...}`；表单用 RHF+zod |
-| `web/src/i18n.ts` | 2,360 | 自写双语字典 + 校验 | 换 i18next + 分命名空间 JSON；保留构建期 key 检查 |
-| `web/src/components/icons.tsx` | 约 1,000 | 手绘图标集 | 换 lucide-react；只保留品牌图标 |
+| `web/src/components/` | 约 12,000 | 聊天、审批、设置、工作台、终端、图 | Dialog 用原生 `<dialog>`（嵌套复杂时再引 Radix）；命令面板用 cmdk；toast 用 sonner；其余按域继续拆 |
+| `web/src/components/SettingsModal.tsx` | 2,600+ | 16 个设置页混在一个文件 | 先按 tab 缓存/懒加载；后续拆 `settings/{model,agent,security,display,memory,mcp,skills,...}`；表单保留受控组件 |
+| `web/src/i18n.ts` | 2,360 | 自写双语字典 + 校验 | 保留静态词典与构建期 key 检查；不为少量文案引入运行时 i18n 框架 |
+| `web/src/components/icons.tsx` | 约 100 | lucide 包装 + 品牌图标 | 通用图标用 lucide-react；只保留 `IconSpark` 品牌渐变 |
 | `web/src/store/` | 约 3,000 | Zustand 会话/运行时/UI | 保留 Zustand；非流式服务端状态可接 TanStack Query |
 | `web/src/index.css` | 1,159 | 设计令牌/工具类 | 保留 Tailwind 令牌；组件样式下沉到组件 |
 

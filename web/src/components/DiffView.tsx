@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react"
+import parseUnifiedDiff from "parse-diff"
 import { cls } from "./ui"
 import { useUiStore } from "../store/uiStore"
 import { t } from "../i18n"
@@ -10,63 +11,25 @@ interface DiffLine {
   text: string
 }
 
-/** 解析 unified diff 文本为渲染行（标准 git diff 输出格式）。 */
+/** 解析 unified diff 文本为渲染行；文件/块/行号交给 parse-diff。 */
 function parseDiff(raw: string): DiffLine[] {
-  const lines = raw.split("\n")
   const out: DiffLine[] = []
-  let oldBase = 0
-  let newBase = 0
-  let oldLine = 0
-  let newLine = 0
-  let currentFile = ""
-
-  // `--- a/x` / `+++ b/x` 两行指的是同一个文件，只该显示一次文件名。
-  // 早期把这两行原样当标题渲染，且对 `+++ b/x` 套用了 `b/` 后缀裁剪，
-  // 结果界面上出现一行 `--- a/x` 加一行孤零零的 `+++`。
-  const pushFile = (path: string) => {
-    if (!path || path === "/dev/null") return
-    if (currentFile === path) return
-    currentFile = path
-    out.push({ type: "file", text: path })
-  }
-
-  for (const line of lines) {
-    if (line.startsWith("diff --git ")) {
-      const m = line.match(/^diff --git a\/(.+?) b\//)
-      pushFile(m ? m[1] : line.slice("diff --git ".length))
-      continue
+  for (const file of parseUnifiedDiff(raw)) {
+    const path = (file.to || file.from || "").replace(/^[ab]\//, "")
+    if (path && path !== "/dev/null") out.push({ type: "file", text: path })
+    if (file.index?.length) out.push({ type: "header", text: `index ${file.index.join(" ")}` })
+    for (const chunk of file.chunks) {
+      out.push({ type: "hunk", text: chunk.content.trimEnd() })
+      for (const change of chunk.changes) {
+        if (change.type === "add") {
+          out.push({ type: "add", newNo: change.ln, text: change.content.slice(1) })
+        } else if (change.type === "del") {
+          out.push({ type: "remove", oldNo: change.ln, text: change.content.slice(1) })
+        } else {
+          out.push({ type: "context", oldNo: change.ln1, newNo: change.ln2, text: change.content.slice(1) })
+        }
+      }
     }
-    if (line.startsWith("index ") || line.startsWith("new file mode") || line.startsWith("deleted file mode")) {
-      out.push({ type: "header", text: line })
-      continue
-    }
-    if (line.startsWith("--- ") || line.startsWith("+++ ")) {
-      const raw_path = line.slice(4).trim()
-      pushFile(raw_path.replace(/^[ab]\//, ""))
-      continue
-    }
-    if (line.startsWith("@@")) {
-      const m = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/)
-      oldBase = m ? Number(m[1]) : oldBase
-      newBase = m ? Number(m[2]) : newBase
-      oldLine = oldBase
-      newLine = newBase
-      out.push({ type: "hunk", text: line })
-      continue
-    }
-    if (line.startsWith("+")) {
-      out.push({ type: "add", newNo: newLine, text: line.slice(1) })
-      newLine += 1
-      continue
-    }
-    if (line.startsWith("-")) {
-      out.push({ type: "remove", oldNo: oldLine, text: line.slice(1) })
-      oldLine += 1
-      continue
-    }
-    out.push({ type: "context", oldNo: oldLine, newNo: newLine, text: line })
-    oldLine += 1
-    newLine += 1
   }
   return out
 }

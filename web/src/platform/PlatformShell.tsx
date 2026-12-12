@@ -15,6 +15,7 @@ import { ModelReceiptBar } from "../components/ModelReceiptBar"
 import { RightPanel } from "../components/RightPanel"
 import DeliveryPanel from "../components/DeliveryPanel"
 import { Spinner } from "../components/ui"
+import { Modal } from "../components/Modal"
 import { IconArchive, IconChevronDown, IconChevronRight, IconGlobe, IconMenu, IconMore, IconPlus, IconStop, IconTerminal, IconX } from "../components/icons"
 import { ProfilePage } from "./ProfilePage"
 import { ConversationSidebar } from "./ConversationSidebar"
@@ -370,69 +371,52 @@ function MobileToolsSheet({
   onClose: () => void
   onOpen: (tab: MobileWorkbenchTab) => void
 }) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
-    }
-    document.addEventListener("keydown", onKey)
-    return () => document.removeEventListener("keydown", onKey)
-  }, [open, onClose])
-
-  if (!open) return null
   const items: Array<{ tab: MobileWorkbenchTab; label: string; hint: string; icon: React.ReactNode }> = [
     { tab: "browser", label: "网页", hint: "内置浏览器，打开网页和截图", icon: <IconGlobe size={18} /> },
     { tab: "terminal", label: "终端", hint: "在沙箱里执行命令", icon: <IconTerminal size={18} /> },
     { tab: "delivery", label: "交付账本", hint: "查看任务产物与验收", icon: <IconArchive size={18} /> },
   ]
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-end bg-black/40 backdrop-blur-[2px]"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
+    <Modal
+      open={open}
+      onClose={onClose}
+      label="工作台"
+      placement="bottom"
+      className="z-[70]"
+      panelClassName="anim-fade-up w-full rounded-t-[22px] border-t border-line bg-panel px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-20px_60px_rgba(0,0,0,.18)]"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="工作台"
-        className="anim-fade-up w-full rounded-t-[22px] border-t border-line bg-panel px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-20px_60px_rgba(0,0,0,.18)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line2" />
-        <div className="flex items-center justify-between px-1 pb-2">
-          <p className="text-[14px] font-semibold text-ink">工作台</p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink3 active:bg-selected"
-            aria-label="关闭工作台"
-          >
-            <IconX size={16} />
-          </button>
-        </div>
-        <div className="flex flex-col gap-1">
-          {items.map((item) => (
-            <button
-              key={item.tab}
-              type="button"
-              onClick={() => onOpen(item.tab)}
-              className="flex min-h-[3.4rem] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors active:bg-selected"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
-                {item.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-medium text-ink">{item.label}</span>
-                <span className="mt-0.5 block text-[10.5px] text-ink3">{item.hint}</span>
-              </span>
-              <IconChevronRight size={14} className="shrink-0 text-ink3" />
-            </button>
-          ))}
-        </div>
-        <p className="px-2 pt-2 text-[10px] leading-relaxed text-ink3">全屏打开，可随时返回</p>
+      <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line2" />
+      <div className="flex items-center justify-between px-1 pb-2">
+        <p className="text-[14px] font-semibold text-ink">工作台</p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink3 active:bg-selected"
+          aria-label="关闭工作台"
+        >
+          <IconX size={16} />
+        </button>
       </div>
-    </div>
+      <div className="flex flex-col gap-1">
+        {items.map((item) => (
+          <button
+            key={item.tab}
+            type="button"
+            onClick={() => onOpen(item.tab)}
+            className="flex min-h-[3.4rem] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors active:bg-selected"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+              {item.icon}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-medium text-ink">{item.label}</span>
+              <span className="mt-0.5 block text-[10.5px] text-ink3">{item.hint}</span>
+            </span>
+            <IconChevronRight size={14} className="shrink-0 text-ink3" />
+          </button>
+        ))}
+      </div>
+      <p className="px-2 pt-2 text-[10px] leading-relaxed text-ink3">全屏打开，可随时返回</p>
+    </Modal>
   )
 }

@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { toast } from "sonner"
 import { getDefaultLang, setDefaultLang, t, type Lang, type TranslationKey } from "../i18n"
 import type { Palette, Theme } from "../theme"
 import { applyPalette, applyTheme, getStoredPalette, getStoredTheme, initTheme } from "../theme"
@@ -14,13 +15,6 @@ export type PlatformPage = "chat" | "profile"
 
 export type SettingsTab = (typeof MVP_SETTINGS_TABS)[number]
 
-export interface ToastItem {
-  id: number
-  key: TranslationKey
-  kind: "error" | "success" | "info"
-  /** 原文消息（API 返回的具体错误）。有它时优先显示，避免只弹一个 "错误"。 */
-  message?: string
-}
 
 /** 统一的非阻塞确认请求（替代原生 window.confirm，风格与全站一致）。 */
 export interface ConfirmRequest {
@@ -46,7 +40,6 @@ interface UiState {
   helpOpen: boolean
   checkpoints: CheckpointRow[]
   cpsBusy: boolean
-  toasts: ToastItem[]
   lang: Lang
   confirm: ConfirmRequest | null
   setTheme: (t: Theme) => void
@@ -70,16 +63,13 @@ interface UiState {
   closeHelp: () => void
   setCheckpoints: (rows: CheckpointRow[]) => void
   setCpsBusy: (busy: boolean) => void
-  pushToast: (key: TranslationKey, kind?: ToastItem["kind"], message?: string) => void
-  dismissToast: (id: number) => void
+  pushToast: (key: TranslationKey, kind?: "error" | "success" | "info", message?: string) => void
   setLang: (lang: Lang) => void
   requestConfirm: (req: ConfirmRequest) => void
   dismissConfirm: () => void
 }
 
-let toastCounter = 0
-
-export const useUiStore = create<UiState>((set) => ({
+export const useUiStore = create<UiState>((set, get) => ({
   theme: initTheme(),
   palette: getStoredPalette(),
   settingsOpen: false,
@@ -97,7 +87,6 @@ export const useUiStore = create<UiState>((set) => ({
   helpOpen: false,
   checkpoints: [],
   cpsBusy: false,
-  toasts: [],
   lang: getDefaultLang(),
   confirm: null,
 
@@ -144,11 +133,11 @@ export const useUiStore = create<UiState>((set) => ({
   setCpsBusy: (busy) => set({ cpsBusy: busy }),
 
   pushToast: (key, kind = "error", message) => {
-    toastCounter += 1
-    const id = toastCounter
-    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, key, kind, message }] }))
+    const text = message || t(key, get().lang)
+    if (kind === "success") toast.success(text)
+    else if (kind === "info") toast.info(text)
+    else toast.error(text)
   },
-  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
   setLang: (lang) => {
     setDefaultLang(lang)

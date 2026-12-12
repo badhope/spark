@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from "react"
 import { IconHelp, IconKey, IconSpark, IconWrench, IconX } from "./icons"
+import { Modal } from "./Modal"
 import { useUiStore } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
 
@@ -36,8 +37,6 @@ export const Onboarding = memo(function Onboarding() {
     localStorage.setItem(FLAG, "1")
     setVisible(false)
   }
-
-  if (!visible) return null
 
   const steps: Array<{
     n: number
@@ -78,16 +77,14 @@ export const Onboarding = memo(function Onboarding() {
   ]
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("onboarding.title", lang)}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) finish()
-      }}
+    <Modal
+      open={visible}
+      onClose={finish}
+      label={t("onboarding.title", lang)}
+      panelClassName="anim-fade flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
     >
-      <div className="anim-fade flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]">
+      {visible && (
+        <>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <IconHelp size={15} className="text-accent" />
           <span className="text-sm font-semibold text-ink">{t("onboarding.title", lang)}</span>
@@ -148,7 +145,8 @@ export const Onboarding = memo(function Onboarding() {
             </button>
           </div>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   )
 })

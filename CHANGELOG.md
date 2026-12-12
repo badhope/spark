@@ -3,18 +3,23 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
-## [Unreleased]
+## [1.5.47] - 2026-12-12
 
 ### Changed
 
-- A2A server 从手写 JSON-RPC/TaskStore/SSE 迁到官方 `a2a-sdk 1.4.1` + Starlette/uvicorn：v1.0 `SendMessage` / `SendStreamingMessage` / `GetTask` 为主路径，同一端点保留 v0.3 `message/send` / `message/stream` / `tasks/get` 兼容；`/.well-known/agent-card.json` 返回 v1.0 卡，`/agent.json` 保留旧卡。
-- `a2a-sdk` 作为 `a2a` optional extra，并加入 `dev` 测试依赖；不安装不影响 Web/CLI/TUI，未安装时 A2A 测试自动跳过。
-- `docs/A2A.md`、`docs/FEATURES.md`、`docs/REMAINING.md` 与框架复用审计同步到 SDK 口径。
+- 前端弹窗统一到原生 `<dialog>`：新增 `Modal.tsx`（`createPortal` + `showModal` + `cancel` + top layer），迁移 ConfirmDialog、ShortcutsHelp、Onboarding、QuestionCard、ContextMeter、CheckpointModal、McpRegistryModal、SettingsModal、SessionRenameDialog、CommandPalette 和移动端工具抽屉；删除 `focusTrap.ts` 与 `useGlobalFocusTrap`，嵌套弹窗不再按一次 Esc 关两层。
+- `DiffView` 的 unified diff 解析改 `parse-diff@0.14.0`，保留原有渲染、行号与 `looksLikeDiff`；命令面板改 `cmdk@^1.1.1`，保留 Spark 的命令注册表；通知层改 `sonner@^2.0.8`，`pushToast` 保留原有 i18n key 调用方式；通用图标改 `lucide-react@^0.545.0`，品牌 `IconSpark` 保留自有渐变绘制。
+- 设置页增加按登录用户隔离的配置缓存：再次打开先渲染真实面板，再后台刷新，不再每次只显示 spinner；不同用户不串配置。
+- A2A server 从手写 JSON-RPC/TaskStore/SSE 迁到官方 `a2a-sdk 1.4.1` + Starlette/uvicorn：v1.0 `SendMessage` / `SendStreamingMessage` / `GetTask` 为主路径，同一端点保留 v0.3 `message/send` / `message/stream` / `tasks/get` 兼容；`/.well-known/agent-card.json` 返回 v1.0 卡，`/agent.json` 保留旧卡。`a2a-sdk` 作为 optional extra。
+- `docs/roadmap/FRAMEWORK-REUSE-AUDIT-2026-12-12.md`、`docs/architecture/LAYERS.md`、`docs/FEATURES.md` 与 `docs/roadmap/HARD-TODO/09-web-framework-and-openapi.md` 同步到 1.5.47 口径；Web 框架/OpenAPI 生成客户端仍列为硬边界，不冒充完成。
 
 ### Tests
 
-- A2A 定向：12 passed（v1.0 卡/发送、v0.3 发送/流式/tasks/get、ping、错误码）。
-- 全量：**2344 passed, 17 skipped**（含 A2A 12 项）。
+- `npm run build` 通过；i18n 门禁 `1150 keys aligned, 1076 t() calls resolved`；`npm run lint` 通过。
+- 真实浏览器 `tests/test_ui_browser.py`：**24 passed**（设置全部 tab、MCP 注册表嵌套 Escape、命令面板、移动设置全屏/tab、四个空态快捷入口）。
+- `sonner` 真实触发：重置界面后 `[data-sonner-toaster]` 出现，文案为“界面已恢复默认”。
+- A2A 定向：12 passed；全量 Python 最后一次为 **2344 passed, 17 skipped**（本轮前端改动后未重跑全量，改动不涉及 Python 运行时）。
+- 包体：主包约 `143.29 kB gzip`（迁移前 `132.70 kB`）；`CommandPalette` 懒加载 chunk 约 `58.02 kB / gzip 19.95 kB`。
 
 ## [1.5.46] - 2026-12-12
 

@@ -78,15 +78,15 @@
 
 | 现在手写/自建 | 替换为 | 许可证 | 处理 |
 |---|---|---|---|
-| `i18n.ts` 2,360 行 | `i18next` + `react-i18next` | MIT | 按命名空间拆 JSON；保留构建期 key 对齐 |
-| `SettingsModal.tsx` 2,649 行 | 按设置域拆 + `react-hook-form` + `zod` | MIT | 先拆 model/agent/security/display；不一次改完 |
-| `icons.tsx` 手绘图标 | `lucide-react` | ISC | 保留品牌图标，其余替换 |
-| 自写 Dialog/Menu/Tabs/Toast | Radix UI / shadcn/ui + `sonner` | MIT | 先替换弹窗/菜单/Toast，再动布局 |
-| 自写命令面板 | `cmdk` | MIT | 保留命令注册表，UI 换库 |
-| 手写 fetch 类型 | OpenAPI/JSON Schema 生成 | MIT/Apache | 先冻结 API，再生成 TS 类型；删除 `api/schema.ts` 死文件 |
-| 非流式请求手写缓存 | TanStack Query | MIT | 只接 sessions/status/models；SSE 流仍走 store |
-| 自写 diff 渲染 | `react-diff-view` 或成熟 diff 组件 | MIT | 先做只读预览，不换审批语义 |
-| 自写代码高亮 | `shiki` 或 `highlight.js` | MIT/BSD | 已有 highlight.js，可保留；不重复引入两套 |
+| `i18n.ts` 2,360 行 | 静态词典 + 构建期 key 门禁 | — | 保留；运行时零依赖，不引 i18next |
+| `SettingsModal.tsx` 2,600+ 行 | 按设置域拆 + 受控表单 | — | 先按 tab 缓存/懒加载；不引 RHF/zod |
+| `icons.tsx` 手绘图标 | `lucide-react` | ISC | **已完成 1.5.47**；只保留品牌 `IconSpark` |
+| 自写 Dialog/Menu/Tabs/Toast | 原生 `<dialog>` + `sonner`；Menu/Tabs 暂留 | MIT | **弹窗/Toast 已完成 1.5.47**；Menu/Tabs 不强行引 Radix |
+| 自写命令面板 | `cmdk` | MIT | **已完成 1.5.47**；保留命令注册表 |
+| 手写 fetch 类型 | OpenAPI/JSON Schema 生成 | MIT/Apache | 待完整合同；见 HARD-TODO 09 |
+| 非流式请求手写缓存 | TanStack Query | MIT | 暂不引入；先把 OpenAPI 合同补齐 |
+| 自写 diff 渲染 | `parse-diff` + 现有 `DiffView` | MIT | **解析已完成 1.5.47**；渲染/审批语义保留 |
+| 自写代码高亮 | `highlight.js` | BSD | 已用，保留；不重复引入两套 |
 
 **不替换：** 对话时间线、审批卡、工具块、工作台布局、模型状态条。这些是产品差异，不是通用组件。
 

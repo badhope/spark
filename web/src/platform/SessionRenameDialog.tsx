@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Button } from "../components/ui"
 import { IconX } from "../components/icons"
+import { Modal } from "../components/Modal"
 import type { SessionRow } from "../types"
 
 export function SessionRenameDialog({
@@ -36,17 +37,15 @@ export function SessionRenameDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px] anim-fade"
-      role="dialog"
-      aria-modal="true"
-      aria-label="重命名会话"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      label="重命名会话"
+      initialFocusRef={inputRef}
+      className="z-[60]"
+      panelClassName="anim-fade-up w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]"
     >
-      <div
-        className="anim-fade-up w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="contents">
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="text-[15px] font-semibold text-ink">重命名会话</h2>
           <button
@@ -80,6 +79,6 @@ export function SessionRenameDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

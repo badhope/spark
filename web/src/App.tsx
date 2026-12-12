@@ -15,7 +15,6 @@ import { useSessionStore } from "./store/sessionStore"
 import { useUiStore } from "./store/uiStore"
 import { loadBindings, matchesBinding } from "./shortcuts"
 import { installNotificationWatcher } from "./notify"
-import { useGlobalFocusTrap } from "./focusTrap"
 import { activateModelProfile, listModelProfiles } from "./api"
 import { useIsMobile } from "./useIsMobile"
 import { PlatformShell } from "./platform/PlatformShell"
@@ -35,8 +34,6 @@ export default function App() {
   const refreshSessions = useSessionStore((s) => s.refreshSessions)
   const loadInitialHistory = useChatStore((s) => s.loadInitialHistory)
   const closeSettings = useUiStore((s) => s.closeSettings)
-  const toasts = useUiStore((s) => s.toasts)
-  const dismissToast = useUiStore((s) => s.dismissToast)
   const [pairing] = useState(() => hasPairFromHash())
   const [loginRequired, setLoginRequired] = useState(() => {
     try {
@@ -222,7 +219,6 @@ export default function App() {
     useSessionStore.getState().setPlan(s.plan || [])
   }, [setStatus])
 
-  useGlobalFocusTrap()
   const recovering = useChatStore((s) => s.recovering)
   const settingsOpen = useUiStore((s) => s.settingsOpen)
   const paletteOpen = useUiStore((s) => s.paletteOpen)
@@ -236,7 +232,7 @@ export default function App() {
 
   const overlays = (
     <>
-      <Toast toasts={toasts} onDismiss={dismissToast} />
+      <Toast />
       <ConfirmDialog />
       <QuestionCard />
       <ShortcutsHelp />

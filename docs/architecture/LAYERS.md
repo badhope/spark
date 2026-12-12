@@ -22,7 +22,7 @@
 | **L4** | 工具与执行 | 文件、Shell、PTY、沙箱、浏览器、Git、LSP、索引、MCP 工具 | `tools/`（8,245 行）、`sandbox.py`、`pty/`、`edit/`、`lsp/`、`symbol_graph.py`、`semantic_index.py` | Python 编排；Rust 只做执行/索引热点；Go 做 MCP 网关 | 先抽 `ports/tool.py`、`ports/exec.py`；Rust 只在有基准后接 sidecar |
 | **L5** | 扩展与知识 | Skills、插件、命令、提示词、Hooks、知识库、记忆抽取 | `skills.py`、`plugins.py`、`slash.py`、`prompts/`、`hooks.py`、`knowledge.py` | Python + 标准 manifest；插件走独立进程 | 插件 SDK 化；提示词按命名空间拆；不把插件运行时塞进主进程 |
 | **L6** | 运输层 | HTTP/SSE、CLI/TUI、ACP/A2A、relay、远程访问 | `web/`（11,473 行）、`cli.py`（3,905 行）、`tui/`（847 行）、`acp_server.py`、`a2a_server.py`、`relay.py` | **Go 做边缘**（`services/gateway`）；Python 做 API/CLI/TUI；TS 不做后端 | A2A 已由官方 SDK + Starlette 承接；Web HTTP/SSE 仍待迁 FastAPI/Starlette；Go 边缘先影子再切 |
-| **L7** | 产品界面 | 对话优先 Web、设置、工作台、移动布局、审批卡 | `web/src/`（79 TS/TSX，24,144 行） | React + Vite + Tailwind；Radix/shadcn、TanStack、i18next、cmdk、sonner | 先清死代码；再用成熟组件库替换手写弹窗/图标/表单/i18n |
+| **L7** | 产品界面 | 对话优先 Web、设置、工作台、移动布局、审批卡 | `web/src/`（79 TS/TSX，24,144 行） | React + Vite + Tailwind；原生 `<dialog>`、cmdk、sonner、lucide-react、TanStack Virtual、Zustand；i18n 保留静态词典 + 构建门禁 | 弹窗/命令面板/Toast/图标已换成熟实现；API 客户端与服务端框架仍待合同/ASGI 迁移 |
 | **L8** | 企业控制面 | 多租户、OIDC、授权、文档/会议/表格、审计 | `control/`（4,802 行） | Python FastAPI + SQLAlchemy + Alembic + Authlib/Casbin | 与本地 Web 共用 domain/ports；不复制第二套会话模型 |
 | **L9** | 交付与运维 | 打包、安装、部署、可观测、发布、品牌 | `deploy/`、`scripts/`、`perf/`、`docs/`、`brand/` | 手动脚本 + SBOM；不恢复自动部署 | 先保证本地可构建、可诊断；发布链等平台稳定后再建 |
 
@@ -88,7 +88,7 @@
 ### L7 产品界面
 
 - 对话永远是第一界面；设置、项目、能力、设备是内部配置面，不占一级导航；
-- 组件库优先：Radix/shadcn 做 Dialog/Menu/Tabs/Toast；cmdk 做命令面板；react-hook-form + zod 做表单；i18next 做多语言；lucide 做图标；
+- 组件优先：原生 `<dialog>` 做弹窗（Radix 仅在需要组合式菜单时引入）；cmdk 做命令面板；sonner 做 Toast；lucide 做通用图标；i18n 保留静态词典 + 构建门禁；表单继续用受控组件，不为设置页引入整套表单框架；
 - 只保留产品特有的对话时间线、审批卡、工作台布局、模型状态条。
 
 ### L8 企业控制面

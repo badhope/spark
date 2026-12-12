@@ -6,6 +6,7 @@ import ShortcutsSection from "./ShortcutsSection"
 import ModelProfilesSection from "./ModelProfilesSection"
 import ModelRuntimeCard from "./ModelRuntimeCard"
 import { McpRegistryModal } from "./McpRegistryModal"
+import { Modal } from "./Modal"
 import KnowledgeSettings from "./KnowledgeSettings"
 import MemorySettings from "./MemorySettings"
 import HooksSettings from "./HooksSettings"
@@ -19,6 +20,7 @@ import { IconBrain, IconCheck, IconChevronDown, IconCommand, IconFile, IconGlobe
 import { MVP_SETTINGS_TABS } from "../mvp"
 import { PROVIDER_LABELS, providerLabel } from "../providerOptions"
 import { useSessionStore } from "../store/sessionStore"
+import { useAuthStore } from "../store/authStore"
 import { useUiStore, type SettingsTab } from "../store/uiStore"
 import { t, type TranslationKey } from "../i18n"
 import { notificationsEnabled, notificationPermission, requestNotificationPermission, setNotificationsEnabled } from "../notify"
@@ -104,6 +106,13 @@ function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "")
 }
 
+// 同一页面会话内复用上次配置：再次打开设置时先渲染真实面板，再后台刷新；
+// 避免每次重挂载都只剩一个 spinner 的空壳。
+let configCache: { owner: number; config: FullConfig } | null = null
+function configOwner(): number {
+  return useAuthStore.getState().user?.id ?? 0
+}
+
 const DEFAULT_MEMORY: NonNullable<FullConfig["memory"]> = {
   enabled: true,
   top_k: 6,
@@ -144,7 +153,9 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
     }
   }, [settingsQuery, settingsGroups, activeGroup.key])
   const activeTabs = settingsGroups.find((group) => group.key === activeGroup.key)?.tabs ?? activeGroup.tabs
-  const [cfg, setCfg] = useState<FullConfig | null>(null)
+  const [cfg, setCfg] = useState<FullConfig | null>(() =>
+    configCache && configCache.owner === configOwner() ? configCache.config : null,
+  )
   // provider 的合法取值以后端 /api/providers/presets 为准；旧的前端清单只留文案映射。
   const [providerNames, setProviderNames] = useState<string[]>([])
   useEffect(() => {
@@ -306,7 +317,10 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   useEffect(() => {
     fetchConfig()
       .then((data) => {
-        if (!dirtyRef.current.cfg) setCfg(data)
+        if (!dirtyRef.current.cfg) {
+          configCache = { owner: configOwner(), config: data }
+          setCfg(data)
+        }
         savedBaseUrlRef.current = data.provider.base_url
         if (!dirtyRef.current.mcp) {
           setMcpRows(data.mcp_servers.map((s) => ({
@@ -324,11 +338,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
         apiKeyEnvRef.current = data.provider.api_key_env ?? ""
       })
       .catch((e) => setNotice(t("settings.loadFailed", lang, { msg: e instanceof Error ? e.message : String(e) })))
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
     // 挂载时初始化一次：open 时组件才挂载，语言切换不应重拉配置
     // （会覆盖用户尚未保存的编辑）。
     // 加入依赖会随重渲染反复触发网络请求。
@@ -413,6 +422,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
       const data = await saveSettings(payload)
       // Re-base the form on what the backend actually stored, so masked echoes
       // and server-side normalisation are reflected without a reload.
+      configCache = { owner: configOwner(), config: data.config }
       setCfg(data.config)
       setMemoryApiKey("")
       savedBaseUrlRef.current = data.config.provider.base_url
@@ -695,11 +705,14 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
 
   if (!cfg) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 backdrop-blur-[2px] sm:p-4" onClick={onClose}>
-        <div className="settings-shell flex h-[min(92vh,680px)] w-[min(96vw,920px)] items-center justify-center rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]">
-          <Spinner size={20} className="text-accent" />
-        </div>
-      </div>
+      <Modal
+        open
+        onClose={onClose}
+        label={t("settings.title", lang)}
+        panelClassName="settings-shell flex h-[min(92vh,680px)] w-[min(96vw,920px)] items-center justify-center rounded-2xl border border-line bg-canvas shadow-[var(--shadow)]"
+      >
+        <Spinner size={20} className="text-accent" />
+      </Modal>
     )
   }
 
@@ -717,14 +730,13 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
   ]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 backdrop-blur-[2px] sm:p-4" onClick={onClose}>
-      <aside
-        className="settings-shell anim-fade flex h-[100dvh] w-full flex-col overflow-hidden border-0 bg-canvas sm:h-[min(92vh,680px)] sm:w-[min(96vw,920px)] sm:rounded-2xl sm:border sm:border-line sm:shadow-[var(--shadow)]"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("settings.title", lang)}
-      >
+    <Modal
+      open
+      onClose={onClose}
+      label={t("settings.title", lang)}
+      panelClassName="settings-shell anim-fade flex h-[100dvh] w-full flex-col overflow-hidden border-0 bg-canvas sm:h-[min(92vh,680px)] sm:w-[min(96vw,920px)] sm:rounded-2xl sm:border sm:border-line sm:shadow-[var(--shadow)]"
+    >
+      <aside className="settings-shell flex h-full min-h-0 w-full flex-col overflow-hidden bg-canvas">
         <div className="flex h-full min-h-0">
           {/* 左导航（桌面） */}
           <nav className="settings-nav hidden w-[200px] shrink-0 flex-col border-r border-line bg-sidebar sm:flex">
@@ -1830,6 +1842,6 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
         </div>
       </aside>
       {showRegistry && <McpRegistryModal onClose={() => setShowRegistry(false)} onPick={handleRegistryPick} />}
-    </div>
+    </Modal>
   )
 }
