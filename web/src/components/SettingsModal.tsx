@@ -1192,6 +1192,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   <Toggle
                     checked={cfg.agent.approval === "full-auto"}
                     onChange={(v) => patchAgent({ approval: v ? "full-auto" : "suggest" })}
+                    label={t("agent.globalAuto", lang)}
                   />
                 </label>
               </section>
@@ -1237,7 +1238,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     <span className="text-[12.5px] text-ink">{t("agent.autoReview", lang)}</span>
                     <span className="text-[10.5px] leading-snug text-ink3">{t("agent.autoReviewHint", lang)}</span>
                   </span>
-                  <Toggle checked={cfg.agent.auto_review ?? false} onChange={(v) => patchAgent({ auto_review: v })} />
+                  <Toggle checked={cfg.agent.auto_review ?? false} onChange={(v) => patchAgent({ auto_review: v })} label={t("agent.autoReview", lang)} />
                 </label>
 
                 <label className="flex items-start justify-between gap-3">
@@ -1245,7 +1246,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     <span className="text-[12.5px] text-ink">{t("agent.networkAccess", lang)}</span>
                     <span className="text-[10.5px] leading-snug text-ink3">{t("agent.networkAccessHint", lang)}</span>
                   </span>
-                  <Toggle checked={cfg.agent.network_access ?? true} onChange={(v) => patchAgent({ network_access: v })} />
+                  <Toggle checked={cfg.agent.network_access ?? true} onChange={(v) => patchAgent({ network_access: v })} label={t("agent.networkAccess", lang)} />
                 </label>
 
                 <label className="flex items-start justify-between gap-3">
@@ -1253,7 +1254,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                     <span className="text-[12.5px] text-ink">{t("agent.formatOnWrite", lang)}</span>
                     <span className="text-[10.5px] leading-snug text-ink3">{t("agent.formatOnWriteHint", lang)}</span>
                   </span>
-                  <Toggle checked={cfg.agent.format_on_write ?? false} onChange={(v) => patchAgent({ format_on_write: v })} />
+                  <Toggle checked={cfg.agent.format_on_write ?? false} onChange={(v) => patchAgent({ format_on_write: v })} label={t("agent.formatOnWrite", lang)} />
                 </label>
               </section>
 
@@ -1389,7 +1390,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                 {displayKeys.map(({ key, label }) => (
                   <label key={key} className="flex items-center justify-between rounded-lg px-2 py-2">
                     <span className="text-[13px] text-ink2">{label}</span>
-                    <Toggle checked={Boolean(cfg.agent[key])} onChange={(v) => patchAgent({ [key]: v })} />
+                    <Toggle checked={Boolean(cfg.agent[key])} onChange={(v) => patchAgent({ [key]: v })} label={label} />
                   </label>
                 ))}
               </section>
@@ -1402,6 +1403,7 @@ export default function SettingsDrawer({ onClose, onSaved }: Props) {
                   </div>
                   <Toggle
                     checked={notifyOn}
+                    label={t("display.notifications", lang)}
                     onChange={async (v) => {
                       if (v && notificationPermission() === "default") {
                         const perm = await requestNotificationPermission()
