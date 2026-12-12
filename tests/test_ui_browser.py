@@ -758,3 +758,38 @@ def test_mobile_settings_tabs_and_theme_are_interactive(page) -> None:
     page.get_by_role("dialog", name="设置").get_by_role("button", name="关闭", exact=True).first.click()
     page.wait_for_timeout(250)
     assert page.get_by_role("dialog", name="设置").count() == 0
+
+
+
+def test_empty_state_shortcuts_are_real_actions(page) -> None:
+    """Quick capability chips must open real surfaces, not look pretty and do nothing."""
+    page, _base = page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    page.get_by_role("button", name="新建会话", exact=True).click()
+    page.wait_for_timeout(400)
+
+    page.get_by_role("button", name="长程记忆", exact=True).click()
+    memory = page.get_by_role("dialog", name="设置")
+    memory.wait_for(state="visible")
+    assert "记忆" in memory.inner_text()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+
+    page.get_by_role("button", name="沙箱安全执行", exact=True).click()
+    security = page.get_by_role("dialog", name="设置")
+    security.wait_for(state="visible")
+    assert "沙箱" in security.inner_text()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+
+    page.get_by_role("button", name="检查点回滚", exact=True).click()
+    checkpoints = page.get_by_role("dialog", name="检查点")
+    checkpoints.wait_for(state="visible")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+
+    page.get_by_role("button", name="代码生成与重构", exact=True).click()
+    page.wait_for_timeout(250)
+    assert page.locator("textarea").first.input_value().strip()

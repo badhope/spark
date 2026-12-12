@@ -208,3 +208,6 @@ def test_empty_state_has_no_decorative_pill_buttons() -> None:
     src = _read("components/EmptyState.tsx")
     assert "empty.feature" not in src
     assert "features.map" not in src
+    # The replacement shortcuts are real buttons wired to real actions.
+    for action in ("empty.action.code", "empty.action.memory", "empty.action.sandbox", "empty.action.checkpoints"):
+        assert action in src

@@ -1,6 +1,6 @@
 import { memo } from "react"
 import { BrandMark } from "./BrandMark"
-import { IconSpark } from "./icons"
+import { IconBrain, IconHistory, IconShield, IconSpark } from "./icons"
 import { t, type TranslationKey } from "../i18n"
 import { useUiStore } from "../store/uiStore"
 import { useAuthStore } from "../store/authStore"
@@ -28,6 +28,8 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
   const lang = useUiStore((s) => s.lang)
   const isMember = useAuthStore((s) => s.role) === "member"
   const suggestions = isMember ? memberSuggestions : codingSuggestions
+  const openSettingsAt = useUiStore((s) => s.openSettingsAt)
+  const openCheckpoints = useUiStore((s) => s.openCheckpoints)
   return (
     <div className="relative flex h-full items-center justify-center overflow-hidden">
       <div aria-hidden className="grid-bg pointer-events-none absolute inset-0" />
@@ -89,6 +91,46 @@ export const EmptyState = memo(function EmptyState({ onPick }: { onPick: (prompt
             </button>
           ))}
         </div>
+
+        {!isMember && (
+          <div
+            className="mx-auto mt-4 grid w-full max-w-[340px] grid-cols-2 gap-1.5 sm:flex sm:max-w-none sm:justify-center"
+            aria-label={t("empty.actions", lang)}
+          >
+            {[
+              {
+                label: "empty.action.code" as TranslationKey,
+                icon: <IconSpark size={12} />,
+                run: () => onPick(t("empty.suggest.codePrompt", lang)),
+              },
+              {
+                label: "empty.action.memory" as TranslationKey,
+                icon: <IconBrain size={12} />,
+                run: () => openSettingsAt("memory"),
+              },
+              {
+                label: "empty.action.sandbox" as TranslationKey,
+                icon: <IconShield size={12} />,
+                run: () => openSettingsAt("security"),
+              },
+              {
+                label: "empty.action.checkpoints" as TranslationKey,
+                icon: <IconHistory size={12} />,
+                run: openCheckpoints,
+              },
+            ].map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                onClick={action.run}
+                className="ring-focus inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-line bg-panel2/75 px-3 py-2 text-[12px] text-ink2 transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent sm:justify-start"
+              >
+                {action.icon}
+                {t(action.label, lang)}
+              </button>
+            ))}
+          </div>
+        )}
 
       </div>
     </div>
