@@ -49,6 +49,13 @@ python -m pytest -q tests/test_ui_model_settings.py
 → 3 passed
 ```
 
+最终全量：
+
+```text
+PYTHONPATH=src python -m pytest -q tests
+→ 2334 passed, 18 skipped, 3 warnings in 924.89s (0:15:24)
+```
+
 前端：
 
 ```text

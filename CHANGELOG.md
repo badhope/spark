@@ -15,7 +15,7 @@
 
 - 新增 `test_settings_direct_model_save_unbinds_current_session_profile`：绑定档案的会话保存新模型后，会话行、runtime 与 status 都切到新模型。
 - 新增 `test_scanned_models_are_visible_and_selectable_on_mobile`：390px 下扫描结果下拉真实出现，选中后模型输入框同步更新。
-- 设置/模型后端组：107 passed；模型设置 UI 组：3 passed。
+- 设置/模型后端组：107 passed；模型设置 UI 组：3 passed；最终全量 2334 passed, 18 skipped（15:24）。
 
 ## [1.5.47] - 2026-12-12
 
