@@ -60,10 +60,27 @@ PYTHONPATH=src python -m pytest \
 
 ## 5. 生产部署
 
-- Ops 作业：待填
-- 时间戳：待填
-- 生产 `/api/status`：待填
-- 生产记忆截图：`docs/mvp/screenshots/mobile-memory-archived-1.5.46.png`
+- Ops 作业：`1797048451291`
+- 时间戳：`20261212-120730`
+- 生产 `/api/status`：`version=1.5.46`、`model=glm-5.3-flashx-DR`、`model_status.ready=true`
+- 生产记忆截图：`docs/mvp/screenshots/mobile-memory-archived-prod-1.5.46.png`
+
+生产 API 实测（测试条目用后即删，未触碰用户原有记忆）：
+
+```text
+add     → 200, id=1797048544192
+archive → 200, changed=true, status=archived
+restore → 200, changed=true, status=active
+archive → 200, changed=true
+delete  → 200, changed=true, leftover=false
+```
+
+生产 UI 实测（390×844，登录态）：
+
+- 记忆页新增测试条目 → 点「归档」→ 条目保留并出现「已归档」徽章。
+- 点「恢复」→ 徽章消失、条目回到启用状态。
+- 再归档 → 点「彻底删除」→ 条目消失。
+- 无 `pageerror`。
 
 ## 6. 全量测试
 
