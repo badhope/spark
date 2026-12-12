@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from spark.config import AgentConfig, SparkConfig
+from spark.core.team_runner import _capture_tool_event
 from spark.models import ChatDelta, ToolCall
 from spark.providers.mock import MockProvider
 from spark.sandbox import WorkdirSandbox
@@ -169,7 +170,16 @@ def test_write_team_ledger_records_members_and_is_scoped(tmp_path: Path) -> None
         team_id=team_id,
         spec=spec,
         entries=[
-            {"index": 0, "summary": "backend done", "ok": True, "error": ""},
+            {
+                "index": 0,
+                "summary": "backend done",
+                "ok": True,
+                "error": "",
+                "tools": [
+                    {"name": "write_file", "ok": True},
+                    {"name": "run_tests", "ok": False},
+                ],
+            },
             {"index": 1, "summary": "tests added", "ok": True, "error": ""},
         ],
         errors=[],
@@ -183,6 +193,11 @@ def test_write_team_ledger_records_members_and_is_scoped(tmp_path: Path) -> None
     assert [m["agent"] for m in payload["members"]] == ["backend", "tester"]
     assert all(m["ok"] for m in payload["members"])
     assert all("usage" in m for m in payload["members"])
+    assert payload["members"][0]["tools"] == [
+        {"name": "write_file", "ok": True},
+        {"name": "run_tests", "ok": False},
+    ]
+    assert payload["members"][1]["tools"] == []
 
 
 def test_write_team_ledger_rejects_traversal_team_id(tmp_path: Path) -> None:
@@ -414,3 +429,30 @@ def test_team_tool_unknown_agent_fails_before_spawning(tmp_path: Path) -> None:
     assert not tool_ends[0].result.ok
     assert "unknown declared agent" in str(tool_ends[0].result.payload["error"])
     store.close()
+
+
+def test_team_tool_trace_capture_is_member_scoped_and_capped() -> None:
+    from types import SimpleNamespace
+
+    traces: dict[int, list[dict]] = {}
+    for i in range(52):
+        _capture_tool_event(
+            SimpleNamespace(
+                type="tool_end",
+                tool_call=SimpleNamespace(name=f"read_file_{i}"),
+                result=SimpleNamespace(ok=True),
+                data={"subtask_index": 1},
+            ),
+            traces,
+        )
+    _capture_tool_event(
+        SimpleNamespace(
+            type="tool_end",
+            tool_call=SimpleNamespace(name="run_tests"),
+            result=SimpleNamespace(ok=False),
+            data={"subtask_index": 0},
+        ),
+        traces,
+    )
+    assert len(traces[1]) == 50
+    assert traces[0] == [{"name": "run_tests", "ok": False}]

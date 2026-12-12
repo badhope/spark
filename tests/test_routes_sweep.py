@@ -703,6 +703,10 @@ def test_team_ledger_view_http(web) -> None:
                         "ok": True,
                         "summary": "done",
                         "usage": {"input_tokens": 10, "output_tokens": 2},
+                        "tools": [
+                            {"name": "write_file", "ok": True},
+                            {"name": "run_tests", "ok": False},
+                        ],
                     },
                     {
                         "index": 1,
@@ -730,6 +734,8 @@ def test_team_ledger_view_http(web) -> None:
     assert row["member_count"] == 2 and row["ok_count"] == 1
     assert row["usage"]["input_tokens"] == 15
     assert row["error_count"] == 1
+    assert row["tool_count"] == 2
+    assert row["failed_tool_count"] == 1
 
     status, detail = _request(base, f"/api/teams?id={team_id}")
     assert status == 200

@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react"
-import { fetchTeam, fetchTeams, type TeamLedgerDetail, type TeamLedgerSummary, type TeamUsage } from "../teamApi"
+import {
+  fetchTeam,
+  fetchTeams,
+  type TeamLedgerDetail,
+  type TeamLedgerSummary,
+  type TeamToolTrace,
+  type TeamUsage,
+} from "../teamApi"
 import { t, type TranslationKey } from "../i18n"
 import { useUiStore } from "../store/uiStore"
 import { Badge, Spinner, cls } from "./ui"
@@ -23,6 +30,27 @@ function timeLabel(value: string): string {
   if (!value) return "-"
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { hour12: false })
+}
+
+function ToolChips({ tools, empty }: { tools?: TeamToolTrace[]; empty: string }) {
+  if (!tools?.length) {
+    return <div className="mt-1 text-[9.5px] text-ink3">{empty}</div>
+  }
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {tools.map((tool, index) => (
+        <span
+          key={`${tool.name}-${index}`}
+          className={cls(
+            "rounded px-1 py-0.5 font-mono text-[9px]",
+            tool.ok === false ? "bg-err/10 text-err" : "bg-panel text-ink3",
+          )}
+        >
+          {tool.ok === false ? "✕" : "✓"} {tool.name}
+        </span>
+      ))}
+    </div>
+  )
 }
 
 function usageText(usage?: TeamUsage): string {
@@ -164,6 +192,50 @@ export default function TeamsPanel({ active = true }: { active?: boolean }) {
               <div>{t("teams.started", lang)} {timeLabel(selected.started_at)}</div>
               <div>{t("teams.finished", lang)} {timeLabel(selected.finished_at)}</div>
               <div>{t("teams.usage", lang)} {usageText(selected.usage)}</div>
+            </div>
+
+            <div className="mt-2 rounded-lg border border-line bg-panel px-2.5 py-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10.5px] font-medium text-ink2">{t("teams.graph", lang)}</span>
+                <Badge tone="neutral">{t("teams.readOnly", lang)}</Badge>
+                <span className="ml-auto font-mono text-[9.5px] text-ink3">
+                  {selected.tool_count ?? 0} {t("teams.tools", lang)}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[9.5px] leading-relaxed text-ink3">{t("teams.graphHint", lang)}</p>
+              <div className="mt-2 rounded-md border border-accent/40 bg-accent/5 px-2 py-1.5">
+                <div className="truncate text-[10.5px] font-medium text-ink2">
+                  {t("teams.lead", lang)} · {selected.goal || "—"}
+                </div>
+              </div>
+              <div className="ml-2 border-l border-line pl-2.5">
+                {(selected.members ?? []).map((member, i) => (
+                  <div key={`graph-${member.agent ?? "member"}-${i}`} className="relative pb-1.5 last:pb-0">
+                    <span className="absolute -left-[13px] top-2 text-[10px] text-ink3">└</span>
+                    <div
+                      className={cls(
+                        "rounded border px-2 py-1.5",
+                        member.ok === false ? "border-err/40 bg-err/5" : "border-line bg-panel2",
+                      )}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {member.ok === false ? (
+                          <IconX size={10} className="text-err" />
+                        ) : (
+                          <IconCheck size={10} className="text-ok" />
+                        )}
+                        <span className="text-[10.5px] font-medium text-ink2">
+                          {member.agent || `#${i + 1}`}
+                        </span>
+                        <span className="ml-auto font-mono text-[9.5px] text-ink3">
+                          {member.tools?.length ?? 0} {t("teams.tools", lang)}
+                        </span>
+                      </div>
+                      <ToolChips tools={member.tools} empty={t("teams.noTools", lang)} />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="mt-2 space-y-1.5">

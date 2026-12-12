@@ -1,6 +1,6 @@
 # 竞品功能对比：spark vs Qoder / ZCode / opencode / Codex CLI
 
-> 调研日期：2026-10-14；**spark 侧复测 2026-12-12（1.5.41）：功能真实性整改后重校——归档/恢复已落地（v6 + API + Web 分组）、插件签名升级为 manifest+代码包摘要并拒绝篡改包、Claude skills/commands 兼容、TUI `/editor`//`/vim` 可达、OTel 增补 approval/workflow/step span；Goal 已加同流自动续跑（默认 2 回合、失败熔断）、队列已加每日完成配额；Goal 跨重启改为“可见 + 一键续跑”、队列成本额度/多 worker 已落地、Composer 基础 Vim 键位已落地；完整 Tab 补全仍按门禁后置**（逐项 grep 代码并实跑验证，
+> 调研日期：2026-10-14；**spark 侧复测 2026-12-12（1.5.42）：功能真实性整改后重校——归档/恢复已落地（v6 + API + Web 分组）、插件签名升级为 manifest+代码包摘要并拒绝篡改包、Claude skills/commands 兼容、TUI `/editor`//`/vim` 可达、OTel 增补 approval/workflow/step span；Goal 已加同流自动续跑（默认 2 回合、失败熔断）、队列已加每日完成配额；Goal 跨重启改为“可见 + 一键续跑”、队列成本额度/多 worker 已落地、Composer 基础 Vim 键位已落地；完整 Tab 补全仍按门禁后置**（逐项 grep 代码并实跑验证，
 > 见 `docs/reviews/2026-10-22-full-audit.md` 与 `docs/reviews/2026-11-22-matrix-audit.md`）。竞品侧仍为公开文档/仓库声明。
 > 目的：给出 spark 与主流 AI 编程 agent 的功能差距矩阵，服务于后续路线规划。
 > 标注：✅ 已有 ｜ ⚠️ 部分/不完整 ｜ ❌ 缺失。

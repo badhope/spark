@@ -11,6 +11,30 @@ from typing import Any
 
 from spark.models import ToolCall, ToolResult, TurnEvent
 
+MAX_MEMBER_TOOL_TRACES = 50
+
+
+def _capture_tool_event(event: TurnEvent, tools_by_index: dict[int, list[dict]]) -> None:
+    """Record a child tool result under its member for the read-only canvas."""
+    if event.type != "tool_end" or event.tool_call is None:
+        return
+    data = event.data if isinstance(event.data, dict) else {}
+    try:
+        index = int(data.get("subtask_index", -1))
+    except (TypeError, ValueError):
+        return
+    if index < 0:
+        return
+    bucket = tools_by_index.setdefault(index, [])
+    if len(bucket) >= MAX_MEMBER_TOOL_TRACES:
+        return
+    bucket.append(
+        {
+            "name": event.tool_call.name,
+            "ok": bool(event.result.ok) if event.result is not None else False,
+        }
+    )
+
 
 class TeamRunnerMixin:
     async def _run_team_tool(
@@ -37,6 +61,7 @@ class TeamRunnerMixin:
         team_id = new_team_id()
         started_at = utc_now()
         entries: list[dict[str, Any]] = []
+        tools_by_index: dict[int, list[dict]] = {}
         errors: list[str] = []
         ledger_rel = ""
         ledger_error = ""
@@ -104,6 +129,7 @@ class TeamRunnerMixin:
                 if sub_event.type == "subtask_retry":
                     index = int((sub_event.data or {}).get("index", -1))
                     retries_by_index[index] = dict(sub_event.data or {})
+                _capture_tool_event(sub_event, tools_by_index)
                 # Only forward the known child events; each child's turn_end
                 # must not terminate the parent turn.
                 if sub_event.type in self._SUBTASK_FORWARD_TYPES:
@@ -123,6 +149,7 @@ class TeamRunnerMixin:
                         "ok": bool(summary.strip()) and not error,
                         "error": error,
                         "usage": usages_by_index.get(member.index, {}),
+                        "tools": tools_by_index.get(member.index, []),
                         **(
                             {"retry": retries_by_index[member.index]}
                             if member.index in retries_by_index
@@ -184,6 +211,7 @@ class TeamRunnerMixin:
                                     }
                                 }
                             )
+                        _capture_tool_event(sub_event, tools_by_index)
                         yield sub_event
                 except Exception as exc:
                     # A broken sequential member must not erase the members
@@ -200,6 +228,7 @@ class TeamRunnerMixin:
                         "ok": bool(summary.strip()) and not error,
                         "error": error,
                         "usage": member_usages[-1] if member_usages else {},
+                        "tools": tools_by_index.get(member.index, []),
                         **({"retry": member_retry} if member_retry else {}),
                     }
                 )
@@ -273,6 +302,7 @@ class TeamRunnerMixin:
                     "ok": entry["ok"],
                     "summary": entry["summary"],
                     "usage": entry.get("usage", {}),
+                    "tools": entry.get("tools", []),
                     **({"error": entry["error"]} if entry["error"] else {}),
                 }
                 for entry in entries

@@ -1,4 +1,4 @@
-> **状态提示：** 本文以 2026-12-12 的 `1.5.41` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
+> **状态提示：** 本文以 2026-12-12 的 `1.5.42` 实现为准。当前入口为 Web / CLI / TUI / 桌面壳 / ACP / A2A，另有 `extensions/vscode` 可选扩展入口（默认安装不含，真实 GUI 验收待补）。1.5.x 已接回账号模式、远程配对、自托管部署文档与图片工具。
 
 # 功能总览（以实现为准）
 
@@ -32,7 +32,7 @@
 | 接第三方能力 | `tools/mcp_bridge.py` | stdio / sse / streamable_http 三种传输；也可从内置 registry 一键添加，工具以 `mcp__<server>__<tool>` 出现 |
 | 多 Agent 工作流 | `workflow.py` + `spark workflow` | YAML roles/steps/DAG 校验、拓扑顺序、`workflow graph`；`WorkspaceLocks` 跨进程路径锁；`run_workflow` 有界并发、重试、失败阻断与取消；`AgentWorkflowRunner` + `spark workflow run` 已接 AgentLoop 子代理；状态 JSON、暂停续跑、单节点重跑、Web 执行图读取最近运行；子代理 usage/cost 回传、`--max-cost-usd` 成本上限；`--isolate-worktree` 整次运行隔离到任务分支 |
 | 子代理并行 | `core/loop.py:spawn_subtasks_parallel` | 模型调用 `task`，最多 4 路并行 |
-| Agent Teams v1 | `teams.py` + `core/team_runner.py:_run_team_tool` | 2–4 名声明式专家共享一个 goal；`parallel` 独立切片，`sequential` 把前一名摘要交给下一名；`team_start/team_end` + 逐成员 `subtask_*`；父进程原子写 `.spark/teams/<id>.json` 账本，未知 agent/越界人数/路径穿越直接拒绝 |
+| Agent Teams v1 | `teams.py` + `core/team_runner.py:_run_team_tool` | 2–4 名声明式专家共享一个 goal；`parallel` 独立切片，`sequential` 把前一名摘要交给下一名；`team_start/team_end` + 逐成员 `subtask_*`；父进程原子写 `.spark/teams/<id>.json` 账本，未知 agent/越界人数/路径穿越直接拒绝；账本记录成员工具轨迹，团队面板显示只读 `Lead → 成员 → 工具` 执行图（1.5.42） |
 | 声明式专家代理 | `agents.py` + `.claude/agents/*.md` | 放一个 md 文件即多一个可委派的专家 |
 | OpenCode 静态资产兼容 | `opencode_compat.py` + `spark opencode` | 读 `opencode.json(c)`、`.opencode/agents/**/*.md`、`.opencode/commands/*.md`；agent body 变系统提示词，permission deny 变工具 denylist；`$ARGUMENTS` 替换；不支持插件运行时/provider 注册表/MCP 自动导入，见 `docs/OPENCODE_COMPAT.md` |
 | 项目技能 | `skills.py` + `.spark/skills/*.md` | 放文件即生效，模型按需 `load_skill`；设置→技能可增删改 |

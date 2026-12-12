@@ -36,6 +36,7 @@ _TEAM_ID_RE = re.compile(r"^[0-9a-f]{12}$")
 MAX_SUMMARY_CHARS = 20_000
 MAX_SHARED_CONTEXT_CHARS = 12_000
 MAX_PRIOR_SUMMARY_CHARS = 3_000
+MAX_MEMBER_TOOL_TRACES = 50
 MAX_GOAL_CHARS = 4_000
 MAX_BRIEF_CHARS = 4_000
 
@@ -246,6 +247,14 @@ def write_team_ledger(
                 "summary": _clip_summary(str(entry.get("summary") or "")),
                 "error": str(entry.get("error") or ""),
                 "usage": dict(entry.get("usage") or {}),
+                "tools": [
+                    {
+                        "name": str(tool.get("name") or ""),
+                        "ok": bool(tool.get("ok")),
+                    }
+                    for tool in (entry.get("tools") or [])
+                    if isinstance(tool, dict) and tool.get("name")
+                ][:MAX_MEMBER_TOOL_TRACES],
             }
         )
 

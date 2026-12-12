@@ -9,6 +9,11 @@ export interface TeamUsage {
   [key: string]: number | undefined
 }
 
+export interface TeamToolTrace {
+  name: string
+  ok?: boolean
+}
+
 export interface TeamMember {
   index?: number
   agent?: string
@@ -17,6 +22,7 @@ export interface TeamMember {
   summary?: string
   error?: string
   usage?: TeamUsage
+  tools?: TeamToolTrace[]
 }
 
 export interface TeamLedgerSummary {
@@ -29,6 +35,8 @@ export interface TeamLedgerSummary {
   ok_count: number
   status: "ok" | "partial" | "failed" | "unknown"
   error_count: number
+  tool_count?: number
+  failed_tool_count?: number
   usage: TeamUsage
 }
 
@@ -76,6 +84,15 @@ export async function fetchTeam(teamId: string): Promise<TeamLedgerDetail> {
       summary?.ok_count ??
       (team.members ?? []).filter((member) => member.ok === true).length,
     error_count: summary?.error_count ?? team.errors?.length ?? 0,
+    tool_count:
+      summary?.tool_count ??
+      (team.members ?? []).reduce((total, member) => total + (member.tools?.length ?? 0), 0),
+    failed_tool_count:
+      summary?.failed_tool_count ??
+      (team.members ?? []).reduce(
+        (total, member) => total + (member.tools ?? []).filter((tool) => tool.ok === false).length,
+        0,
+      ),
     usage: summary?.usage ?? {},
   }
 }

@@ -3,6 +3,20 @@
 本项目从 `1.0.0` 起按“大版本换层、小版本加能力、补丁修行为”推进。
 旧的 `0.x` 记录归档在 [`docs/archive/CHANGELOG-0.x.md`](docs/archive/CHANGELOG-0.x.md)，不再作为当前发布线。
 
+## [1.5.42] - 2026-12-12
+
+### Added
+
+- Team Canvas v1（只读）：团队账本为每个成员记录工具轨迹（工具名 + 成功/失败，最多 50 条/成员）；`/api/teams` 汇总 `tool_count` / `failed_tool_count`。
+- 团队面板新增 Lead → 成员 → 工具的执行图：Lead 卡片、成员节点、工具徽标；失败成员与失败工具标红并保留原始错误，成员摘要/用量仍可在下方查看。
+- 执行图明确标注“只读”，不把节点重跑伪装成已支持；单节点重跑、预算停机和人工接管仍在 `docs/roadmap/HARD-TODO/06-team-canvas.md`。
+
+### Tests
+
+- `tests/test_teams.py` 新增成员级工具轨迹采集/50 条上限测试，并断言账本保存 `tools`。
+- `tests/test_routes_sweep.py` 的团队账本 API 用例新增 `tool_count` / `failed_tool_count` 断言。
+- 定向回归：`test_teams.py` + 团队 API 用例 16 passed；前端 1134 keys / 1066 `t()`。
+
 ## [1.5.41] - 2026-12-12
 
 ### Added

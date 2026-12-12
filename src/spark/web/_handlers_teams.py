@@ -58,6 +58,20 @@ def _team_summary(path: Path, data: dict) -> dict:
     else:
         status = "partial"
     errors = data.get("errors")
+    tool_count = 0
+    failed_tool_count = 0
+    for member in member_list:
+        if not isinstance(member, dict):
+            continue
+        tools = member.get("tools")
+        if not isinstance(tools, list):
+            continue
+        for tool in tools:
+            if not isinstance(tool, dict) or not tool.get("name"):
+                continue
+            tool_count += 1
+            if tool.get("ok") is False:
+                failed_tool_count += 1
     return {
         "team_id": _as_text(data.get("team_id")) or path.stem,
         "goal": _as_text(data.get("goal"))[:GOAL_PREVIEW_CHARS],
@@ -68,6 +82,8 @@ def _team_summary(path: Path, data: dict) -> dict:
         "ok_count": ok_count,
         "status": status,
         "error_count": len(errors) if isinstance(errors, list) else 0,
+        "tool_count": tool_count,
+        "failed_tool_count": failed_tool_count,
         "usage": _usage_total(member_list),
     }
 
